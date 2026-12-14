@@ -22,11 +22,12 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <h1>固件下载</h1>
 <p class="sub">2.13 寸黑白红三色墨水屏 · 线上控制台 <a href="../console/">console/</a>（build v30）</p>
 
-<h2>当前要刷的：v27（线刷验证版）</h2>
+<h2>当前要刷的：v27（实机验证通过 · 正式版）</h2>
+<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>2026-12-14 晚已实机确认：传图正常、日历正常、功能完好。</b> v27 是 2.13 寸主线的当前正式版，配套 <a href="../console/console-v30.html">控制台 build v30</a>。</div>
 <a class="dl primary" href="BLOZI_BWR213_calendar_v27.zip" download><b>⬇ v27 ZIP 包（推荐，75,503 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v27.bin" download><b>v27 固件 .bin（130,136 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v27.bin"><b>v27 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>v27 仅供 SWire 线刷，不要做蓝牙 OTA。</b>它是验证版：只把 <code>epd_ble_service.c</code> 一个文件改回 <code>-O2</code> 编译，用来确认 v23 的 <code>-O2→-Os</code> 是不是 EPD 写回调卡死的根因。其余源码、字模、台历数据、BLE 参数全部未动。</div>
+<div class="warn"><b>v27 供 SWire 线刷；尚未做蓝牙 OTA 实测，OTA 路径最后确认可用的是 v25。</b>本版修复已定案：v23 把全局 <code>-O2</code> 改成 <code>-Os</code>，使 <code>epd_ble_service.c</code> 的写回调在中断上下文调用 flash <code>memset</code>，导致 EPD 服务首包超时断连；v27 只把这一个文件改回 <code>-O2</code> 编译，其余源码、字模、台历数据、BLE 参数全部未动。</div>
 
 <h2>校验值（v27）</h2>
 <table>
@@ -37,12 +38,12 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <tr><th>OTA 和校验</th><td><code>8f7d</code></td></tr>
 </table>
 
-<h2>线刷后怎么验证</h2>
+<h2>线刷与使用方法（已实机走通）</h2>
 <ol>
 <li>线刷工具选择 <code>BLOZI_BWR213_calendar_v27.bin</code> 写入，完成后断电重接。</li>
-<li>电脑 Chrome/Edge 打开 <a href="../console/">线上控制台</a>，连接 <code>BLZ_</code> 开头设备。</li>
-<li>切到「图片」模式，点「立即上传到屏幕」。</li>
-<li>日志走完 1/6~6/6 并出图 = 修复生效；仍卡在 1/6 超时 = 把日志发回继续排查。</li>
+<li>电脑 Chrome/Edge 打开 <a href="../console/">线上控制台</a>（主入口 <a href="../console/console-v30.html">console-v30.html</a>），连接 <code>BLZ_</code> 开头设备。</li>
+<li>校时、天气、课表、模式切换（含月历）、图片上传均可正常使用；传图时切到「图片」模式再点「立即上传到屏幕」，日志会走完 1/6~6/6 并出图。</li>
+<li>日志首行显示 <code>build v30</code> 才是新版；若不是，按 <code>Ctrl+F5</code> 清缓存。</li>
 </ol>
 <div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>/workspace/BLOZI_BWR213_calendar_v27.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
 
