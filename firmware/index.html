@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>v24 固件下载 · BLOZI 2.13 寸三色墨水屏</title>
+<title>v25 固件下载 · BLOZI 2.13 寸三色墨水屏</title>
 <style>
 body{margin:0;padding:24px;background:#f5f5f5;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#222}
 .wrap{max-width:680px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
@@ -15,26 +15,29 @@ code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #f0f0f0}
 th{color:#777;font-weight:normal;width:140px}
 .tip{background:#fffbe6;border-left:3px solid #e5b800;padding:10px 14px;font-size:13px;margin-top:20px;border-radius:0 6px 6px 0}
+.warn{background:#fff1f0;border-left:3px solid #d33;padding:10px 14px;font-size:13px;margin-top:12px;border-radius:0 6px 6px 0}
 .old{color:#888;font-size:12px;margin-top:18px}
 </style></head><body><div class="wrap">
-<h1>v24 固件下载</h1>
-<p class="sub">2.13 寸黑白红三色墨水屏 · 当前最新版（台历字体优化）</p>
+<h1>v25 固件下载</h1>
+<p class="sub">2.13 寸黑白红三色墨水屏 · 当前最新版（修复台历持续刷新）</p>
 
-<a class="dl primary" href="BLOZI_BWR213_calendar_v24.bin" download><b>下载固件 .bin（130,120 B）</b><span>刷机用：控制台 OTA 页选择本文件</span></a>
-<a class="dl" href="BLOZI_BWR213_calendar_v24.zip" download><b>下载 ZIP 包（含校验信息.txt）</b><span>如果浏览器/客户端不能直接下载 .bin，用这个</span></a>
+<a class="dl primary" href="BLOZI_BWR213_calendar_v25.bin" download><b>下载固件 .bin（130,100 B）</b><span>刷机用：控制台 OTA 页选择本文件</span></a>
+<a class="dl" href="BLOZI_BWR213_calendar_v25.zip" download><b>下载 ZIP 包（含校验信息.txt）</b><span>如果浏览器/客户端不能直接下载 .bin，用这个</span></a>
 
 <h2>这是什么 · 该不该用</h2>
-<p>v24 是 v23 的<b>字体清晰度优化版</b>：把台历模式 57 个 12×12 字模按 Noto Sans CJK Regular + 超采样真边界重烤，笔画更均匀、复杂字不糊、字形更工整。<b>固件大小、版式、协议、容量、其它数据表全不变</b>，v23 可直接 OTA 覆盖升级，设置/课表/自定义字库/校时不受影响。想用台历且在意字清晰度，就刷这个。</p>
+<p>v25 修复了 <b>v23/v24 台历模式的持续刷新循环</b>：刷新锚点 `cal_last_day` 原先是普通 static 变量，深度睡眠唤醒后丢失，导致每 18 秒全刷一次停不下来；设备一直被刷新占着，连接初期收不到 ACK、OTA 擦除阶段也会断连。<b>两个现象是同一个根因</b>。v25 把锚点改为保留 RAM，字模沿用 v24 优化版，版式/协议/其余数据表不变。<b>v23/v24 用户都应升级到 v25</b>。</p>
+
+<div class="warn"><b>刷不进去怎么办</b>：用新版控制台（<a href="../console/">控制台入口</a>）——它会在 OTA 前自动发「切图片模式」命令停掉刷新循环，并对擦除写入加超时重试。若仍失败，先手动点控制台「图片模式」，等屏幕稳定后再选本文件点「发送固件」。</div>
 
 <h2>怎么用</h2>
-<p>刷入 v24 → 用配套控制台点「月历模式1」→ 全刷约 18 秒，之后每天自动刷一次。农历/节气/中文月名/年份由固件实时计算，<b>无需手机或控制台常连</b>。</p>
+<p>刷入 v25 → 控制台点「月历模式1」→ 全刷约 18 秒，之后<b>每天自动刷一次</b>（不再循环）。农历/节气/中文月名/年份由固件实时计算，无需手机或控制台常连。</p>
 
 <h2>校验值</h2>
-<table><tr><th>MD5</th><td><code>a14f810de3a04e3f012a9c5ebfee93ea</code></td></tr>
-<tr><th>CRC32(去尾4)</th><td><code>0xaf2f93e8</code></td></tr>
-<tr><th>CRC32(全)</th><td><code>0x4b0b8d6b</code></td></tr>
-<tr><th>OTA 上限</th><td>131,072 B，余量 952 B</td></tr></table>
+<table><tr><th>MD5</th><td><code>07c1aee16e70d0ffceaf746e39b8a51d</code></td></tr>
+<tr><th>CRC32(去尾4)</th><td><code>0x4887dfa3</code></td></tr>
+<tr><th>CRC32(全)</th><td><code>0x072f8a81</code></td></tr>
+<tr><th>OTA 上限</th><td>131,072 B，余量 972 B</td></tr></table>
 
-<div class="tip">仍存在的限制：右侧大号日号还是 12×12 的 3 倍方块放大（方块感减轻但未彻底消除）；农历/节气数据覆盖 2024–2035；三色屏不支持局部刷新。</div>
-<p class="old">历史版本：<a href="BLOZI_BWR213_calendar_v23.bin">v23 bin</a> · <a href="BLOZI_BWR213_calendar_v23.zip">v23 zip</a>（仅在需要回退时使用）</p>
+<div class="tip">仍存在的限制：右侧大号日号还是 12×12 的 3 倍方块放大；农历/节气数据覆盖 2024–2035；三色屏不支持局部刷新。</div>
+<p class="old">历史版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（仅在需要回退时使用；v23/v24 存在台历刷新循环问题）</p>
 </div></body></html>
