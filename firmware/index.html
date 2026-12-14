@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v23 固件下载 · BLOZI 2.13 寸三色墨水屏</title>
+<style>
+body{margin:0;padding:24px;background:#f5f5f5;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#222}
+.wrap{max-width:680px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+h1{font-size:20px;margin:0 0 6px}p.sub{color:#666;margin:0 0 22px;font-size:13px}
+a.dl{display:block;padding:14px 18px;margin:10px 0;border:1px solid #e3e3e3;border-radius:8px;text-decoration:none;color:#111;background:#fafafa}
+a.dl:hover{border-color:#d33;background:#fff5f5}
+a.dl b{font-size:15px}a.dl span{display:block;color:#777;font-size:12px;margin-top:3px}
+.primary{border-color:#d33;background:#fff0f0}
+h2{font-size:15px;margin:26px 0 8px;border-top:1px solid #eee;padding-top:18px}
+code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #f0f0f0}
+th{color:#777;font-weight:normal;width:140px}
+.tip{background:#fffbe6;border-left:3px solid #e5b800;padding:10px 14px;font-size:13px;margin-top:20px;border-radius:0 6px 6px 0}
+</style></head><body><div class="wrap">
+<h1>v23 固件下载</h1>
+<p class="sub">2.13 寸黑白红三色墨水屏 · 新增「月历模式1」台历功能</p>
+
+<a class="dl primary" href="BLOZI_BWR213_calendar_v23.bin" download><b>下载固件 .bin（130,120 B）</b><span>刷机用：控制台 OTA 页选择本文件，或 SWire 线刷</span></a>
+<a class="dl" href="BLOZI_BWR213_calendar_v23.zip" download><b>下载 ZIP 包（含校验信息.txt）</b><span>如果浏览器/客户端不能直接下载 .bin，用这个</span></a>
+
+<h2>这是什么 · 该不该用</h2>
+<p>当前最新版固件 v23，按台历设计稿新增「月历模式1」：左侧整月日历 + 右侧台历卡片（年份／中文月名／大号红色今日／农历／节气倒计时）。<b>如果你要用台历模式，就该刷这个</b>；不需要台历、只想继续用时钟/课表，可留在 v22。</p>
+
+<h2>怎么用</h2>
+<p>刷入 v23 → 用配套控制台点「月历模式1」→ 首次三色全刷约 18 秒，之后每天自动刷一次。农历/节气/中文月名/年份全部由固件实时计算，<b>无需手机或控制台常连</b>，只在需要时校时。</p>
+
+<h2>校验值</h2>
+<table><tr><th>MD5</th><td><code>881de30eb85c6fdb75251d596ec9bfc9</code></td></tr>
+<tr><th>CRC32(去尾4)</th><td><code>0x8ead2645</code></td></tr>
+<tr><th>CRC32(全)</th><td><code>0xb9a918c2</code></td></tr>
+<tr><th>OTA 上限</th><td>131,072 B，余量 952 B</td></tr></table>
+
+<div class="tip">限制：农历/节气数据覆盖公历 <b>2024–2035</b>，2036 年起需重新生成数据表；三色屏不支持局部刷新；中文为 12×12 点阵字形。</div>
+</div></body></html>
