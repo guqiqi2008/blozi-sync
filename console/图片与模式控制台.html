@@ -563,7 +563,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v24.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v25.bin';
 
 		function delay(delayInms) {
 		  return new Promise(resolve => {
