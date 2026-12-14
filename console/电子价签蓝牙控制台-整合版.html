@@ -571,7 +571,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v24.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v25.bin';
 
 		function delay(delayInms) {
 		  return new Promise(resolve => {
@@ -1746,11 +1746,20 @@ function byteToHex(intIn) {
 
 // OTA通道发送：写 OTA 升级特征值（221f/331f）。与主页面 sendCommand（EPD服务）不同
 async function otaSend(cmd) {
-	if (otaCharacteristic) {
-		await otaCharacteristic.writeValue(cmd);
-	} else {
+	if (!otaCharacteristic) {
 		addLog('⚠ OTA服务不可用：设备未链接或固件不含OTA升级服务，命令未发送');
 		throw new Error('OTA服务不可用');
+	}
+	// FIX(v25): 设备处于台历刷新循环时单次写入可能超时，放宽到 8s 并重试 2 次
+	for (var attempt = 1; attempt <= 3; attempt++) {
+		try {
+			await withTimeout(otaCharacteristic.writeValue(cmd), 8000, 'OTA写入');
+			return;
+		} catch (e) {
+			if (attempt === 3) throw e;
+			addLog('⚠ OTA写入超时，重试 ' + attempt + '/2 …');
+			await delay(300);
+		}
 	}
 }
 
@@ -1794,10 +1803,12 @@ async function eraseFwArea() {
 	var fwAreaSize = 0x20000;
 	var fwCurAddress = 0x20000;
 	addLog('正在擦除固件区（128KB，请勿断开）…');
+	var sector = 0;
 	while (fwCurAddress < (0x20000 + fwAreaSize)) {
 		hex_address = decimalToHex(fwCurAddress, 8);
 		await otaSend(hexToBytes("01" + hex_address));
 		fwCurAddress += 0x1000;
+		if (++sector % 8 === 0) addLog('  擦除进度 ' + sector + '/32 扇区');
 	}
 	addLog('✓ 固件区擦除完成');
 }
@@ -1825,6 +1836,18 @@ function calculateCRC(localData) {
 }
 
 async function sendFile(address, data) {
+	// FIX(v25): 若设备卡在台历模式的持续全刷循环，擦除阶段 BLE 会断连。
+	// 先切到图片模式（case 0 不做任何刷新）停掉循环，等当前刷新窗口走完再开始 OTA。
+	try {
+		if (rxtxCharacteristic) {
+			addLog('OTA 前置：先切到图片模式，停止屏幕刷新循环…');
+			await withTimeout(rxtxCharacteristic.writeValue(hexToBytes('e100')), 5000, '停止刷新');
+			await delay(2500);
+			addLog('✓ 已停止屏幕刷新循环，开始 OTA');
+		}
+	} catch (e) {
+		addLog('⚠ 停止刷新命令未确认（仍继续尝试 OTA）：' + (e && e.message ? e.message : e));
+	}
 	startTime = new Date().getTime();
 	var part_len = 0x200;
 	var addressOffset = 0;
