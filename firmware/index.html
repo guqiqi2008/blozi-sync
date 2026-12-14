@@ -17,31 +17,37 @@ th{color:#777;font-weight:normal;width:150px}
 .tip{background:#fffbe6;border-left:3px solid #e5b800;padding:10px 14px;font-size:13px;margin-top:20px;border-radius:0 6px 6px 0}
 .warn{background:#fff1f0;border-left:3px solid #d33;padding:10px 14px;font-size:13px;margin-top:12px;border-radius:0 6px 6px 0}
 .old{color:#888;font-size:12px;margin-top:18px}
+ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 </style></head><body><div class="wrap">
 <h1>固件下载</h1>
-<p class="sub">2.13 寸黑白红三色墨水屏 · 控制台 <a href="../console/">build v27</a></p>
+<p class="sub">2.13 寸黑白红三色墨水屏 · 线上控制台 <a href="../console/">console/</a>（build v30）</p>
 
-<h2>先做这一步（不用下载任何东西）</h2>
-<div class="tip"><b>断开电池重接</b>：控制台发的 <code>e100</code> 已把默认场景持久化为图片模式，重启后<b>不再进入台历模式的 18 秒全刷循环</b>，电池不再被榨干。再换新电池或外接 3.0V、缩短蓝牙距离，然后用控制台 OTA 刷 v25。多数「擦除阶段 20 秒断连」到此就能解决。</div>
+<h2>当前要刷的：v27（线刷验证版）</h2>
+<a class="dl primary" href="BLOZI_BWR213_calendar_v27.zip" download><b>⬇ v27 ZIP 包（推荐，75,503 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
+<a class="dl" href="BLOZI_BWR213_calendar_v27.bin" download><b>v27 固件 .bin（130,136 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
+<a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v27.bin"><b>v27 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
+<div class="warn"><b>v27 仅供 SWire 线刷，不要做蓝牙 OTA。</b>它是验证版：只把 <code>epd_ble_service.c</code> 一个文件改回 <code>-O2</code> 编译，用来确认 v23 的 <code>-O2→-Os</code> 是不是 EPD 写回调卡死的根因。其余源码、字模、台历数据、BLE 参数全部未动。</div>
 
-<h2>OTA 用（推荐）</h2>
-<a class="dl primary" href="BLOZI_BWR213_calendar_v25.bin" download><b>v25 固件 .bin（130,100 B）</b><span>修复台历持续刷新循环；换电/断电重接后用控制台 OTA 页选择本文件</span></a>
-<a class="dl" href="BLOZI_BWR213_calendar_v25.zip" download><b>v25 ZIP 包（含校验信息.txt）</b><span>浏览器不能直接下载 .bin 时用这个</span></a>
-
-<h2>线刷专用（仅当 OTA 仍失败）</h2>
-<a class="dl" href="BLOZI_BWR213_calendar_v26.bin" download><b>v26 固件 .bin（130,100 B）· SWire 线刷用</b><span>放宽 OTA 连接参数：间隔 7.5ms→30ms、supervision timeout 20s→60s</span></a>
-<a class="dl" href="BLOZI_BWR213_calendar_v26.zip" download><b>v26 ZIP 包（含校验信息与线刷说明.txt）</b></a>
-<div class="warn"><b>不要拿 v26 做蓝牙 OTA。</b>当前设备上跑的 v23/v24/v25 在「首包 OTA 写入」时会把连接间隔压到 7.5ms，导致首包无响应、20 秒后断连；v26 的修复必须<b>先线刷进去</b>才生效。线刷成功一次后，以后的 OTA 就稳定了。</div>
-
-<h2>校验值</h2>
+<h2>校验值（v27）</h2>
 <table>
-<tr><th>v25 MD5</th><td><code>07c1aee16e70d0ffceaf746e39b8a51d</code></td></tr>
-<tr><th>v25 CRC32(去尾4)</th><td><code>0x4887dfa3</code></td></tr>
-<tr><th>v26 MD5</th><td><code>4aab81400cea10e81c6667360e8a5312</code></td></tr>
-<tr><th>v26 CRC32(去尾4)</th><td><code>0xccfa0592</code></td></tr>
-<tr><th>OTA 和校验</th><td>v25 <code>9af4</code> / v26 <code>9cd9</code></td></tr>
+<tr><th>大小</th><td><code>130,136 B</code>（128KiB 上限余 936 B）</td></tr>
+<tr><th>MD5</th><td><code>9ceb3c1430ce94b89ced48e4aa1a1166</code></td></tr>
+<tr><th>CRC32(去尾4)</th><td><code>0x2f3c8b55</code></td></tr>
+<tr><th>CRC32(全)</th><td><code>0xfe83d72c</code></td></tr>
+<tr><th>OTA 和校验</th><td><code>8f7d</code></td></tr>
 </table>
 
-<div class="tip">仍存在的限制：右侧大号日号仍是 12×12 的 3 倍方块放大；农历/节气覆盖 2024–2035；三色屏不支持局部刷新。</div>
-<p class="old">历史版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（有台历刷新循环 bug，仅回退时用）</p>
+<h2>线刷后怎么验证</h2>
+<ol>
+<li>线刷工具选择 <code>BLOZI_BWR213_calendar_v27.bin</code> 写入，完成后断电重接。</li>
+<li>电脑 Chrome/Edge 打开 <a href="../console/">线上控制台</a>，连接 <code>BLZ_</code> 开头设备。</li>
+<li>切到「图片」模式，点「立即上传到屏幕」。</li>
+<li>日志走完 1/6~6/6 并出图 = 修复生效；仍卡在 1/6 超时 = 把日志发回继续排查。</li>
+</ol>
+<div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>/workspace/BLOZI_BWR213_calendar_v27.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
+
+<h2>历史版本</h2>
+<a class="dl" href="BLOZI_BWR213_calendar_v25.bin" download><b>v25 .bin（130,100 B）· OTA 用</b><span>MD5 07c1aee16e70d0ffceaf746e39b8a51d / CRC 0x4887dfa3 / 和校验 9af4；修复台历刷新循环</span></a>
+<a class="dl" href="BLOZI_BWR213_calendar_v26.bin" download><b>v26 .bin（130,100 B）· 线刷专用</b><span>MD5 4aab81400cea10e81c6667360e8a5312 / CRC 0xccfa0592 / 和校验 9cd9；放宽 OTA 连接参数，不可 OTA</span></a>
+<p class="old">更早版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（有台历刷新循环 bug，仅回退时用）。ZIP 包：<a href="BLOZI_BWR213_calendar_v25.zip">v25</a> · <a href="BLOZI_BWR213_calendar_v26.zip">v26</a></p>
 </div></body></html>
