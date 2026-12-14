@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>4.2 寸日历屏控制台（第三方日历固件专用）</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --border:#e3e7ee; --accent:#2563eb; --accent-d:#1d4ed8;
+  --text:#22262e; --muted:#7a8194; --ok:#15803d; --bad:#b91c1c; --warn:#b45309;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.app-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:12px 24px;background:rgba(255,255,255,.95);border-bottom:1px solid var(--border)}
+.app-header h1{font-size:17px}
+.app-header .sub{font-size:12px;color:var(--muted);font-weight:normal;margin-left:8px}
+.header-actions{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.dev-name{padding:5px 12px;border-radius:6px;background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;font-size:13px;font-weight:600}
+.keep{padding:5px 12px;border-radius:6px;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;font-size:12.5px;font-weight:600;min-width:118px;text-align:center}
+.keep.bad{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.tip{max-width:1440px;margin:10px auto 0;padding:8px 16px;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;width:calc(100% - 48px);line-height:1.7}
+button,select,input[type=text],input[type=number]{padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-size:13px}
+button{cursor:pointer;transition:all .15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-d);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=number]{width:100%}
+label.chk{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start;padding:16px 24px 48px;max-width:1440px;margin:0 auto}
+@media(max-width:1080px){.layout{grid-template-columns:1fr}#log{height:240px!important}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 20px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+.col-main .card{margin-bottom:16px}
+.card h3{font-size:15px;display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:12px;border-bottom:1px solid var(--border)}
+.card h3::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--accent);flex:none}
+.card p.tip{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.7}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.row .lb{color:var(--muted);font-size:12px}
+.sep{height:1px;background:var(--border);margin:12px 0}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.badge.safe{background:#dcfce7;color:#15803d}
+.badge.warn{background:#fef3c7;color:#92400e}
+pre.svc{background:#0f172a;color:#cbd5e1;border-radius:8px;padding:10px;font:12px/1.55 Consolas,Monaco,monospace;max-height:220px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+#log{height:430px;overflow-y:auto;font:12px/1.55 Consolas,Monaco,monospace;background:#0f172a;color:#cbd5e1;border-radius:8px;padding:10px;white-space:pre-wrap}
+.prog{width:100%;height:16px;border-radius:8px;overflow:hidden;background:#e2e8f0;margin-top:8px}
+.prog>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:12.5px;color:var(--muted)}
+.kv b{color:var(--text);font-weight:600}
+.exp{background:#f8fafc;border:1px dashed var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.8}
+.exp code{background:#e2e8f0;padding:1px 5px;border-radius:4px;color:#334155}
+</style>
+</head>
+<body>
+<div class="app-header">
+  <h1>4.2 寸日历屏控制台<span class="sub">第三方日历固件 · TLSR8359 / BWR420</span></h1>
+  <div class="header-actions">
+    <span class="dev-name" id="dev-name">未连接</span>
+    <span class="keep" id="keep">未连接</span>
+    <button class="primary" id="connbtn" onclick="toggleConnect()">链接</button>
+  </div>
+</div>
+
+<div class="tip">
+  <b>专用说明：</b>本控制台用于<strong>保留第三方日历固件</strong>的 4.2 寸屏，不含 2.13 寸 v20 的课表/字库/天气/跨天命令。<br>
+  默认开启<strong>安全连接</strong>：连上后<b>不订阅任何通知、不发送固件检测 0x7f</b>，以规避「一连就重启」。若要收 ACK 或定位重启原因，用下方「连接诊断」逐级测试。<br>
+  <b>请勿把 2.13 寸 v20 固件刷入本屏</b>（分辨率/驱动不同，会花屏）。OTA 仅用于刷入本日历固件或其修复版。
+</div>
+
+<div class="layout">
+  <div class="col-main">
+
+    <div class="card">
+      <h3>连接设置 <span class="badge safe" id="safebadge">安全模式</span></h3>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="safeMode" checked onchange="onSafeChange()"> 安全连接（不订阅 / 不自动发命令）</label>
+        <label class="chk"><input type="checkbox" id="subscribe" disabled> 连接后订阅通知（收 ACK）</label>
+        <label class="chk"><input type="checkbox" id="probe" disabled> 连接后发送 0x7f 固件检测</label>
+        <label class="chk"><input type="checkbox" id="autoProbe"> 连接后全服务枚举探测（默认不勾 = 最小连接动作，最不易触发重启）</label>
+      </div>
+      <div class="row">
+        <span class="lb">设备名前缀过滤</span>
+        <input type="text" id="namePrefix" placeholder="留空 = 显示全部设备" style="width:200px">
+        <button onclick="connectRecovery()">仅连 OTA 恢复态（_OTA）</button>
+      </div>
+      <p class="tip">安全模式下只建立 GATT 连接并缓存特征引用（纯只读探测），所有写操作由你手动点击触发。<b>连接失败会自动重试 3 次</b>（仅瞬时射频/超时错误），日志逐次打印结果，用来区分「必然连不上」和「偶发失败」。<br>
+        <b>无法 OTA 的绕行方案：</b>应用固件一连就重启时，让设备停留在 <b>bootloader / OTA 恢复态</b>（本类价签通常断电后按住按键再上电，或在上电瞬间广播名带 <code>_OTA</code>），此时 <code>221f/331f</code> 仍由 bootloader 提供、与应用固件是否崩溃无关，可直接刷机。点右上按钮会以 <code>_OTA</code> 前缀过滤。</p>
+    </div>
+
+    <div class="card">
+      <h3>设备信息与能力探测（纯只读） <span class="badge safe">安全</span></h3>
+      <div class="row">
+        <button onclick="enumerate()">枚举全部服务与特征</button>
+        <button onclick="readDeviceInfo()">读取设备信息（DIS 0x180A）</button>
+        <span class="lb">只读、不订阅、不写 CCCD，不会触发重启</span>
+      </div>
+      <pre class="svc" id="svc">尚未探测</pre>
+      <div class="kv" id="caplist" style="margin-top:10px">
+        <span>探测结论</span><b id="cap-summary">未连接</b>
+      </div>
+      <p class="tip">借鉴 InkTag 的「能力探测、未支持能力保持禁用」：连接成功后自动枚举服务，只读地判断各通道是否可用；不可用的功能按钮会自动置灰，避免误发命令。</p>
+    </div>
+
+    <div class="card">
+      <h3>固件升级 OTA</h3>
+      <div class="row">
+        <input type="file" id="fwfile" accept=".bin" style="border:none;padding-left:0">
+        <button class="primary" id="otabtn" onclick="otaStart()">发送固件</button>
+      </div>
+      <div class="kv" id="fwinfo">
+        <span>固件文件</span><b id="fw-name">未选择</b>
+        <span>大小 / CRC</span><b id="fw-crc">—</b>
+        <span>KNLT 头校验</span><b id="fw-knlt">—</b>
+      </div>
+      <div class="prog"><i id="otaprog"></i></div>
+      <div class="row"><span class="lb" id="otastatus">等待选择固件…</span></div>
+      <div class="sep"></div>
+      <div class="exp">
+        走标准 Telink OTA 通道（服务 <code>221f</code> / 特征 <code>331f</code>）：擦除 <code>0x20000</code> 区 → <code>03</code> 分块写入 → <code>02</code> 写 bank → <code>07C001CEED+CRC</code> 最终写入。<br>
+        该机制在 bootloader 层，与运行哪个应用固件无关，故对本日历固件同样适用。写入期间<b>请勿断电或断开蓝牙</b>。
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>时间与日历</h3>
+      <div class="row">
+        <span class="lb">时区偏移</span>
+        <select id="tz"><option value="8">UTC+8（北京）</option><option value="0">UTC+0</option><option value="9">UTC+9</option><option value="-5">UTC-5</option></select>
+        <button class="primary" id="time-set" onclick="setTime()">设置当前时间</button>
+      </div>
+      <div class="row"><span class="lb" id="timedisp">—</span></div>
+      <p class="tip">发送 <code>dd</code> + 4 字节 Unix 时间戳（atc1441 通用命令，日历固件据此推算日期/星期/农历）。这是本类日历固件的核心校准操作。</p>
+    </div>
+
+    <div class="card">
+      <h3>表盘 / 场景切换 <span class="badge warn">命令待实机核对</span></h3>
+      <div class="row" id="scenerow"></div>
+      <p class="tip">固件内含 <code>7 FACES</code>，推测用 <code>e1 0n</code> 切场景 + <code>e2</code> 刷新（atc1441 场景命令）。<b>该第三方固件的具体命令未经验证</b>——若切换无效，请用下方「原始指令」自行试探，并告知有效命令，我再固化到按钮里。</p>
+    </div>
+
+    <div class="card">
+      <h3>原始指令</h3>
+      <div class="row">
+        <span class="lb">通道</span>
+        <select id="chan">
+          <option value="rxtx">串口 1f1f（设置/场景）</option>
+          <option value="ota">OTA 331f（底层命令）</option>
+          <option value="epd">EPD 4b646063（图片）</option>
+        </select>
+      </div>
+      <div class="row">
+        <input type="text" id="rawhex" placeholder="十六进制，如 dd 68a1b2c3 或 e1 01" style="flex:1;min-width:240px">
+        <button class="primary" onclick="sendRaw()">发送</button>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="rawnotify"> 同时订阅该特征通知以查看回包</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>连接稳定性诊断</h3>
+      <p class="tip">逐级增加动作，每级观察 12 秒，定位究竟是哪一步触发设备重启。测试前会先断开重连。</p>
+      <div class="row" id="diagrow"></div>
+      <pre class="svc" id="diagresult">未运行</pre>
+    </div>
+
+  </div>
+
+  <div class="col-side">
+    <div class="card">
+      <h3>日志</h3>
+      <div id="log"></div>
+      <div class="row" style="margin-top:8px"><button onclick="document.getElementById('log').textContent=''">清空</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== UUID =====
+const SVC_OTA='0000221f-0000-1000-8000-00805f9b34fb', CHR_OTA='0000331f-0000-1000-8000-00805f9b34fb';
+const SVC_RXTX='00001f10-0000-1000-8000-00805f9b34fb', CHR_RXTX='00001f1f-0000-1000-8000-00805f9b34fb';
+const SVC_EPD='13187b10-eba9-a3ba-044e-83d3217d9a38', CHR_EPD='4b646063-6264-f3a7-8941-e65356ea82fe';
+// 标准 Device Information Service（只读，纯枚举不写 CCCD，绝对安全）
+const SVC_DIS='0000180a-0000-1000-8000-00805f9b34fb';
+const DIS_CHARS={
+  '00002a29-0000-1000-8000-00805f9b34fb':'厂商',
+  '00002a24-0000-1000-8000-00805f9b34fb':'型号',
+  '00002a26-0000-1000-8000-00805f9b34fb':'固件版本',
+  '00002a25-0000-1000-8000-00805f9b34fb':'序列号',
+  '00002a27-0000-1000-8000-00805f9b34fb':'硬件版本',
+  '00002a28-0000-1000-8000-00805f9b34fb':'软件版本',
+  '00002a50-0000-1000-8000-00805f9b34fb':'PnP ID',
+  '00002a19-0000-1000-8000-00805f9b34fb':'电量%'
+};
+const SVC_BAS='0000180f-0000-1000-8000-00805f9b34fb';
+const ALL=[SVC_OTA,SVC_RXTX,SVC_EPD,SVC_DIS,SVC_BAS];
+
+// ===== 状态 =====
+let dev=null, gatt=null, chOta=null, chRxtx=null, chEpd=null;
+let connectedAt=0, keepTimer=null, dropped=false, busy=false;
+let fwHex='';
+
+const $=id=>document.getElementById(id);
+function log(s){const t=new Date(),p=n=>String(n).padStart(2,'0');
+  $('log').textContent+=`[${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}] ${s}\n`;
+  $('log').scrollTop=$('log').scrollHeight;}
+function hexToBytes(h){h=h.replace(/[^0-9a-fA-F]/g,'');const a=[];for(let i=0;i+1<h.length;i+=2)a.push(parseInt(h.substr(i,2),16));return new Uint8Array(a);}
+function bytesToHex(b){return new Uint8Array(b).reduce((m,i)=>m+('0'+i.toString(16)).slice(-2),'');}
+function intToHex(n,bytes){return (n>>>0).toString(16).padStart(bytes*2,'0');}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+// 写入超时：BLE 挂起时 Promise 可能永不 settle，必须设上限（借鉴 InkTag OTA 的 per-step 超时）
+function withTimeout(p,ms,label){return Promise.race([
+  Promise.resolve(p),
+  new Promise((_,rej)=>setTimeout(()=>rej(new Error((label||'操作')+' 超时 '+(ms/1000)+'s')),ms))
+]);}
+// 每步写入前的设备可用性断言（借鉴 InkTag assertDeviceAvailable）
+function guard(){if(!gatt||dropped||!dev||!dev.gatt.connected)throw new Error('设备已断开，中止写入');}
+async function safeWrite(ch,bytes,label){
+  guard();
+  await withTimeout(ch.writeValue(bytes),6000,label||'BLE写入');
+}
+
+function onSafeChange(){
+  const safe=$('safeMode').checked;
+  $('subscribe').disabled=safe; $('probe').disabled=safe;
+  if(safe){$('subscribe').checked=false;$('probe').checked=false;}
+  $('safebadge').textContent=safe?'安全模式':'完整模式';
+  $('safebadge').className='badge '+(safe?'safe':'warn');
+  log(safe?'已切到安全模式：连接阶段零订阅、零命令':'已切到完整模式：按勾选执行订阅/探针（可能触发旧问题）');
+}
+
+function onDisconnected(){
+  const s=connectedAt?((Date.now()-connectedAt)/1000).toFixed(1):'?';
+  log('!! 设备断开（保持 '+s+' 秒）');
+  dropped=true; if(keepTimer){clearInterval(keepTimer);keepTimer=null;}
+  $('keep').textContent='已断开 @'+s+'s'; $('keep').className='keep bad';
+  $('connbtn').textContent='链接'; $('dev-name').textContent='(断开)';
+  gatt=null;chOta=null;chRxtx=null;chEpd=null;
+}
+function startKeepTimer(){
+  if(keepTimer)clearInterval(keepTimer);
+  keepTimer=setInterval(()=>{
+    if(dropped||!gatt)return;
+    const s=(Date.now()-connectedAt)/1000;
+    $('keep').textContent='稳定 '+s.toFixed(1)+'s'; $('keep').className='keep';
+  },500);
+}
+
+// 统一的 requestDevice 参数：名称前缀过滤（对应 InkTag 的 namePrefix / _OTA 恢复态）
+function reqOpts(forceOta){
+  const p=forceOta?'_OTA':($('namePrefix').value||'').trim();
+  return p?{filters:[{namePrefix:p}],optionalServices:ALL}
+          :{acceptAllDevices:true,optionalServices:ALL};
+}
+// GATT 连接重试：借鉴原配工作台 connectGatt 的策略——只对瞬时射频/协议栈/超时错误重试，
+// 权限被拒等确定性错误立即抛出。诊断页单次 connect 的 0/3 无法区分「必然失败」与「偶发失败」，
+// 三次连续重试能给出量化结论；若第 2/3 次成功，说明是连接窗口/握手偶发，而非固件不可连。
+async function connectGattRetry(maxTry){
+  let last;
+  for(let attempt=1;attempt<=maxTry;attempt++){
+    try{
+      const g=await withTimeout(dev.gatt.connect(),12000,'GATT 连接');
+      if(attempt>1)log('✓ 第 '+attempt+' 次重试连接成功');
+      return g;
+    }catch(e){
+      last=e;
+      if(dev.gatt&&dev.gatt.connected){try{dev.gatt.disconnect();}catch(_){}}
+      const transient=e&&(e.name==='NetworkError'||/connection attempt failed|connection failed|超时|timeout/i.test(e.message||''));
+      if(attempt===maxTry||!transient)throw e;
+      log('连接第 '+attempt+' 次失败：'+(e.message||e)+'；'+(attempt*700)+'ms 后自动重试');
+      await delay(attempt*700);
+    }
+  }
+  throw last;
+}
+// 纯只读能力探测。full=false（最小连接动作）时跳过全服务枚举，只做单个必需查询。
+async function probeCapabilities(full){
+  const cap={ota:false,rxtx:false,epd:false,dis:false};
+  if(full){
+    try{
+      const svcs=await withTimeout(gatt.getPrimaryServices(),8000,'枚举服务');
+      for(const s of svcs){const u=String(s.uuid).toLowerCase();
+        if(u.startsWith('0000221f'))cap.ota=true;
+        else if(u.startsWith('00001f10'))cap.rxtx=true;
+        else if(u.startsWith('13187b10'))cap.epd=true;
+        else if(u.startsWith('0000180a'))cap.dis=true;}
+    }catch(e){log('全服务枚举失败（不影响后续）: '+e.message);}
+  }
+  // 缓存特征引用（单个 service 查询，纯读、不写 CCCD）——功能必需，任何模式都做
+  try{const s=await gatt.getPrimaryService(SVC_OTA); chOta=await s.getCharacteristic(CHR_OTA);cap.ota=true;}catch(e){chOta=null;}
+  try{const s=await gatt.getPrimaryService(SVC_RXTX);chRxtx=await s.getCharacteristic(CHR_RXTX);cap.rxtx=true;}catch(e){chRxtx=null;}
+  try{const s=await gatt.getPrimaryService(SVC_EPD); chEpd=await s.getCharacteristic(CHR_EPD);cap.epd=true;}catch(e){chEpd=null;}
+  if(full){
+    try{await gatt.getPrimaryService(SVC_DIS);cap.dis=true;}catch(e){}
+    // 能力 → UI 禁用（InkTag「未支持的能力保持禁用」）
+    $('otabtn').disabled=!cap.ota;
+    const ts=$('time-set');if(ts)ts.disabled=!cap.rxtx;
+    $('cap-summary').textContent=
+      'OTA '+((cap.ota)?'✓':'✗')+' / 串口 '+((cap.rxtx)?'✓':'✗')+' / EPD '+((cap.epd)?'✓':'✗')+' / 设备信息 '+((cap.dis)?'✓':'✗');
+    log('能力探测: '+$('cap-summary').textContent);
+  }else{
+    // 最小连接模式也要按缓存结果置灰按钮，避免误向不存在的服务发命令
+    $('otabtn').disabled=!cap.ota;
+    const ts=$('time-set');if(ts)ts.disabled=!cap.rxtx;
+    $('cap-summary').textContent='最小连接：OTA '+(cap.ota?'✓':'✗')+' / 串口 '+(cap.rxtx?'✓':'✗')+' / EPD '+(cap.epd?'✓':'✗');
+    log('最小连接动作：仅缓存特征引用，未做全服务枚举/未发任何命令');
+  }
+  return cap;
+}
+async function toggleConnect(forceOta){
+  if(gatt&&dev&&dev.gatt.connected){doDisconnect();if(!forceOta)return;await delay(500);}
+  if(!navigator.bluetooth){log('浏览器不支持 Web Bluetooth：请用 Chrome/Edge 并通过 https 或 localhost 打开');return;}
+  try{
+    dev=await navigator.bluetooth.requestDevice(reqOpts(forceOta));
+    dev.addEventListener('gattserverdisconnected',onDisconnected);
+    log('已选择设备: '+(dev.name||'(无名)')+'  id='+dev.id+(forceOta?'（OTA 恢复态过滤）':''));
+    gatt=await connectGattRetry(3);
+    connectedAt=Date.now();dropped=false;
+    $('dev-name').textContent=dev.name||'(无名)';
+    $('connbtn').textContent='断开';
+    log('✓ GATT 已连接');
+    await probeCapabilities($('autoProbe').checked);
+    startKeepTimer();
+    if(!$('safeMode').checked){
+      if($('subscribe').checked) await enableNotify();
+      if($('probe').checked && chRxtx){log('发送 0x7f 固件检测…');await safeWrite(chRxtx,hexToBytes('7f'),'0x7f 探针');}
+    }
+    log($('safeMode').checked?'连接完成（安全模式：未订阅、未发命令）':'连接完成（完整模式：订阅/探针已按勾选执行）');
+  }catch(e){log('连接失败: '+(e&&e.message?e.message:e));}
+}
+// 只连 OTA 恢复态设备（设备名带 _OTA）
+function connectRecovery(){
+  log('以 _OTA 前缀过滤，请在弹窗中选择恢复态设备；若列表为空，需先让设备进入 bootloader/OTA 态');
+  toggleConnect(true);
+}
+function doDisconnect(){
+  if(keepTimer){clearInterval(keepTimer);keepTimer=null;}
+  if(dev&&dev.gatt.connected){try{dev.gatt.disconnect();}catch(e){}}
+  log('主动断开');
+}
+function need(){if(!gatt||dropped||!dev||!dev.gatt.connected){log('未连接，请先点「链接」');return false;}return true;}
+
+// ===== 枚举 =====
+async function enumerate(){
+  if(!need())return;
+  $('svc').textContent='探测中…';let out='';
+  try{
+    const svcs=await gatt.getPrimaryServices();
+    for(const s of svcs){
+      out+='服务 '+s.uuid+'\n';
+      let cs=[];try{cs=await s.getCharacteristics();}catch(e){}
+      for(const c of cs){
+        const p=[];if(c.properties.read)p.push('read');if(c.properties.write)p.push('write');
+        if(c.properties.writeWithoutResponse)p.push('writeNR');if(c.properties.notify)p.push('notify');
+        if(c.properties.indicate)p.push('indicate');
+        out+='   └ '+c.uuid+'  ['+p.join(',')+']\n';
+      }
+    }
+    out+='\n共 '+svcs.length+' 个服务。';
+  }catch(e){out='枚举失败: '+(e&&e.message?e.message:e);}
+  $('svc').textContent=out;log('设备探测完成');
+}
+
+// ===== 设备信息（DIS 0x180A，纯只读）=====
+async function readDeviceInfo(){
+  if(!need())return;
+  let out='',n=0;
+  try{
+    const s=await withTimeout(gatt.getPrimaryService(SVC_DIS),8000,'读取 DIS');
+    const cs=await s.getCharacteristics();
+    for(const c of cs){
+      const key=String(c.uuid).toLowerCase();
+      const label=DIS_CHARS[key];
+      if(!c.properties.read){out+='  · '+c.uuid+(label?'（'+label+'）':'')+' [不可读]\n';continue;}
+      try{
+        const v=await withTimeout(c.readValue(),6000,'读取 '+label);
+        const raw=new Uint8Array(v.buffer);
+        let txt='';for(const b of raw)txt+=(b>=32&&b<127)?String.fromCharCode(b):'.';
+        out+='  · '+(label||c.uuid)+': '+txt.trim()+'  ['+bytesToHex(raw)+']\n';
+        n++;
+      }catch(e){out+='  · '+(label||c.uuid)+': 读取失败 '+e.message+'\n';}
+    }
+    // 电量特征可能在 Battery Service，单独尝试
+    try{
+      const bs=await gatt.getPrimaryService('0000180f-0000-1000-8000-00805f9b34fb');
+      const bc=await bs.getCharacteristic('00002a19-0000-1000-8000-00805f9b34fb');
+      const v=await withTimeout(bc.readValue(),6000,'读取电量');
+      out+='  · 电量: '+new Uint8Array(v.buffer)[0]+'%\n';n++;
+    }catch(e){}
+  }catch(e){out='设备信息服务不可用（该第三方固件可能未实现 DIS 0x180A）: '+e.message+'\n';}
+  $('svc').textContent=out||'未读到任何信息';
+  log('设备信息只读探测完成，读到 '+n+' 项');
+}
+
+// ===== 通知 =====
+async function enableNotify(){
+  let n=0;
+  for(const [c,label] of [[chOta,'OTA 331f'],[chRxtx,'串口 1f1f'],[chEpd,'EPD 4b64']]){
+    if(!c)continue;
+    try{await c.startNotifications();c.addEventListener('characteristicvaluechanged',ev=>{
+      log('> ['+label+'] 回包 '+bytesToHex(ev.target.value.buffer));});n++;}
+    catch(e){log('订阅 '+label+' 失败: '+(e&&e.message?e.message:e));}
+  }
+  log('已订阅 '+n+' 个通知特征');
+}
+
+// ===== OTA =====
+$('fwfile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const buf=await f.arrayBuffer();const b=new Uint8Array(buf);
+  fwHex=bytesToHex(buf);
+  $('fw-name').textContent=f.name+' ('+b.length+' B)';
+  // 按原版算法: 逐字节(hex步长2)累加到0x40000, 越界补0xff
+  let crc=0,pos=0;const hex=fwHex;
+  while(pos<0x40000){crc+=(pos<hex.length)?parseInt(hex.substr(pos,2),16):0xff;pos+=2;}
+  $('fw-crc').textContent=(f.size)+' B / CRC '+intToHex(crc&0xffff,2);
+  const magic=String.fromCharCode(b[8],b[9],b[10],b[11]);
+  $('fw-knlt').textContent=(magic==='KNLT')?'✓ 通过 (KNLT @ +8)':'⚠ 未见 KNLT：'+JSON.stringify(magic);
+  log('已载入固件 '+f.name+'，'+b.length+' 字节，KNLT '+(magic==='KNLT'?'通过':'不符'));
+});
+async function otaCmd(h){if(!chOta){log('OTA 特征不可用');throw new Error('OTA 特征不可用');}
+  await safeWrite(chOta,hexToBytes(h),'OTA '+h.slice(0,2));}
+async function otaStart(){
+  if(busy){log('OTA 进行中');return;}
+  if(!need())return;
+  if(!fwHex){log('请先选择固件 .bin');return;}
+  if(!confirm('即将擦除固件区并写入 '+($('fwfile').files[0]?.name||'固件')+'。\n期间请勿断电/断开蓝牙。确认继续？'))return;
+  busy=true;$('otabtn').disabled=true;
+  try{
+    const hex=fwHex;let crc=0,pos=0;
+    while(pos<0x40000){crc+=(pos<hex.length)?parseInt(hex.substr(pos,2),16):0xff;pos+=2;}
+    crc=intToHex(crc&0xffff,2);
+    log('OTA: 固件 CRC = '+crc);
+    $('otastatus').textContent='擦除固件区 0x20000（128KB）…';
+    for(let a=0x20000;a<0x40000;a+=0x1000){guard();await otaCmd('01'+intToHex(a,4));}
+    log('OTA: 擦除完成');
+    const partLen=0x200;let off=0,total=hex.length;
+    while(off<total){
+      guard();  // 每块前断言设备仍在；一旦重启立即中止，避免半写入
+      const part=hex.substr(off,Math.min(partLen,total-off));
+      for(let i=0;i<part.length;i+=480){guard();await otaCmd('03'+part.substr(i,480));}
+      guard();await otaCmd('02'+intToHex(0x20000+off/2,4));
+      await delay(50);
+      off+=partLen;
+      const pc=Math.min(100,off/total*100);
+      $('otaprog').style.width=pc+'%';
+      $('otastatus').textContent='写入中 '+pc.toFixed(1)+'%  ('+(off/2|0)+' / '+(total/2|0)+' 字节)';
+    }
+    $('otastatus').textContent='发送最终写入 + CRC 校验…';
+    await otaCmd('07C001CEED'+crc);
+    log('✓ OTA 完成：设备将校验 CRC 并重启进入新固件');
+    $('otastatus').textContent='✓ 固件发送完成，等待设备重启';
+  }catch(e){log('OTA 出错: '+(e&&e.message?e.message:e));$('otastatus').textContent='OTA 失败，见日志';}
+  finally{busy=false;$('otabtn').disabled=false;}
+}
+
+// ===== 时间 =====
+function showTime(){const tz=parseInt($('tz').value,10);
+  const u=Math.round(Date.now()/1000)+tz*3600;
+  const dt=new Date((u-0)*1000);
+  $('timedisp').textContent='本机时间 '+$('tz').selectedOptions[0].text+'：'+
+    new Date().toLocaleString('zh-CN')+'  →  将发送 dd'+intToHex(u,4);}
+setInterval(showTime,1000);showTime();
+async function setTime(){if(!need())return;if(!chRxtx){log('串口特征不可用');return;}
+  const u=Math.round(Date.now()/1000)+parseInt($('tz').value,10)*3600;
+  const cmd='dd'+intToHex(u,4);
+  log('设置时间: '+cmd+'  ('+new Date().toLocaleString('zh-CN')+')');
+  try{await safeWrite(chRxtx,hexToBytes(cmd),'设置时间');log('✓ 时间命令已发送');}
+  catch(e){log('写入失败: '+(e&&e.message?e.message:e));}
+}
+
+// ===== 场景 =====
+const sceneRow=$('scenerow');
+for(let i=0;i<7;i++){
+  const b=document.createElement('button');b.textContent='表盘 '+(i+1);
+  b.onclick=async()=>{if(!need())return;if(!chRxtx){log('串口特征不可用');return;}
+    const cmd='e1'+intToHex(i,1);
+    log('切表盘 '+(i+1)+'：'+cmd+'（未验证命令，观察屏幕是否变化）');
+    try{await safeWrite(chRxtx,hexToBytes(cmd),'切表盘');await delay(120);await safeWrite(chRxtx,hexToBytes('e2'),'刷新');log('  已附加 e2 刷新');}
+    catch(e){log('写入失败: '+(e&&e.message?e.message:e));}};
+  sceneRow.appendChild(b);
+}
+{
+  const b=document.createElement('button');b.textContent='强制刷新 e2';
+  b.onclick=async()=>{if(!need())return;if(!chRxtx)return;
+    log('发送 e2 强制刷新');try{await safeWrite(chRxtx,hexToBytes('e2'),'强制刷新');}catch(e){log('失败 '+e.message);}};
+  sceneRow.appendChild(b);
+}
+
+// ===== 原始指令 =====
+async function sendRaw(){if(!need())return;
+  const h=$('rawhex').value.trim();if(!h){log('请输入十六进制指令');return;}
+  const map={rxtx:[chRxtx,'串口 1f1f'],ota:[chOta,'OTA 331f'],epd:[chEpd,'EPD 4b64']};
+  const [ch,label]=map[$('chan').value];
+  if(!ch){log(label+' 特征不可用');return;}
+  try{
+    if($('rawnotify').checked){await ch.startNotifications();
+      ch.addEventListener('characteristicvaluechanged',ev=>log('> 回包 '+bytesToHex(ev.target.value.buffer)));}
+    await safeWrite(ch,hexToBytes(h),'原始指令');
+    log('✓ 已发送 ['+label+'] '+h);
+  }catch(e){log('发送失败: '+(e&&e.message?e.message:e));}
+}
+
+// ===== 诊断 =====
+const DIAG=[
+  [1,'仅连接 GATT'],[2,'+ 枚举服务'],[3,'+ 订阅 EPD 通知'],[4,'+ 订阅 OTA 331f 通知'],[5,'+ 发送 0x7f 探针']
+];
+const diagrow=$('diagrow');
+DIAG.forEach(([lv,label])=>{
+  const b=document.createElement('button');b.textContent='第'+lv+'级：'+label;
+  b.onclick=()=>runDiag(lv);diagrow.appendChild(b);
+});
+async function runDiag(lv){
+  if(!navigator.bluetooth){log('浏览器不支持 Web Bluetooth');return;}
+  if(busy){log('请等待当前操作结束');return;}
+  busy=true;$('diagresult').textContent='第 '+lv+' 级：运行中…';
+  try{
+    doDisconnect();await delay(400);
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:ALL});
+    dev.addEventListener('gattserverdisconnected',onDisconnected);
+    const g=await withTimeout(dev.gatt.connect(),15000,'GATT 连接');connectedAt=Date.now();dropped=false;
+    gatt=g;$('dev-name').textContent=dev.name||'(无名)';$('connbtn').textContent='断开';startKeepTimer();
+    log('[诊断'+lv+'] GATT 已连接，观察 12 秒');
+    if(lv>=2){const ss=await g.getPrimaryServices();log('[诊断'+lv+'] 枚举到 '+ss.length+' 个服务');}
+    if(lv>=3){try{const s=await g.getPrimaryService(SVC_EPD);const c=await s.getCharacteristic(CHR_EPD);await c.startNotifications();log('[诊断'+lv+'] EPD 通知已订阅');}catch(e){log('  订阅EPD失败 '+e.message);}}
+    if(lv>=4){try{const s=await g.getPrimaryService(SVC_OTA);const c=await s.getCharacteristic(CHR_OTA);await c.startNotifications();log('[诊断'+lv+'] OTA 331f 通知已订阅');}catch(e){log('  订阅OTA失败 '+e.message);}}
+    if(lv>=5){try{const s=await g.getPrimaryService(SVC_RXTX);const c=await s.getCharacteristic(CHR_RXTX);await withTimeout(c.writeValue(hexToBytes('7f')),6000,'0x7f 探针');log('[诊断'+lv+'] 0x7f 已写入');}catch(e){log('  写0x7f失败 '+e.message);}}
+    const t0=Date.now();
+    await new Promise(res=>{
+      const it=setInterval(()=>{
+        if(dropped){clearInterval(it);res();return;}
+        if(Date.now()-t0>=12000){clearInterval(it);res();return;}
+      },400);
+    });
+    const s=((Date.now()-t0)/1000).toFixed(1);
+    const pass=!dropped;
+    $('diagresult').textContent='第 '+lv+' 级：'+(pass?'✓ 通过，稳定保持 12 秒未断开':'✗ 设备在 '+((Date.now()-connectedAt)/1000).toFixed(1)+' 秒后断开 —— 该级动作即为触发点')+
+      '\n建议：'+(pass?(lv<5?'继续测第 '+(lv+1)+' 级':'已排除控制台动作，若仍偶发重启则查供电/看门狗'):(lv===1?'与控制台无关：查供电(3.3V/电池)、4.2寸屏刷新电流、固件看门狗':'该级新增动作触发重启，请在控制台里保持对应开关关闭'));
+    log('[诊断'+lv+'] '+(pass?'通过':'断开'));
+  }catch(e){$('diagresult').textContent='第 '+lv+' 级出错: '+(e&&e.message?e.message:e);log('诊断出错 '+e.message);}
+  finally{busy=false;}
+}
+
+window.addEventListener('load',()=>{
+  log('4.2 寸日历屏控制台就绪（安全模式默认开启）');
+  log('提示：先点「链接」，观察顶部「稳定 Xs」计数不再跳动，再执行 OTA / 设置时间。');
+});
+</script>
+</body>
+</html>
