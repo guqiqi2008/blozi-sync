@@ -1096,7 +1096,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build v26（稳健OTA版，工具函数已内嵌）');
+			addLog('页面就绪 · 控制台 build v27（首包失败即中止版，工具函数已内嵌）');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1750,18 +1750,14 @@ async function otaSend(cmd) {
 		addLog('⚠ OTA服务不可用：设备未链接或固件不含OTA升级服务，命令未发送');
 		throw new Error('OTA服务不可用');
 	}
-	// FIX(v26): 4s 超时 + 最多 1 次重试，且重试前检查链路；
-	// 总耗时远小于 BLE supervision timeout(20s)，便于在断连前给出明确错误
-	for (var attempt = 1; attempt <= 2; attempt++) {
-		try {
-			await withTimeout(otaCharacteristic.writeValue(cmd), 4000, 'OTA写入');
-			return;
-		} catch (e) {
-			if (!bleDevice || !bleDevice.gatt || !bleDevice.gatt.connected) throw new Error('BLE 链路已断开');
-			if (attempt === 2) throw e;
-			addLog('⚠ OTA写入超时，重试 1/1 …');
-			await delay(500);
-		}
+	// FIX(v27): 不做重试。withTimeout 超时后原 writeValue 仍处 pending，
+	// 再发新写会直接报 "GATT operation already in progress" 并加剧队列拥塞。
+	// 单次 4s 等待后明确抛错，由调用方决定中止还是继续。
+	try {
+		await withTimeout(otaCharacteristic.writeValue(cmd), 4000, 'OTA写入');
+	} catch (e) {
+		if (!bleDevice || !bleDevice.gatt || !bleDevice.gatt.connected) throw new Error('BLE 链路已断开');
+		throw e;
 	}
 }
 
@@ -1863,7 +1859,14 @@ async function sendFile(address, data) {
 		await otaSend(hexToBytes('0100000000'));
 		addLog('✓ OTA 通道已预热（连接间隔已切高速）');
 	} catch (e) {
-		addLog('⚠ 预热未确认（仍继续尝试 OTA）：' + (e && e.message ? e.message : e));
+		// 首包 OTA 写入无响应 = 固件 ble_set_connection_speed(6) 把间隔压到 7.5ms 后链路失效，
+		// 继续擦除必然在同一条死链路上重复失败（已由实机日志证实），故直接中止。
+		addLog('✘ 预热失败：首包 OTA 写入无响应（' + (e && e.message ? e.message : e) + '），链路已不可用，已中止本次升级。');
+		addLog('  处理① 断开电池重接：e100 已把默认场景持久化为图片模式，重启后不再进入台历全刷循环，电池也不再被榨干；');
+		addLog('  处理② 换新电池或外接 3.0V 供电，缩短蓝牙距离后重试 OTA（刷 v25）；');
+		addLog('  处理③ 仍失败请走 SWire 线刷 BLOZI_BWR213_calendar_v26.bin（已放宽连接间隔/超时，跳过 BLE OTA）。');
+		setStatus('✘ 已中止：首包 OTA 写入无响应');
+		return;
 	}
 	// 4/4 给参数更新流程留稳定时间
 	addLog('OTA 前置 4/4：等待 5 秒让链路稳定…');
