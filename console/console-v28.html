@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
+	<title>电子价签蓝牙控制台（整合版）</title>
+	<style>
+	:root {
+		--bg: #f4f6f9;
+		--card: #ffffff;
+		--border: #e3e7ee;
+		--accent: #2563eb;
+		--accent-dark: #1d4ed8;
+		--text: #22262e;
+		--muted: #7a8194;
+	}
+	* { margin: 0; padding: 0; box-sizing: border-box; }
+	body {
+		font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+		background: var(--bg);
+		color: var(--text);
+		font-size: 14px;
+	}
+
+	/* ---------- 顶栏 ---------- */
+	.app-header {
+		position: sticky; top: 0; z-index: 20;
+		display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+		padding: 12px 24px;
+		background: rgba(255,255,255,.94);
+		border-bottom: 1px solid var(--border);
+	}
+	.app-header h1 { font-size: 17px; }
+	.app-header .sub { font-size: 12px; color: var(--muted); font-weight: normal; margin-left: 8px; }
+	.header-actions { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+	.dev-name {
+		padding: 5px 12px;
+		border-radius: 6px;
+		background: #eef2ff;
+		border: 1px solid #c7d2fe;
+		color: #4338ca;
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.connect-tip {
+		max-width: 1440px;
+		margin: 10px auto 0;
+		padding: 8px 16px;
+		font-size: 12.5px;
+		color: #92400e;
+		background: #fffbeb;
+		border: 1px solid #fde68a;
+		border-radius: 8px;
+		width: calc(100% - 48px);
+	}
+
+	/* ---------- 按钮与输入 ---------- */
+	button, a.btn {
+		padding: 6px 14px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: #fff;
+		color: var(--text);
+		font-size: 13px;
+		cursor: pointer;
+		transition: all .15s;
+		display: inline-block;
+	}
+	a.btn { text-decoration: none; line-height: 1.4; }
+	button:hover, a.btn:hover { border-color: var(--accent); color: var(--accent); }
+	button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+	button.primary:hover { background: var(--accent-dark); color: #fff; }
+	input[type=text], input[type=number], select {
+		padding: 5px 8px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		font-size: 13px;
+		background: #fff;
+		color: var(--text);
+	}
+	select { cursor: pointer; }
+
+	/* ---------- 主布局 ---------- */
+	.layout {
+		display: grid;
+		grid-template-columns: 190px minmax(0, 1fr) 360px;
+		gap: 16px;
+		align-items: start;
+		padding: 16px 24px 48px;
+		max-width: 1440px;
+		margin: 0 auto;
+	}
+	@media (max-width: 1080px) {
+		.layout { grid-template-columns: 1fr; }
+		.log-card { position: static !important; }
+		#log { height: 260px !important; }
+	}
+	.col-main { min-width: 0; }
+
+	/* ---------- 左侧菜单 ---------- */
+	.side-nav { position: sticky; top: 74px; display: flex; flex-direction: column; gap: 8px; }
+	.side-nav button { text-align: left; padding: 10px 12px; background: #fff; font-size: 13.5px; }
+	.side-nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+	.side-nav button.active:hover { color: #fff; background: var(--accent-dark); }
+	.side-nav .nav-tip { font-size: 11.5px; color: var(--muted); padding: 2px 4px; line-height: 1.6; }
+
+	/* ---------- 卡片 ---------- */
+	.card {
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		padding: 16px 20px;
+		box-shadow: 0 1px 3px rgba(16,24,40,.05);
+	}
+	.col-main .card { margin-bottom: 16px; }
+	.card h3 {
+		font-size: 15px;
+		display: flex; align-items: center; gap: 8px;
+		padding-bottom: 8px; margin-bottom: 12px;
+		border-bottom: 1px solid var(--border);
+	}
+	.card h3::before {
+		content: ""; width: 4px; height: 14px; border-radius: 2px;
+		background: var(--accent); flex: none;
+	}
+	.card p.tip { color: var(--muted); font-size: 12px; margin-top: 8px; }
+	.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+	.btn-row .label { color: var(--muted); font-size: 12px; margin-right: 2px; }
+	.field { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+	label.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); cursor: pointer; }
+
+	/* ---------- 图片编辑区 ---------- */
+	#tool-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+	#canvas {
+		border: 1px solid #333;
+		image-rendering: pixelated;
+		display: block;
+		background: #fff;
+	}
+	#edit-font {
+		position: fixed;
+		max-width: 296px;
+		border: 1px solid #000;
+		background-color: rgba(0,0,0,0);
+		display: none;
+		overflow: auto;
+		padding: 2px;
+	}
+
+	/* ---------- 模式预览卡片 ---------- */
+	.mode-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+	.mode-card {
+		display: flex; flex-direction: column; align-items: center; gap: 6px;
+		padding: 8px 10px 10px; width: 128px;
+	}
+	.mode-card svg {
+		border: 1px solid #444; background: #fff;
+		display: block; border-radius: 2px;
+	}
+	.mode-card:hover { border-color: var(--accent); color: var(--accent); }
+	.mode-card:hover svg { outline: 2px solid var(--accent); outline-offset: 1px; }
+	.mode-card span { font-size: 12px; }
+
+	/* ---------- 课表 ---------- */
+	.tt-wrap { overflow-x: auto; }
+	.tt-table { border-collapse: collapse; width: 100%; }
+	.tt-table th, .tt-table td {
+		border: 1px solid var(--border);
+		padding: 4px 6px;
+		text-align: center;
+		font-size: 13px;
+	}
+	.tt-table th { background: #eef2f9; font-weight: 600; }
+	.tt-table td.tt-rowhead {
+		background: #f8fafc;
+		white-space: nowrap;
+		color: var(--muted);
+		font-size: 12px;
+	}
+	.tt-table select { width: 100%; min-width: 76px; }
+
+	/* ---------- 日志 ---------- */
+	.log-card { position: sticky; top: 74px; }
+	#log {
+		width: 100%;
+		height: calc(100vh - 170px);
+		min-height: 320px;
+		overflow-y: auto;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: #f8fafc;
+		padding: 12px;
+		font-family: Consolas, "Courier New", monospace;
+		font-size: 12px;
+		line-height: 1.7;
+		color: #333;
+		word-break: break-all;
+	}
+	#buffer {
+		width: 100%;
+		font-family: Consolas, monospace;
+		font-size: 11px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 8px;
+		color: #444;
+	}
+</style>
+	<script>
+const bwrPalette = [
+  [0, 0, 0, 255],
+  [255, 255, 255, 255],
+  [255, 0, 0, 255]
+]
+
+const bwPalette = [
+  [0, 0, 0, 255],
+  [255, 255, 255, 255],
+]
+
+function dithering(ctx, width, height, threshold, type) {
+  const bayerThresholdMap = [
+    [  15, 135,  45, 165 ],
+    [ 195,  75, 225, 105 ],
+    [  60, 180,  30, 150 ],
+    [ 240, 120, 210,  90 ]
+  ];
+
+  const lumR = [];
+  const lumG = [];
+  const lumB = [];
+  for (let i=0; i<256; i++) {
+    lumR[i] = i*0.299;
+    lumG[i] = i*0.587;
+    lumB[i] = i*0.114;
+  }
+  const imageData = ctx.getImageData(0, 0, width, height);
+
+  const imageDataLength = imageData.data.length;
+
+  // Greyscale luminance (sets r pixels to luminance of rgb)
+  for (let i = 0; i <= imageDataLength; i += 4) {
+    imageData.data[i] = Math.floor(lumR[imageData.data[i]] + lumG[imageData.data[i+1]] + lumB[imageData.data[i+2]]);
+  }
+
+  const w = imageData.width;
+  let newPixel, err;
+
+  for (let currentPixel = 0; currentPixel <= imageDataLength; currentPixel+=4) {
+
+    if (type ==="none") {
+      // No dithering
+      imageData.data[currentPixel] = imageData.data[currentPixel] < threshold ? 0 : 255;
+    } else if (type ==="bayer") {
+      // 4x4 Bayer ordered dithering algorithm
+      var x = currentPixel/4 % w;
+      var y = Math.floor(currentPixel/4 / w);
+      var map = Math.floor( (imageData.data[currentPixel] + bayerThresholdMap[x%4][y%4]) / 2 );
+      imageData.data[currentPixel] = (map < threshold) ? 0 : 255;
+    } else if (type ==="floydsteinberg") {
+      // Floyda€"Steinberg dithering algorithm
+      newPixel = imageData.data[currentPixel] < 129 ? 0 : 255;
+      err = Math.floor((imageData.data[currentPixel] - newPixel) / 16);
+      imageData.data[currentPixel] = newPixel;
+
+      imageData.data[currentPixel       + 4 ] += err*7;
+      imageData.data[currentPixel + 4*w - 4 ] += err*3;
+      imageData.data[currentPixel + 4*w     ] += err*5;
+      imageData.data[currentPixel + 4*w + 4 ] += err*1;
+    } else {
+      // Bill Atkinson's dithering algorithm
+      newPixel = imageData.data[currentPixel] < threshold ? 0 : 255;
+      err = Math.floor((imageData.data[currentPixel] - newPixel) / 8);
+      imageData.data[currentPixel] = newPixel;
+
+      imageData.data[currentPixel       + 4 ] += err;
+      imageData.data[currentPixel       + 8 ] += err;
+      imageData.data[currentPixel + 4*w - 4 ] += err;
+      imageData.data[currentPixel + 4*w     ] += err;
+      imageData.data[currentPixel + 4*w + 4 ] += err;
+      imageData.data[currentPixel + 8*w     ] += err;
+    }
+
+    // Set g and b pixels equal to r
+    imageData.data[currentPixel + 1] = imageData.data[currentPixel + 2] = imageData.data[currentPixel];
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
+
+function canvas2bytes(canvas, type='bw') {
+  const ctx = canvas.getContext("2d");
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+  const arr = [];
+  let buffer = [];
+
+  for (let x = canvas.width - 1; x >= 0; x--) {
+    for (let y = 0; y < canvas.height; y++) {
+      const index = (canvas.width * 4 * y) + x * 4;
+      if (type !== 'bwr') {
+        buffer.push(imageData.data[index] > 0 && imageData.data[index+1] > 0 && imageData.data[index+2] > 0 ? 1 : 0);
+      } else {
+        buffer.push(imageData.data[index] > 0 && imageData.data[index+1] === 0 && imageData.data[index+2] === 0 ? 1 : 0);
+      }
+
+      if (buffer.length === 8) {
+        arr.push(parseInt(buffer.join(''), 2));
+        buffer = [];
+      }
+    }
+    // FIX(213): 高度不是 8 的倍数时补齐最后一字节（250x122 -> 每列 16 字节，共 4000）
+    if (buffer.length > 0) {
+      while (buffer.length < 8) buffer.push(0);
+      arr.push(parseInt(buffer.join(''), 2));
+      buffer = [];
+    }
+  }
+  return arr;
+}
+
+function getColorDistance(rgba1, rgba2) {
+  const [r1, b1, g1] = rgba1;
+  const [r2, b2, g2] = rgba2;
+
+  const rm = (r1 + r2 ) / 2;
+
+  const r = r1 - r2;
+  const g = g1 - g2;
+  const b = b1 - b2;
+
+  return Math.sqrt((2 + rm / 256) * r * r + 4 * g * g + (2 + (255 - rm) / 256) * b * b);
+}
+
+function getNearColor(pixel, palette) {
+  let minDistance = 255 * 255 * 3 + 1;
+  let paletteIndex = 0;
+
+  for (let i = 0; i < palette.length; i++) {
+    const targetColor = palette[i];
+    const distance = getColorDistance(pixel, targetColor);
+    if (distance < minDistance) {
+      minDistance = distance;
+      paletteIndex = i;
+    }
+  }
+
+  return palette[paletteIndex];
+}
+
+
+function getNearColorV2(color, palette) {
+  let minDistanceSquared = 255*255 + 255*255 + 255*255 + 1;
+
+  let bestIndex = 0;
+  for (let i = 0; i < palette.length; i++) {
+      let rdiff = (color[0] & 0xff) - (palette[i][0] & 0xff);
+      let gdiff = (color[1] & 0xff) - (palette[i][1] & 0xff);
+      let bdiff = (color[2] & 0xff) - (palette[i][2] & 0xff);
+      let distanceSquared = rdiff*rdiff + gdiff*gdiff + bdiff*bdiff;
+      if (distanceSquared < minDistanceSquared) {
+          minDistanceSquared = distanceSquared;
+          bestIndex = i;
+      }
+  }
+  return palette[bestIndex];
+
+}
+
+
+function updatePixel(imageData, index, color) {
+  imageData[index] = color[0];
+  imageData[index+1] = color[1];
+  imageData[index+2] = color[2];
+  imageData[index+3] = color[3];
+}
+
+function getColorErr(color1, color2, rate) {
+  const res = [];
+  for (let i = 0; i < 3; i++) {
+    res.push(Math.floor((color1[i] - color2[i]) / rate));
+  }
+  return res;
+}
+
+function updatePixelErr(imageData, index, err, rate) {
+  imageData[index] += err[0] * rate;
+  imageData[index+1] += err[1] * rate;
+  imageData[index+2] += err[2] * rate;
+}
+
+function ditheringCanvasByPalette(canvas, palette, type) {
+  palette = palette || bwrPalette;
+
+  const ctx = canvas.getContext('2d');
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const w = imageData.width;
+
+  for (let currentPixel = 0; currentPixel <= imageData.data.length; currentPixel+=4) {
+    const newColor = getNearColorV2(imageData.data.slice(currentPixel, currentPixel+4), palette);
+
+    if (type === "bwr_floydsteinberg") {
+      const err = getColorErr(imageData.data.slice(currentPixel, currentPixel+4), newColor, 16);
+
+      updatePixel(imageData.data, currentPixel, newColor);
+      updatePixelErr(imageData.data, currentPixel +4, err, 7);
+      updatePixelErr(imageData.data, currentPixel + 4*w - 4, err, 3);
+      updatePixelErr(imageData.data, currentPixel + 4*w, err, 5);
+      updatePixelErr(imageData.data, currentPixel + 4*w + 4, err, 1);
+    } else {
+      const err = getColorErr(imageData.data.slice(currentPixel, currentPixel+4), newColor, 8);
+
+      updatePixel(imageData.data, currentPixel, newColor);
+      updatePixelErr(imageData.data, currentPixel +4, err, 1);
+      updatePixelErr(imageData.data, currentPixel +8, err, 1);
+      updatePixelErr(imageData.data, currentPixel +4 * w - 4, err, 1);
+      updatePixelErr(imageData.data, currentPixel +4 * w, err, 1);
+      updatePixelErr(imageData.data, currentPixel +4 * w + 4, err, 1);
+      updatePixelErr(imageData.data, currentPixel +8 * w, err, 1);
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// 黑白红·纯色吸附（不抖动）
+// 不做误差扩散：偏红像素一律输出 #FF0000，其余按亮度归黑/白。
+// 任意深红/暗红图片都能得到纯红字，不会像 Atkinson 那样把亮度差抖成黑点。
+function ditheringCanvasSolid(canvas, threshold) {
+  const t = (typeof threshold === 'number' && !isNaN(threshold)) ? threshold : 128;
+  const ctx = canvas.getContext('2d');
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = imageData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i+1], b = d[i+2];
+    // R 明显压过 G/B 且有一定亮度 → 判为红；浅粉抗锯齿边缘会落到白，不会被吸成红
+    const isRed = (r > 70) && ((r - Math.max(g, b)) > 90);
+    if (isRed) {
+      d[i] = 255; d[i+1] = 0; d[i+2] = 0;
+    } else {
+      const lum = 0.299*r + 0.587*g + 0.114*b;
+      const white = lum >= t;
+      d[i] = white ? 255 : 0;
+      d[i+1] = white ? 255 : 0;
+      d[i+2] = white ? 255 : 0;
+    }
+    d[i+3] = 255;
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// 高质量缩放：白底 + 保持比例居中（拉伸会让字形变形、边缘更粗糙）
+function drawFitted(ctx, image, W, H, fit) {
+  if (fit === 'stretch') {
+    ctx.drawImage(image, 0, 0, image.width, image.height, 0, 0, W, H);
+    return;
+  }
+  const s = Math.min(W / image.width, H / image.height);
+  const dw = Math.max(1, Math.round(image.width * s));
+  const dh = Math.max(1, Math.round(image.height * s));
+  const dx = Math.floor((W - dw) / 2), dy = Math.floor((H - dh) / 2);
+  ctx.drawImage(image, 0, 0, image.width, image.height, dx, dy, dw, dh);
+}
+
+// 纯色吸附 + 超采样区域抗锯齿：
+// 1) 在 ss 倍源图上算每个目标像素的红色覆盖率 cov 与平均亮度 lum
+// 2) cov 做 3×3 均值平滑后阈值化，消除阶梯
+// 3) 孤立点清理（去掉孤立红点、补上红区孤立白洞）
+// 4) 非红区域按亮度归黑/白。输出严格只有黑 / 白 / 纯红三色。
+function ditheringCanvasSolidAA(srcCanvas, dstCanvas, threshold, ss) {
+  const t = (typeof threshold === 'number' && !isNaN(threshold)) ? threshold : 128;
+  const sdata = srcCanvas.getContext('2d').getImageData(0, 0, srcCanvas.width, srcCanvas.height).data;
+  const W = dstCanvas.width, H = dstCanvas.height, sw = srcCanvas.width, sh = srcCanvas.height;
+  const N = W * H;
+  const cov = new Float32Array(N), lum = new Float32Array(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let red = 0, lumSum = 0, cnt = 0;
+      for (let j = 0; j < ss; j++) {
+        const sy = y*ss + j; if (sy >= sh) continue;
+        for (let i = 0; i < ss; i++) {
+          const sx = x*ss + i; if (sx >= sw) continue;
+          const p = (sy*sw + sx) * 4;
+          const r = sdata[p], g = sdata[p+1], b = sdata[p+2];
+          if ((r > 70) && (r - Math.max(g, b) > 90)) { red++; lumSum += 255; }
+          else lumSum += 0.299*r + 0.587*g + 0.114*b;
+          // 红色子像素按「白」计亮度：深红本身亮度很低，
+          // 否则覆盖率不足的边缘块会被误判成黑点；真正的黑色内容仍按原亮度判黑
+          cnt++;
+        }
+      }
+      const k = y*W + x;
+      cov[k] = cnt ? red/cnt : 0;
+      lum[k] = cnt ? lumSum/cnt : 255;
+    }
+  }
+  // 3×3 均值平滑（边界按 edge 方式补齐）
+  const sm = new Float32Array(N), mask = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let s = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = Math.min(H-1, Math.max(0, y+dy));
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = Math.min(W-1, Math.max(0, x+dx));
+          s += cov[yy*W + xx];
+        }
+      }
+      sm[y*W + x] = s / 9;
+    }
+  }
+  for (let k = 0; k < N; k++) mask[k] = sm[k] >= 0.5 ? 1 : 0;
+  // 孤立点清理：同步基于原掩码计算 4 邻域数，再一次性修正
+  const nb = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y*W + x;
+      nb[k] = (y>0 ? mask[k-W] : 0) + (y<H-1 ? mask[k+W] : 0)
+            + (x>0 ? mask[k-1] : 0) + (x<W-1 ? mask[k+1] : 0);
+    }
+  }
+  for (let k = 0; k < N; k++) {
+    if (mask[k] === 1 && nb[k] === 0) mask[k] = 0;
+    else if (mask[k] === 0 && nb[k] === 4) mask[k] = 1;
+  }
+  const dctx = dstCanvas.getContext('2d');
+  const out = dctx.createImageData(W, H);
+  const d = out.data;
+  for (let k = 0; k < N; k++) {
+    const o = k*4;
+    if (mask[k]) { d[o] = 255; d[o+1] = 0; d[o+2] = 0; }
+    else { const v = lum[k] >= t ? 255 : 0; d[o] = d[o+1] = d[o+2] = v; }
+    d[o+3] = 255;
+  }
+  dctx.putImageData(out, 0, 0);
+}
+
+let solidSrcHi = null, solidSS = 4, solidFit = 'contain';
+	</script>
+	<script>
+function hexToBytes(hex) {
+  for (var bytes = [], c = 0; c < hex.length; c += 2)
+    bytes.push(parseInt(hex.substr(c, 2), 16));
+  return new Uint8Array(bytes);
+}
+
+function bytesToHex(data) {
+  return new Uint8Array(data).reduce(
+    function (memo, i) {
+      return memo + ("0" + i.toString(16)).slice(-2);
+    }, "");
+}
+
+function intToHex(intIn, bytes=4) {
+    return intIn.toString(16).padStart(bytes * 2, '0');
+}
+		// 以上工具函数已从 js/utils.js 内嵌，页面完全自包含，不再依赖外部文件
+	</script>
+</head>
+
+<body>
+	<script>
+		let bleDevice;
+		let gattServer;
+		let epdService;
+		let rxtxService;
+		let epdCharacteristic;
+		let rxtxCharacteristic;
+		let otaCharacteristic;
+		let reconnectTrys = 0;
+		let connecting = false; // 并发连接守卫：防止两个连接实例同时操作GATT把队列卡死
+		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
+
+		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v25.bin';
+
+		function delay(delayInms) {
+		  return new Promise(resolve => {
+			setTimeout(() => {
+			  resolve(2);
+			}, delayInms);
+		  });
+		}
+
+		function resetVariables() {
+			gattServer = null;
+			epdService = null;
+			epdCharacteristic = null;
+			rxtxCharacteristic = null;
+			rxtxService = null;
+			otaCharacteristic = null;
+			document.getElementById("log").value = '';
+		}
+
+		async function handleError(error) {
+			console.log(error);
+			addLog('连接出错: ' + (error && error.message ? error.message : error) + '，自动重试…');
+			resetVariables();
+			if (bleDevice == null)
+				return;
+			if (reconnectTrys <= 5) {
+				reconnectTrys++;
+				await connect();
+			}
+			else {
+				addLog("Was not able to connect, aborting");
+				reconnectTrys = 0;
+			}
+		}
+
+		async function sendCommand(cmd) {
+			if (epdCharacteristic) {
+				// FIX(v28): 原来无超时、无日志，图片上传首包卡死时页面全程静默，
+				// 无法区分「命令没发出」「设备死机」「等待全刷」。现加 6s 超时并抛错。
+				await withTimeout(epdCharacteristic.writeValueWithResponse(cmd), 6000, 'EPD写入');
+			} else {
+				addLog('服务不可用。蓝牙链接上了吗？')
+			}
+		}
+
+		async function clearScreen(cmd) {
+			addLog('刷屏')
+			await triggerEpdCmd(`00${cmd}`);
+			await triggerEpdCmd('01')
+		}
+
+		// 给任意Promise加超时：防止GATT操作卡死导致页面静默无任何日志
+		function withTimeout(promise, ms, label) {
+			let t;
+			const timeout = new Promise((_, reject) => { t = setTimeout(() => reject(new Error(label + '超时(' + ms + 'ms)')), ms); });
+			return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
+		}
+
+		async function rxTxSendCommand(cmd) {
+		  if (rxtxCharacteristic) {
+			try {
+				await withTimeout(rxtxCharacteristic.writeValue(cmd), 5000, 'BLE写入'); // 与OTA页（已验证可用）相同的写入方式；连接初期较慢故放宽到5秒
+			} catch (e) {
+				addLog('⚠ 写入失败: ' + (e && e.message ? e.message : e) + '——若反复出现，请断开重连或重启手机蓝牙清缓存');
+			}
+		  } else {
+			  addLog('服务不可用。蓝牙链接上了吗？')
+		  }
+		}
+
+		// 检测上一条命令是否收到设备 ACK（固件收到任何串口命令都会回 2 字节 ACK 并闪红灯）
+		function ackTimeout(ms) {
+			return Date.now() - lastAckTime > ms;
+		}
+
+		// 轮询等待ACK到达（发送前需把 lastAckTime 清零）。连接初期蓝牙连接间隔大，ACK可能滞后2~3秒
+		async function waitForAck(maxMs) {
+			const deadline = Date.now() + maxMs;
+			while (Date.now() < deadline) {
+				await delay(300);
+				if (lastAckTime > 0) return true;
+			}
+			return lastAckTime > 0;
+		}
+
+		// 连接后自动检测固件版本：发一个"无害探测命令"——固件收到任何命令都会回 ACK，
+		// 但探测命令不触发屏幕刷新/Flash 写入，避免电池供电设备因全刷电流尖峰而重启。
+		// 0x7F 是固件未定义的命令：只回 ACK，不执行任何屏幕/设置操作（安全探测）。
+		// 注意：连接初期蓝牙连接间隔大，ACK 可能滞后 2~3 秒，所以最多轮询等待 5 秒再下结论
+		async function firmwareCheck() {
+			try {
+				addLog('正在检测固件版本…（连接初期通知未就绪，先等 1.5 秒）');
+				await delay(1500); // FIX(v28): startNotifications 后 CCCD 尚未稳定，首包通知常被丢弃
+				let ok = false;
+				for (var fc = 1; fc <= 2; fc++) {
+					lastAckTime = 0;
+					await rxTxSendCommand(hexToBytes('7f'));
+					if (await waitForAck(4000)) { ok = true; break; }
+					if (fc === 1) addLog('  首包 ACK 未到达，重试 1/1 …');
+				}
+				if (!ok) {
+					addLog(`⚠ 未收到ACK：可能是旧固件（不支持模式切换/课表/图片上传/天气），也可能是设备刚重启、蓝牙通知尚未就绪，或供电不足。请确认设备未重启后重试；若持续失败，请通过OTA页或SWire重新刷入 ${LATEST_FW}`);
+				} else {
+					addLog('✓ 固件检测通过（ACK正常）');
+				}
+			} catch (e) {
+				addLog('固件检测异常: ' + (e && e.message ? e.message : e));
+			}
+		}
+
+		async function upload_tiff_image() {
+			const startTime = new Date().getTime();
+			const buffer = await document.getElementById('tiff_file').files[0].arrayBuffer();
+			const arr = bytesToHex(buffer);
+
+			addLog(`开始上传tiff, 大小 ${arr.length/1024}KB`);
+
+			await sendCommand(hexToBytes("0000"));
+
+			await sendCommand(hexToBytes("020000"));
+
+			const step = 480;
+			let partIndex = 0;
+			for (let i = 0; i < arr.length; i += step) {
+				addLog(`正在上传第${partIndex+1}块. 块大小: ${step + 1}byte`);
+				await sendCommand(hexToBytes("03" + arr.slice(i, i + step)));
+				partIndex += 1;
+			}
+
+			await sendCommand(hexToBytes("04"));
+			addLog(`上传tiff完成，耗时${(new Date().getTime() - startTime)/1000}s`);
+		}
+
+		async function sendBufferData(value, type) {
+			addLog(`开始发送图片模式:${type}, 大小 ${value.length/2/1024}KB`);
+			let code = 'ff';
+			if (type === 'bwr') {
+				code = '00';
+			}
+			const step = 480;
+			let partIndex = 0;
+			for (let i = 0; i < value.length; i += step) {
+				addLog(`正在发送第${partIndex+1}块. 块大小: ${step/2 + 4}byte. 起始位置: ${i/2}`);
+				await sendCommand(hexToBytes("03" + code + intToHex(i / 2, 2) + value.substring(i, i + step)));
+				partIndex += 1;
+			}
+		}
+
+		async function upload_image() {
+			const canvas = document.getElementById('canvas');
+			const startTime = new Date().getTime();
+			try {
+				// FIX(v28): 逐阶段日志，定位死机究竟发生在「切连接间隔 / 传数据 / 全刷」哪一步
+				addLog('图片上传 1/6：清显存缓冲（固件会切到 50ms 连接间隔，射频电流上升）…');
+				await sendCommand(hexToBytes("0000"));
+				addLog('图片上传 2/6：设置写入起点…');
+				await sendCommand(hexToBytes("020000"));
+				addLog('图片上传 3/6：发送黑白层…');
+				await sendBufferData(bytesToHex(canvas2bytes(canvas)), 'bw')
+				addLog('图片上传 4/6：发送红层…');
+				await sendBufferData(bytesToHex(canvas2bytes(canvas, 'bwr')), 'bwr')
+				addLog('图片上传 5/6：触发三色全刷（约 18 秒，供电电流峰值）…');
+				await sendCommand(hexToBytes("0101"))
+				await delay(300);
+				await sendCommand(hexToBytes("0101")) // FIX(213): 撞上每分钟刷新窗口时重试一次
+				addLog(`图片上传 6/6：完成，耗时${(new Date().getTime() - startTime)/1000}s`);
+			} catch (e) {
+				addLog('✘ 图片上传中断于上述最后一个阶段：' + (e && e.message ? e.message : e));
+				addLog('  若卡在 1/6 或 5/6，优先怀疑供电：换 ≥300mA 的 3.3V LDO/稳压电源，VCC-GND 就近并 100µF+0.1µF，勿用 CH340 的 V3 直接带载。');
+				throw e;
+			}
+		}
+
+		async function upload_epd_buffer() {
+			const startTime = new Date().getTime();
+			const value = document.getElementById('buffer').value.replace(/(?:\r\n|\r|\n|,|0x| )/g, '');
+
+			addLog(`开始刷新屏幕内存, 大小 ${value.length/1024}KB`);
+
+			await sendCommand(hexToBytes("0000"));
+
+			await sendCommand(hexToBytes("020000"));
+
+			await sendBufferData(value, 'bw');
+
+			await delay(150);
+
+			await sendCommand(hexToBytes("0101"))
+			await delay(300);
+			await sendCommand(hexToBytes("0101")) // FIX(213): 撞上每分钟刷新窗口时重试一次
+
+			addLog(`刷新完成，耗时${(new Date().getTime() - startTime)/1000}s`);
+		}
+
+		async function setTime() {
+			const { unixNow, localeTimeString, year, month, day, week } = getUnixTime();
+
+		  	addLog("时间设置为: " + localeTimeString + " : dd" + intToHex(unixNow, 4));
+			lastAckTime = 0;
+			// 与OTA页验证过的6字节格式一致：dd + 4字节Unix时间戳（日期星期由固件从时间戳推算）
+			await rxTxSendCommand(hexToBytes('dd' + intToHex(unixNow, 4)));
+
+			if (!(await waitForAck(4000))) {
+				addLog('⚠ 未收到设备ACK！时间命令没有到达固件，请确认连接的是目标价签（发送命令时主板红灯应闪一下）');
+				return;
+			}
+			await rxTxSendCommand(hexToBytes('e2'))
+			addLog('设备已确认，时间已设置');
+		}
+
+		// v20: 课表跨天刷新时间。命令: d8 <enable> <hour> <minute>
+		async function setRollover() {
+			if (!rxtxCharacteristic) { addLog('请先点击 链接 连接设备'); return; }
+			const en = document.getElementById('rollover-enable').checked ? 1 : 0;
+			const tv = document.getElementById('rollover-time').value || '18:00';
+			const [hs, ms] = tv.split(':');
+			let h = parseInt(hs, 10), m = parseInt(ms, 10);
+			if (isNaN(h) || h < 0 || h > 23) h = 18;
+			if (isNaN(m) || m < 0 || m > 59) m = 0;
+			const hx = h.toString(16).padStart(2, '0');
+			const mx = m.toString(16).padStart(2, '0');
+			const hex = 'd8' + en.toString(16).padStart(2, '0') + hx + mx;
+			localStorage.setItem('blozi_rollover', JSON.stringify({ en, h, m }));
+			addLog(`设置课表跨天刷新: ${en ? '开启' : '关闭'} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} : ${hex}`);
+			lastAckTime = 0;
+			await rxTxSendCommand(hexToBytes(hex));
+			if (!(await waitForAck(4000))) {
+				addLog('⚠ 未收到设备ACK！刷新时间命令没有到达固件（需 v21 或更新固件）');
+				return;
+			}
+			addLog('设备已确认，刷新时间已保存');
+		}
+
+		// v21: 读取掉电持久化状态。固件 d9 回包 16 字节，cmd_ack 的 2 字节回执忽略。
+		async function readPersistState() {
+			if (!rxtxCharacteristic) { addLog('请先点击 链接 连接设备'); return; }
+			addLog('读取掉电持久化状态…');
+			lastAckTime = 0;
+			await rxTxSendCommand(hexToBytes('d9'));
+			if (!(await waitForAck(4000)))
+				addLog('⚠ 未收到设备ACK！请确认已刷入 v21 或更新固件');
+		}
+
+		function describePersistState(hex) {
+			if (!hex || !hex.toLowerCase().startsWith('d9') || hex.length < 32) return '';
+			const b = hexToBytes(hex);
+			const t = (b[2] | (b[3] << 8) | (b[4] << 16) | (b[5] << 24)) >>> 0;
+			const signed = v => v > 127 ? v - 256 : v;
+			return `时间快照=${b[1] ? '已启用' : '未校时'} unix=${t} 跨天=${b[6] ? `${String(b[7]).padStart(2,'0')}:${String(b[8]).padStart(2,'0')}` : '关闭'} 课表=${b[9] && b[10] === b[11] ? '有效' : '无效/待重发'} 天气=${b[12] ? `${signed(b[13])}~${signed(b[14])}°C` : '空'} 场景=${b[15]}`;
+		}
+
+		function loadRollover() {
+			try {
+				const o = JSON.parse(localStorage.getItem('blozi_rollover') || 'null');
+				if (!o) return;
+				document.getElementById('rollover-enable').checked = !!o.en;
+				if (typeof o.h === 'number' && typeof o.m === 'number')
+					document.getElementById('rollover-time').value =
+						String(o.h).padStart(2,'0') + ':' + String(o.m).padStart(2,'0');
+			} catch (e) { /* 忽略损坏的本地数据 */ }
+		}
+
+		async function triggerRxTxCmd(cmd) {
+			addLog(`发送指令: ${cmd}`)
+			await rxTxSendCommand(hexToBytes(cmd));
+		}
+
+	// FIX: 切换场景后发送 e2 请求立即重绘（固件只在整分变化时才自动重绘）
+	// 并用 ACK 回包检测命令是否真的到达固件（防止连错设备时静默失败）
+	async function setScene(n) {
+		const names = { '0': '图片（切换后屏幕不变，上传图片后显示）', '1': '时钟1', '2': '时钟2（带日期）', '3': '课表', '4': '月历（台历）' };
+		addLog(`切换到模式：${names[n]}`);
+		lastAckTime = 0;
+		await rxTxSendCommand(hexToBytes('e10' + n));
+		if (!(await waitForAck(4000))) {
+			addLog('⚠ 未收到设备ACK！旧固件不认识模式切换命令（也不会回ACK）。若连接后没有看到"✓ 固件检测通过"，说明这块屏需要重新刷入最新固件');
+			return;
+		}
+		addLog('设备已确认收到，屏幕正在重绘…');
+		await delay(200);
+		await rxTxSendCommand(hexToBytes('e2'));
+	}
+	// ==================== 课表功能 ====================
+	const TT_WORDS = {"空闲": [0, 1], "自习": [2, 3], "早读": [4, 5], "早操": [4, 6], "升旗": [7, 8], "语文": [9, 10], "数学": [11, 12], "英语": [13, 9], "物理": [14, 15], "化学": [16, 12], "生物": [17, 14], "政治": [18, 19], "历史": [20, 21], "地理": [22, 15], "科学": [23, 12], "体育": [24, 25], "音乐": [26, 27], "美术": [28, 29], "信息": [30, 31], "班会": [32, 33], "阅读": [34, 5], "写字": [35, 36], "书法": [37, 38], "社团": [39, 40], "活动": [41, 42], "劳动": [43, 42], "心理": [44, 15], "道法": [45, 38], "综合": [46, 47], "实践": [48, 49], "午休": [50, 51], "晚自习": [52, 2, 3], "晚餐": [52, 53], "校会": [54, 33], "军训": [55, 56], "讲评": [57, 58], "测验": [59, 60], "考试": [61, 62], "值日": [63, 64], "晚托": [52, 65], "晴": [66], "多云": [67, 68], "阴": [69], "小雨": [70, 71], "中雨": [72, 71], "大雨": [73, 71], "雷雨": [74, 71], "小雪": [70, 75], "雪": [75], "雾": [76], "霾": [77], "上午": [78, 50], "下午": [79, 50]};
+	const TT_DAYS = ['周一','周二','周三','周四','周五'];
+
+	function ttWordBytes(word) {
+		const bs = TT_WORDS[word] || [];
+		const out = bs.slice(0, 4);
+		while (out.length < 4) out.push(0xff);
+		return out;
+	}
+
+	// v22: 任意字符先按 4 倍尺寸绘制，再面积采样为 12x12（18字节，MSB-first）。
+	// 旧版直接在 11px 画布 fillText，会让“墨”等复杂汉字的细笔画粘连/丢失。
+	const msgCanvas = document.createElement('canvas');
+	msgCanvas.width = 12; msgCanvas.height = 12;
+	const msgCtx = msgCanvas.getContext('2d', { willReadFrequently: true });
+	const msgHiCanvas = document.createElement('canvas');
+	msgHiCanvas.width = 48; msgHiCanvas.height = 48;
+	const msgHiCtx = msgHiCanvas.getContext('2d', { willReadFrequently: true });
+	function renderMsgGlyph(ch) {
+		msgHiCtx.clearRect(0, 0, 48, 48);
+		msgHiCtx.fillStyle = '#000';
+		msgHiCtx.textBaseline = 'top';
+		msgHiCtx.font = '44px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+		msgHiCtx.fillText(ch, 2, 2);
+		msgCtx.clearRect(0, 0, 12, 12);
+		msgCtx.imageSmoothingEnabled = true;
+		msgCtx.imageSmoothingQuality = 'high';
+		msgCtx.drawImage(msgHiCanvas, 0, 0, 12, 12);
+		const img = msgCtx.getImageData(0, 0, 12, 12).data;
+		const bm = new Uint8Array(18);
+		for (let r = 0; r < 12; r++) {
+			for (let c = 0; c < 12; c++) {
+				const a = img[(r * 12 + c) * 4 + 3];
+				if (a > 88) {
+					const bit = r * 12 + c;
+					bm[bit >> 3] |= 1 << (7 - (bit & 7));
+				}
+			}
+		}
+		return bm;
+	}
+
+	async function sendSchedule() {
+		if (!rxtxCharacteristic) { addLog('请先点击 链接 连接设备'); return; }
+		addLog('开始发送课表（18 个数据块，含每日留言）...');
+		let all = [];
+		for (let d = 0; d < 5; d++) {
+			for (let s = 0; s < 8; s++) {
+				const sel = document.getElementById(`tt_d${d}_s${s}`);
+				all = all.concat(ttWordBytes(sel ? sel.value : '空闲'));
+			}
+		}
+		// v22: 每日留言编码。内置字库字存索引；未收录的字分配自定义槽位(0x8000+slot)，固件默认右对齐。
+		const customChars = [];            // 按首次出现顺序，index = slot
+		const customSlotOf = new Map();    // 字符 -> slot
+		const msgSlotsByDay = [];          // 每天的 uint16 槽位序列
+		for (let d = 0; d < 5; d++) {
+			const inp = document.getElementById('tt_msg' + d);
+			const txt = inp ? inp.value.trim() : '';
+			const slots = [];
+			let width = 0;
+			for (const ch of txt) {
+				let v;
+				const builtinIdx = MSG_CHARSET.indexOf(ch);
+				if (builtinIdx >= 0) {
+					v = builtinIdx;
+				} else {
+					// 自定义字：分配槽位（12x12 / 20B 条目，上限 204）
+					if (!customSlotOf.has(ch)) {
+						if (customChars.length >= 204) { addLog('⚠ 自定义字超过204个，多余的字已跳过：' + ch); continue; }
+						customSlotOf.set(ch, customChars.length);
+						customChars.push(ch);
+					}
+					v = 0x8000 | customSlotOf.get(ch);
+				}
+				width += ch.charCodeAt(0) > 255 ? 12 : 6;
+				if (width > 132) { addLog(`⚠ 周${'一二三四五'[d]}留言超出显示宽度，已截断`); break; }
+				slots.push(v);
+			}
+			while (slots.length < 12) slots.push(0xFFFF);
+			msgSlotsByDay.push(slots);
+			for (const v of slots) { all.push(v & 0xff); all.push((v >> 8) & 0xff); }
+		}
+		// 诊断：打印每天实际下发的留言内容
+		for (let d = 0; d < 5; d++) {
+			const inp = document.getElementById('tt_msg' + d);
+			const txt = inp ? inp.value.trim() : '';
+			addLog(`  · 周${'一二三四五'[d]}留言: ${txt || '(空)'}`);
+		}
+		while (all.length < 288) all.push(0);
+
+		try {
+			lastAckTime = 0;
+			// ---- v17 第一步：下发自定义字库（若有新字）----
+			if (customChars.length) {
+				addLog(`发现 ${customChars.length} 个自定义字，渲染字模并下发到屏幕...`);
+				const cf = new Uint8Array(4096);
+				cf.fill(0);
+				cf[0]=0x43; cf[1]=0x46; cf[2]=0x4E; cf[3]=0x32; // "CFN2"：12x12
+				cf[4]=customChars.length & 0xff; cf[5]=(customChars.length>>8)&0xff;
+				customChars.forEach((ch, slot) => {
+					const code = ch.charCodeAt(0);
+					const base = 6 + slot * 20;
+					cf[base] = code & 0xff; cf[base+1] = (code>>8)&0xff;
+					const bm = renderMsgGlyph(ch);
+					for (let k = 0; k < 18; k++) cf[base + 2 + k] = bm[k];
+				});
+				// D6 分块：256 块 x 16 字节 = 4096
+				for (let blk = 0; blk < 256; blk++) {
+					const hex = 'd6' + blk.toString(16).padStart(2,'0') +
+						Array.from(cf.slice(blk*16, blk*16+16)).map(b=>b.toString(16).padStart(2,'0')).join('');
+					await rxTxSendCommand(hexToBytes(hex));
+					if (blk === 0) {
+						if (!(await waitForAck(4000))) {
+							addLog('⚠ 自定义字库命令未到达固件（可能是旧固件不支持），已停止。请刷入最新固件 ' + LATEST_FW);
+							return;
+						}
+					}
+					if (blk % 32 === 0) await delay(5);
+				}
+				await delay(80);
+				await rxTxSendCommand(hexToBytes('d7' + customChars.length.toString(16).padStart(2,'0'))); // 提交写Flash
+				await delay(120);
+				addLog('✓ 自定义字库已写入屏幕 Flash');
+			}
+
+			// ---- 第二步：发送课表 18 块 ----
+			lastAckTime = 0;
+			for (let c = 0; c < 18; c++) {
+				const chunk = all.slice(c * 16, c * 16 + 16);
+				const hex = 'd0' + c.toString(16).padStart(2, '0') +
+					chunk.map(b => b.toString(16).padStart(2, '0')).join('');
+				await rxTxSendCommand(hexToBytes(hex));
+				if (c === 0) {
+					if (!(await waitForAck(4000))) {
+						addLog('⚠ 未收到设备ACK！课表命令没有到达固件，已取消发送。请确认连接的是目标价签后重试');
+						return;
+					}
+				}
+				await delay(30);
+			}
+			await delay(100);
+			await rxTxSendCommand(hexToBytes('d2')); // 提交: 写Flash + 切课表模式 + 立即重绘
+			addLog('课表与留言已保存并切换到课表模式' + (customChars.length ? '（含自定义字库）' : ''));
+		} catch (e) {
+			addLog('课表发送失败: ' + e);
+		}
+	}
+
+	function wmoToCode(w) {
+		if (w === 0) return 0;                    // 晴
+		if (w === 1 || w === 2) return 1;         // 多云
+		if (w === 3) return 2;                    // 阴
+		if (w === 45 || w === 48) return 9;       // 雾
+		if ([51,53,55,56,57,61,80].includes(w)) return 3;  // 小雨
+		if (w === 63 || w === 81) return 4;       // 中雨
+		if ([65,82,66,67].includes(w)) return 5;  // 大雨
+		if ([95,96,99].includes(w)) return 6;     // 雷雨
+		if (w === 71 || w === 77 || w === 85) return 7;  // 小雪
+		if ([73,75,86].includes(w)) return 8;     // 雪
+		return 1;
+	}
+
+	async function pushWeather() {
+		if (!rxtxCharacteristic) { addLog('请先点击 链接 连接设备'); return; }
+		const city = document.getElementById('weather_city').value.trim();
+		if (!city) { addLog('请输入城市名'); return; }
+		localStorage.setItem('tt_city', city);
+		try {
+			addLog('查询城市坐标: ' + city);
+			const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`).then(r => r.json());
+			if (!geo.results || !geo.results.length) { addLog('找不到城市: ' + city); return; }
+			const { latitude, longitude, name } = geo.results[0];
+			addLog(`获取天气: ${name} (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+			const fc = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`).then(r => r.json());
+			const code = wmoToCode(fc.daily.weather_code[0]);
+			const tHigh = Math.round(fc.daily.temperature_2m_max[0]);
+			const tLow = Math.round(fc.daily.temperature_2m_min[0]);
+			addLog(`天气: ${fc.daily.weather_code[0]} -> 码${code}, ${tLow}~${tHigh}°C, 推送中...`);
+			const hex = 'd1' + code.toString(16).padStart(2, '0') +
+				((tLow & 0xff) >>> 0).toString(16).padStart(2, '0') +
+				((tHigh & 0xff) >>> 0).toString(16).padStart(2, '0');
+			lastAckTime = 0;
+			await rxTxSendCommand(hexToBytes(hex));
+			if (!(await waitForAck(4000))) {
+				addLog('⚠ 未收到设备ACK！天气命令没有到达固件，请确认连接的是目标价签');
+				return;
+			}
+			await rxTxSendCommand(hexToBytes('e2')); // 立即重绘
+			addLog('天气已推送到价签');
+		} catch (e) {
+			addLog('天气获取失败: ' + e);
+		}
+	}
+
+	// ==================== 课表界面生成（排版优化：DOM 由脚本生成，ID/取值逻辑不变） ====================
+		const MSG_CHARSET = "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~，。！？：；、·—…（）「」《》★☆□℃°±×÷放红实带快巾油全注加字领签努力好日订请作业温意正提学误安生乐醒践假错值一是人了不在有大中国和为这上他地个年来我会以到要时出的说道民家子也成行下们于后就发自之对得主长可过天分方用你多着部能市等里工经公本都而政高法门面动进区事代那去心北定同小开产前其军还然起所如种现理机体表外与文两当新重三么只山水关从化明建制平又南内没西此将员名手最东者头月间无见城各十但已相看些口通度她第想合物院性战由位海点常场武使次向二治因立数样身情入原把路被问并利教老石级量知任江及应省资万委务元美特期世湖回系比气汉总展电科金先品声设义或王社很统四首共己处马形儿司目基队直计别女权话少流命至报米给果变打书几州华解活议更称清程今决导太张术府才保交管结便师达走反再题色族五京河接条规式县它改白光风运信受什组布听百济党论强指做取技黄选记神真却职号界件斯类花眼何兵传边干农据集空联广古完质增阳难史历专官住商每即认车台林必步游死举线言皇土收考求叫德团备研近具争李非众感调转革该笑持连始英士让尔克根造较思际格亲拉朝单型价器校约段周候则功属积亚图准火究千深极育装参许半令吃观鱼精办像帝复八告影包群构料划象算随容示投势热整夫网语股源铁望息断往派远怎速需爱律纪片支况病境证编局早推且觉列满服未居除企引标织初双确志率项飞球察响龙节药站青施均消客存失甚低般击曾防离显营罗落视护副食创足余素照兴占虽洲村费易木巴左黑置跟央识星宝采维试底房宫音六环案富批斗切乡越另倒按故突责若查桥轻严模胜围杀席态承杨负破招须父供状域似续银层范修致找终血旅钱赛密效玉独获演医习九毛依冲脸艺楼尽陆航右协攻镇检写细苏七宗章阿弹抗验坐封劳优财仅户养适陈卫喜排射留刻降急伤云例弟景念拿绝阶座刘害印亿母沙酒紧助超审闻待升送监策压限略竟配藏敌呢差仍兰香园树征哪善词岛止波预怕继皮执味份角微男益答草谁普船惊街哥夏宣掌核田著辑奇画吧剑尼背免孩礼材春愿架筑括久晚乱谈尚友良临刚激讲刀室既洋夜敢乎挥昌板邦欧福胡叶港简担岁荆贵句守辖威衣宜块额苦剧充帮欢够孙班堂销坚娘练退脚读测吴希宁版异换呼阵顾典朱菜某曲判毒宋茶洪救顺含啊败鲜货矿兄归险康评肉吗楚端厂买永忙遗散笔停输牛训顶录否述督松洞冷控丰毕献纳互"; // 与固件 font_msg.h 的字库索引一一对应，只允许追加不可重排
+
+const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数学','英语','物理','化学','生物','政治','历史','地理','科学','体育','音乐','美术','信息','班会','阅读','写字','书法','社团','活动','劳动','心理','道法','综合','实践','午休','晚自习','晚餐','校会','军训','讲评','测验','考试','值日','晚托'];
+	const TT_ROWS = ['上午第1节','上午第2节','上午第3节','上午第4节','下午第1节','下午第2节','下午第3节','下午第4节'];
+	function buildTimetableUI() {
+		let html = '<table class="tt-table"><tr><td class="tt-rowhead">节次 / 星期</td>';
+		for (const d of TT_DAYS) html += '<th>' + d + '</th>';
+		html += '</tr>';
+		for (let s = 0; s < 8; s++) {
+			html += '<tr><td class="tt-rowhead">' + TT_ROWS[s] + '</td>';
+			for (let d = 0; d < 5; d++) {
+				html += '<td><select id="tt_d' + d + '_s' + s + '">' +
+					TT_SUBJECTS.map(w => '<option>' + w + '</option>').join('') + '</select></td>';
+			}
+			html += '</tr>';
+		}
+		// v4: 每日留言行（显示在价签底栏右侧，支持自定义文字）
+		html += '<tr><td class="tt-rowhead">留言<br><span style="font-size:11px;color:#888">底栏右侧·默认右对齐</span></td>';
+		for (let d = 0; d < 5; d++) {
+			html += '<td><input type="text" id="tt_msg' + d + '" maxlength="24" placeholder="当日备注（约11字内）" style="width:98%"></td>';
+		}
+		html += '</tr></table>';
+		document.getElementById('tt_table_container').innerHTML = html;
+	}
+
+	// 课表本地暂存（便捷优化：仅存在浏览器 localStorage，发送协议与固件逻辑不变）
+	const TT_STORE_KEY = 'tt_schedule_v1';
+	function saveTimetableLocal() {
+		const data = {};
+		for (let d = 0; d < 5; d++) for (let s = 0; s < 8; s++) {
+			const el = document.getElementById(`tt_d${d}_s${s}`);
+			if (el) data['d' + d + 's' + s] = el.value;
+		}
+		for (let d = 0; d < 5; d++) {
+			const el = document.getElementById('tt_msg' + d);
+			if (el) data['m' + d] = el.value;
+		}
+		localStorage.setItem(TT_STORE_KEY, JSON.stringify(data));
+	}
+	function restoreTimetableLocal() {
+		try {
+			const data = JSON.parse(localStorage.getItem(TT_STORE_KEY) || 'null');
+			if (!data) return;
+			for (let d = 0; d < 5; d++) for (let s = 0; s < 8; s++) {
+				const el = document.getElementById('tt_d' + d + '_s' + s);
+				if (el && data['d' + d + 's' + s]) el.value = data['d' + d + 's' + s];
+			}
+			for (let d = 0; d < 5; d++) {
+				const el = document.getElementById('tt_msg' + d);
+				if (el && data['m' + d]) el.value = data['m' + d];
+			}
+		} catch (e) { /* 忽略损坏的暂存数据 */ }
+	}
+
+	// 记住上次城市 + 自动推送定时器
+	window.addEventListener('load', () => {
+		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
+			addLog('页面就绪 · 控制台 build v28（图片上传全程日志+超时版）');
+		} else {
+			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
+		}
+		buildTimetableUI();
+		restoreTimetableLocal();
+		document.getElementById('tt_table_container').addEventListener('change', saveTimetableLocal);
+		const c = localStorage.getItem('tt_city');
+		if (c) document.getElementById('weather_city').value = c;
+		setInterval(() => {
+			if (document.getElementById('weather_auto').checked && rxtxCharacteristic)
+				pushWeather();
+		}, 12 * 3600 * 1000);
+	});
+
+
+		async function triggerEpdCmd(cmd) {
+			addLog(`发送指令: ${cmd}`)
+			await sendCommand(hexToBytes(cmd));
+		}
+
+		function disconnect() {
+			resetVariables();
+			addLog('链接已断开.');
+			document.getElementById("connectbutton").innerHTML = '链接';
+			document.getElementById("dev-name").textContent = '未连接设备';
+		}
+
+		async function preConnect() {
+			if (connecting) { addLog('正在连接中，请稍候…'); return; }
+			if (gattServer != null && gattServer.connected) {
+				if (bleDevice != null && bleDevice.gatt.connected)
+					bleDevice.gatt.disconnect();
+			}
+			else {
+				reconnectTrys = 0;
+				// 不做名称过滤：列表显示附近全部蓝牙设备，由用户自行选择要控制哪块屏
+				bleDevice = await navigator.bluetooth.requestDevice({
+					optionalServices: ['0000221f-0000-1000-8000-00805f9b34fb', '00001f10-0000-1000-8000-00805f9b34fb', '13187b10-eba9-a3ba-044e-83d3217d9a38'],
+					acceptAllDevices: true
+				});
+				await bleDevice.addEventListener('gattserverdisconnected', disconnect);
+				try {
+					await connect();
+				} catch (e) {
+					await handleError(e);
+				}
+			}
+		}
+
+		async function connectRXTX() {
+			rxtxService = await gattServer.getPrimaryService('00001f10-0000-1000-8000-00805f9b34fb');
+			addLog('> 找到串口服务');
+
+			rxtxCharacteristic = await rxtxService.getCharacteristic('00001f1f-0000-1000-8000-00805f9b34fb');
+			addLog('> 串口服务已链接');
+		}
+
+		// OTA固件升级服务（221f/331f）。找不到时仅提示，不影响其他功能
+		async function connectOTA() {
+			try {
+				const otaService = await gattServer.getPrimaryService('0000221f-0000-1000-8000-00805f9b34fb');
+				otaCharacteristic = await otaService.getCharacteristic('0000331f-0000-1000-8000-00805f9b34fb');
+				await otaCharacteristic.startNotifications();
+				otaCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+					lastAckTime = Date.now();
+					addLog('> [来自屏幕][OTA]: ' + bytesToHex(event.target.value.buffer));
+				});
+				addLog('> 找到OTA升级服务（固件升级可用）');
+			} catch (e) {
+				addLog('> 未找到OTA升级服务（221f）：固件升级功能不可用，其他功能不受影响');
+			}
+		}
+
+		async function reConnect() {
+			connectTrys = 0;
+			if (bleDevice != null && bleDevice.gatt.connected)
+				bleDevice.gatt.disconnect();
+			resetVariables();
+			addLog("重新链接");
+			setTimeout(async function () { await connect(); }, 300);
+		}
+
+		async function connect() {
+			if (connecting || epdCharacteristic != null) return;
+			connecting = true;
+			try {
+				addLog("正在链接: " + bleDevice.name);
+				document.getElementById("dev-name").textContent = bleDevice.name || '(无名设备)';
+
+				gattServer = await bleDevice.gatt.connect();
+				addLog('> 找到GATT服务器');
+
+				epdService = await gattServer.getPrimaryService('13187b10-eba9-a3ba-044e-83d3217d9a38');
+				addLog('> 找到可用服务');
+
+				epdCharacteristic = await epdService.getCharacteristic('4b646063-6264-f3a7-8941-e65356ea82fe');
+				addLog('> 服务已连接');
+
+				await epdCharacteristic.startNotifications();
+
+				epdCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+					const ackHex = bytesToHex(event.target.value.buffer);
+					console.log('epd ret', ackHex);
+					lastAckTime = Date.now(); // 记录 ACK 到达时间
+					addLog(`> [来自屏幕]: 收到ACK [${ackHex}]（命令回执已到达固件）`);
+					const persist = describePersistState(ackHex);
+					if (persist) addLog(`> 持久状态: ${persist}`);
+				});
+
+				document.getElementById("connectbutton").innerHTML = '断开';
+				await connectRXTX();
+				await connectOTA();
+				await firmwareCheck();
+			} catch (e) {
+				addLog('⚠ 连接过程出错: ' + (e && e.message ? e.message : e));
+				throw e;
+			} finally {
+				connecting = false;
+			}
+		}
+
+		function setStatus(statusText) {
+			document.getElementById("status").innerHTML = statusText;
+		}
+
+		function addLog(logTXT) {
+			const today = new Date();
+			const time = ("0" + today.getHours()).slice(-2) + ":" + ("0" + today.getMinutes()).slice(-2) + ":" + ("0" + today.getSeconds()).slice(-2) + " : ";
+
+			const dom = document.getElementById("log");
+
+			dom.innerHTML += time + logTXT + '<br>';
+			dom.scrollTop = dom.scrollHeight;
+		}
+
+		function getUnixTime() {
+			const hourOffset = document.getElementById('hour-offset').value;
+		  	const unixNow = Math.round(Date.now() / 1000)+(60*60*hourOffset)  - new Date().getTimezoneOffset() * 60;
+
+			const date = new Date((unixNow + new Date().getTimezoneOffset() * 60)*1000);
+		  	const localeTimeString = date.toLocaleTimeString();
+
+			return {unixNow, localeTimeString, year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), week: date.getDay() || 7}
+		}
+
+		async function update_image () {
+			const image_file = document.getElementById('image_file');
+			if (image_file.files.length > 0) {
+				const file = image_file.files[0];
+
+				const canvas = document.getElementById("canvas");
+				const ctx = canvas.getContext("2d");
+
+				const image = new Image();
+				image.src = URL.createObjectURL(file);
+				image.onload = function(event) {
+					URL.revokeObjectURL(this.src);
+					solidFit = document.getElementById('solid_fit').value;
+					solidSS  = parseInt(document.getElementById('solid_ss').value, 10) || 4;
+					ctx.imageSmoothingEnabled = true;
+					ctx.imageSmoothingQuality = 'high';
+					ctx.fillStyle = '#ffffff';
+					ctx.fillRect(0, 0, canvas.width, canvas.height);
+					drawFitted(ctx, image, canvas.width, canvas.height, solidFit);
+
+					// 高分辨率源图：供「纯色吸附」做超采样区域抗锯齿
+					solidSrcHi = null;
+					if (solidSS > 1) {
+						const hi = document.createElement('canvas');
+						hi.width = canvas.width * solidSS;
+						hi.height = canvas.height * solidSS;
+						const hctx = hi.getContext('2d');
+						hctx.imageSmoothingEnabled = true;
+						hctx.imageSmoothingQuality = 'high';
+						hctx.fillStyle = '#ffffff';
+						hctx.fillRect(0, 0, hi.width, hi.height);
+						drawFitted(hctx, image, hi.width, hi.height, solidFit);
+						solidSrcHi = hi;
+					}
+					convert_dithering()
+				}
+			}
+		}
+
+		function get_position(canvas, x, y){
+			let rect = canvas.getBoundingClientRect()
+			return {
+				x: x - rect.left * (canvas.width/rect.width),
+				y: y - rect.top * (canvas.height/rect.height)
+			}
+		}
+
+		function clear_canvas() {
+			if(confirm('确认清除屏幕?')) {
+				const canvas = document.getElementById('canvas');
+				const ctx = canvas.getContext("2d");
+				ctx.fillStyle = 'white';
+				ctx.fillRect(0, 0, canvas.width, canvas.height);
+			}
+		}
+
+		function convert_dithering() {
+			const canvas = document.getElementById('canvas');
+			const ctx = canvas.getContext("2d");
+			const mode = document.getElementById('dithering').value;
+			if (mode === 'bwr_solid') {
+				const t = parseInt(document.getElementById('threshold').value);
+				if (solidSrcHi && solidSS > 1) ditheringCanvasSolidAA(solidSrcHi, canvas, t, solidSS);
+				else ditheringCanvasSolid(canvas, t);
+			} else if (mode.startsWith('bwr')) {
+				ditheringCanvasByPalette(canvas, bwrPalette, mode);
+			} else {
+				dithering(ctx, canvas.width, canvas.height, parseInt(document.getElementById('threshold').value), mode);
+			}
+		}
+
+		document.body.onload = () => {
+			loadRollover(); // v20: 回显课表跨天刷新时间设定
+			setInterval(() => {
+				const { localeTimeString, year, month, day, week } = getUnixTime();
+				document.getElementById('time-setter').innerText = `设置时间为：${year}-${month}-${day} ${localeTimeString} 星期${week}`;
+			}, 1000);
+
+			const canvas = document.getElementById('canvas');
+			const ctx = canvas.getContext("2d");
+			ctx.fillStyle = 'white';
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+			let is_allow_drawing = false;
+			let is_allow_move_editor = false;
+			const image_mode = document.getElementById('canvas-mode');
+			const paint_size = document.getElementById('paint-size');
+			const paint_color = document.getElementById('paint-color');
+			const editor = document.getElementById('edit-font');
+			const font = document.getElementById('font');
+			document.getElementById('dithering').value = 'bwr_solid';
+			image_mode.value = 'paint';
+			paint_color.value = 'black';
+			font.value = '黑体';
+
+			editor.onmousemove = function (e) {
+				editor.style.fontSize = `${paint_size.value * 10}px`;
+				editor.style.color = paint_color.value;
+				editor.style.fontFamily = font.value;
+				editor.style.fontWeight = 'bold';
+
+				if (is_allow_move_editor) {
+					const {x, y} = get_position(canvas, e.clientX, e.clientY);
+					if (x < 0 || y < 0 || x > canvas.width || y > canvas.height) {
+						return;
+					}
+
+					editor.style.left = `${e.clientX-20}px`;
+					editor.style.top = `${e.clientY-20}px`;
+
+				}
+			}
+
+			editor.onmousedown = function (e) {
+				is_allow_move_editor = true;
+			}
+
+			editor.onmouseup = function (e) {
+				is_allow_move_editor = false;
+			}
+
+			document.getElementById('update-text').onclick = function () {
+				if (!editor.value.length) {
+					alert('请先输入文字');
+					return;
+				}
+				editor.style.display = 'none';
+				ctx.beginPath();
+				ctx.font = `bold ${paint_size.value * 10}px ${font.value}`;
+				ctx.fillStyle = paint_color.value;
+				const {x, y} = get_position(canvas, parseInt(editor.style.left), parseInt(editor.style.top) + paint_size.value * 10);
+
+				ctx.fillText(editor.value, x, y);
+			}
+
+			image_mode.onchange = function (e) {
+				if (image_mode.value === 'font') {
+					document.getElementById('update-text').style.display = 'inline-block';
+					document.getElementById('font').style.display = 'inline-block';
+
+					editor.style.display='block';
+					editor.style.left = `${e.clientX}px`;
+					editor.style.top = `${e.clientY}px`;
+					return;
+				}
+				document.getElementById('update-text').style.display = 'none';
+				document.getElementById('font').style.display = 'none';
+				editor.style.display='none';
+			}
+
+			paint_size.onchange = function () {
+				if (image_mode.value === 'font') {
+					editor.style.fontSize =  `${paint_size.value * 10}px`;
+				}
+			}
+
+			paint_color.onchange = function () {
+				if (image_mode.value === 'font') {
+					editor.style.color = paint_color.value;
+				}
+			}
+
+			font.onchange = function () {
+				if (image_mode.value === 'font') {
+					editor.style.fontFamily = font.value;
+				}
+			}
+
+			canvas.onmousedown = function(e) {
+				let ele = get_position(canvas, e.clientX, e.clientY)
+				let { x, y } = ele
+
+				switch (image_mode.value) {
+					case 'paint':
+						is_allow_drawing = true;
+						ctx.beginPath();
+						ctx.moveTo(x, y);
+						break;
+					case 'font':
+						editor.style.display='block';
+						editor.style.left = `${e.clientX}px`;
+						editor.style.top = `${e.clientY}px`;
+						editor.style.fontSize = `${paint_size.value * 10}px`;
+						editor.style.color = paint_color.value;
+						editor.style.fontFamily = font.value;
+						editor.style.fontWeight = 'bold';
+
+						break
+					default:
+						break;
+				}
+			};
+
+			canvas.onmousemove = (e) => {
+				let ele = get_position(canvas, e.clientX, e.clientY)
+				let { x, y } = ele;
+				switch (image_mode.value) {
+					case 'paint':
+						if (is_allow_drawing) {
+							ctx.lineWidth = paint_size.value;
+							ctx.strokeStyle=paint_color.value;
+							ctx.lineTo(x, y);
+							ctx.stroke();
+						}
+						break;
+					case 'font':
+						break;
+
+					default:
+						break;
+				}
+			}
+
+			canvas.onmouseup = function() {
+				switch (image_mode.value) {
+					case 'paint':
+						is_allow_drawing = false;
+						break;
+
+					case 'font':
+						editor.focus();
+						is_allow_move_editor = false;
+						break;
+
+					default:
+						break;
+				}
+			}
+
+			canvas.onmouseleave = function () {
+				if (image_mode.value === 'paint') {
+					is_allow_drawing = false;
+				}
+			}
+		}
+	</script>
+	<header class="app-header">
+	<h1>电子价签蓝牙控制器<span class="sub">2.13″ 红黑白三色 · 250×122</span></h1>
+	<div class="header-actions">
+		<span id="dev-name" class="dev-name">未连接设备</span>
+				<button id="connectbutton" class="primary" type="button" onclick="preConnect();">链接</button>
+				<button type="button" onclick="reConnect();">重新链接</button>
+				<button type="button" onclick="document.getElementById('log').innerHTML = '';">清空日志</button>
+			</div>
+		</header>
+		<p class="connect-tip">连接弹窗会列出附近所有蓝牙设备，<b>自行选择</b>要控制的那块屏即可（支持多块2.13寸切换控制）。顶部徽章显示当前连接的设备名；发送命令时主板红灯会闪一下作为确认，若屏幕无反应请看日志中的 ACK 提示。</p>
+
+<div class="layout">
+	<nav class="side-nav">
+		<button type="button" class="active" data-view="main" onclick="showView('main')">🖼 图片与模式</button>
+		<button type="button" data-view="ota" onclick="showView('ota')">⬆ 固件升级 OTA</button>
+		<div class="nav-tip">两个菜单共用同一条蓝牙链接，切换不断开。</div>
+	</nav>
+	<div class="col-main">
+	<div id="view-main">
+
+		<div class="card">
+			<h3>指令控制</h3>
+			<div class="btn-row">
+				<span class="field">原始指令 <input type="text" id="cmdTXT" value="0055" style="width:110px"></span>
+				<button type="button" onclick="triggerRxTxCmd(document.getElementById(&quot;cmdTXT&quot;).value);">发送指令</button>
+			</div>
+			<div class="mode-row">
+				<button type="button" class="mode-card" onclick="setScene('0')" title="点击该按钮，然后上传图片。图片将永久显示到屏幕上">
+					<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAB6CAIAAAAZPtmyAAADw0lEQVR4nO3d0ZHbMAxFUTs1SP0XqCJ2P5TxKI5NUSJIAnj3VGACdxAlP3kuy/IANPyZ/QOAccgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQtLmvm3b7J8Ad3LmvrdO8XiTMPdj5RSPo2em/0b4W9zrug7+JfApz3UvHHJuPHZJcj8NmuLxyJF7ZcoUj9jf7jcK5jteWeDrfu9ac+OVRc29pVqKlxUy9/ZeKV5TsG9320z5jlcT6bqbn2RuvJowuXdKk+KlxMidKGHC+7f7mND5iBfh+roPO+oif3qIPLPA73Ufv5vcN/44z9wvLXB63afcocTH7+1piV9a5u66T99EvstXGGm+x5b5yn1667tMEdSMNNN7yxzl7qT1XY4CLo00x5PLvHy7u2r94e/33HD1CQmefGr+dfc85bgHr2WqcV99anLunlvfRdy9yVQjPvzUzI8Z/60/gvzII6sfHO7hNaZd91jTDHHqOo00xNsrTcg9Vugvzrfee6rOn19pdO5BW9+5XfmwqbqdQKWh3+6hW394/f0jf5XPCdQbd92jT+rF1YWbNVVXQ6g3KPc0re+cLHv6VJ3MoV733KevpJPpm/Yz2OmjqNf3293PSszNfZqrwbr6MWUdr3ugKdw25bC5Haz/M98rd7crMTd4x/4H6zl6+9z978PcsAVHma3b4o1zj7IPcwMWHG62DqO3zD3cPmx13W7c2bqK3iz3uPsw1Gm1CWbrJHqD3BMsw5D5XtOM10Pxrf/unmYZPmUa77Zt05/TdN2n/3qfrM5Y4vHOuvT3r3viZTQymUzu8c563Z3rnnsTVloOmM6EB5/5y7nrbKLdjV1qjndY9Ndy11xGi0uLFB/vgOgvfLuLL+Oe+qEx3gETqLrubKLR6d1iwkf9zvx57mzCRGGFTPijHtGffMywCSvfJsmEv+kxmdJ1ZxPm3i4WE65heOY/584a+nktjyFfYhL9h9xZQ2/rujLkexqjf8+dNcC5luL/yZ3WEcW96P/mTuiI6Gr0z2VZaB2h1Uf//Pn56fpTgAEqiyd35HEaPbkjm0L0Xv6jScBK4e+iXHek9f+ZJ3ckd4ye3CFhj55vd0jYP+i57hDCdYcQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcoeQXyjajWgLfE91AAAAAElFTkSuQmCC" width="112" height="55" alt="模式预览">
+					<span>图片模式</span>
+				</button>
+				<button type="button" class="mode-card" onclick="setScene('1')" title="点击该按钮, 切换为时钟模式">
+					<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAB6CAAAAACzNxE5AAAFXklEQVR4nO1d2XrsIAiW8/X9X5lzEaOA4D51rP4XHZvggixRYhTQnYp/qxuwDpf1E3Ew6z/OwZNC55yD4PUgkAhHCOEKhJtACeFN04JZRufUWslPUmBaCBCKLvyQ5rNylD4IVICB3ueiPKFzDgBFwTEjqwCM1pMuoTnBIZBqzOw1iApvlAHiemRJ8kzpMeGRZJTFeXbg/Yk3o/DfJLKMw1LPQXAuO6JEX5/RxqSRR2JhP/KWoE+lGhoDxJ6pORp16iRqrfVoyS4t7Mc56Y5oybo+e0MmzKBOTAoGSUJvInGv0m1YLcl2tw0MvUXcnMGnyBlaSt2cbD8lpi6PkshaAVkPFFtCvWwXcm6uYJ+6mzPoWm8iImZlXlG2itinGTc34JmaEeTNKn2vzmmJtGub9b76Uq0fx6QipYVFha96jJFHL0kCyeEvE1uV1Go16Kk4AYLZElpnC2KG6OFf3/+mISV+G4MiiXRQSf6hBaN0yGysmgWhBPeOZVmdXfhNg14L6k0A3YEztyjr0kD2D0HadZXCv2b/t4zjHFtPcJytR1zWT0S/h0+nytJtlCmWYqbUy3GDwcDEXPSzbszlmyiWopN1AI1TNmkpUjDS2qttFPnsfYJQ+BIRozJFQ2FWG4bUqF/hp1r2Cicwzc19lQerwizW9+P85CHNJNY3FPq6+fqofx7HVfgTMY31rxqjVmGZ1HF5b81ycx2vPCfV3I1JUl/ORwe+ZNLaM78d7e5uhdcqRhAUYjEVCooeUrO6Znw0GB1f69oLN9pJZ+E+11thBEjEZSR/fcqKrDSQFltRiW5b1ywlaQnKhN3WBlKzujbMjNL8ctxmdLY4aOs7TlZfjLG+M+djrA9xPhhKHseyhxss15n7XD8Rg6zvOGN7sSwsub7TxqS+vv0DuLbeh62FPjVKsxm6369jMiTB9JuEMkWhikGKfPb+3PYUtZ5iJT45ae2Z1v4iZnr4zwdRp+KukT0Rl/UTcVk/EZf1E3Ew61VRGv6ZFP/QumlK8lWQrMvvuuxxOdmMYM8hIWf9XccH5AIXdnid/1UzkS4IqYdPcoMg6Ve+LiXeuAeYm4t8oNwUB9MgxPMR85a67pxLPLxu2rs6sjzkww3YzyNUc+kP+90OFc91bZFI/soeMHdD4E9v5fM9VJJbQZU65/zZKSGzCmZPzrXRXLJI/7F3ph8bP9MCEtbl7hds8w0Vf0ThAZyhwZiR9J46kNp6lenuKWcOznryieXytT4fhBzICs4rlFn9InUHCIUvLl2OhNvrg/DwdBMluWJXxfrP1bqRPNwQyNOKzc5R0O0udjlQIa/NxczFfIW8qdA1W0cyEc+x5Q1iV87F9EWdzGxszlnsGVGcgoPj8Jf1E3FZPxGX9RNxWT8Rl/UTQefrk74cp9MdktaTPCemKVmQmFKjSl0FFqpIloyQcquLZ2eVYPjjyN/wpxYkN+k9wKHpl6Lwo1JH55Q90YvTf0eDQpJQ5uYRlr4WZ7bGdz5mA08QEqLGeS17brxiMF86y03f333k0ZfhcCwk0BsoM965eW2KR1OwEwuAWBjSf3INVN/UP7U4X5ddmMjNCTo7jbFO/VxU27QNSI4x0qForCpZUlpOeHpurnbN0NycLiCzWdqRLEhuPWZP3FypMO0AGZY7nKIQbvdIXlH45wAGa32UsT+HHuJ7TDkG97t3krFzA/Z6etPNWUVVVJGca/NBDLwMmDCaQ7nsQPAr/7cOA1EL08DPhqlrpAKFdQijJqVLfbsrGxYLyfJbhJl7JKCseHhvV0BMFcNPeohJYoOsFL4sA2UyhX5mDs2SPj363NyUOPyewfyDZ27/AcNtFgA/b1AJAAAAAElFTkSuQmCC" width="112" height="55" alt="模式预览">
+					<span>时钟模式1</span>
+				</button>
+				<button type="button" class="mode-card" onclick="setScene('2')" title="点击该按钮, 切换为时钟模式(带日期)">
+					<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAB6CAAAAACzNxE5AAAGEUlEQVR4nO1dSZbjIAxF/er+V1YvDEYjAhInjuEvUgkWwwchMwgKMK2Kf98uwPfw9+0CXASIRRZu9YWpU4XPSoIppQQoQssDJo5VBIkwCU4oEmYRxwAovsNLNpr19VJ81IFJdh9IWAqQ6mdSpQMUCdeIDnRde9LY5n7WOqlzAsPMoW0iZDaVEpqxQFZFEcHUbnVd1whHVFCPIblpYX4ISusyui28YB7qmicwqaSGpoQlENnJxjGom42uS0w6OOnPjWboEXFQjAcxIpDVfb6/M+q2YtBMRUjuyISMXRplQJt93X5G2+/4hYC2cO5YvI5Vj7TMnMOTI3dw5GauhmphavICA8UzT0f1An835K7uvi5KsVx0mbmgnLaZ60nYhhDDkx8rR6Q8xMzZmfeYudden+Poyi4ulDRzEh3U55iPqPQ4IFmvuzFYFr7nNUbMK/kKZCSIZLxDUpq0y3B+YiaebZ2VEuo+bnQ2w8LLIWkdWai0UHxF2grkB01YGN4mKi+kP1E+teNCMikXUOrSiOjQZEp4wmiGzuqnUQLv5XaADjesGviJ+To4hgOhWY9gfj1xQ+rWbABZXy82JaGca41gzN6UQn34bacBlbTNoGMI8el39qewF6haeGqrd2DhVt/YWAo/aOZm17IlFjZzm/qK2NRXxKa+Ijb1FXHDBao5kHVeshKMIoDiKdSJw0JduCvPMFk7iY9R+GN7o3yjjZx3RFSrP4V6sBxv4SnUFeLduKf09ZQS97qI57VPon6qttzntBFS1wvaMslY4jPgnTr2Y5jo6/Hqfqf3xHsxvN4UUne8aIYkPgGXudv8bepgrINhAhiRYKK9oWMSiTEHEZD9LwY9hMwVQGY/Y4mBxLwycAk3nSKo3muTA9kOd50BP7DLuoLtFuEFpJTGzdxXLNg1GKT+IObPHcjGGKP+pEa/fCA74Qb9KWyFXxGj1G+qvDO4utXxvrU1aObGaVxC/C1vmrFWv2sDTuGzk9aZ+e1l1R0pvJUxnwEjmRkV529njjwg6mbnlmoY75hL1Qmjf2RqXLSVxvaleQ3xKk0cLLc70F9ZGRANS/Eqor5udQhVEnXcwS/rgKib3ZsQKrzO+K2F/eLybl9ff9RktaCL+iOZd1F/iflFNuoN+MBSxXXLsHQdRHhVBBuPgL+93UivfiAnLMluY/Mk5U8PaaonBaWH50cjJvS2+j1nbHqrwTyOexyyx3qkOwtdrfBfqDR6oJOHwtFF8o0HXdTv2egHjBsSTNt2dI7aRX7bzKV0Msfa1OyaHB8IPdRv3OjVh6Se2Mbzdxsh9RvzZto+Xs6OVRp5a4Y+Oh1L+Ol3aKYrIfu5urSn9V4PzJxlK0H5HcYSQRaTEvI6rrzm1XsjxIQHlarrUOIqkHsgsC5bmVdJWLGjUt7Peexda3NvMHO3NoQN/PQY/jVs6itiU18Rm/qK2NRXxKa+sbHxcPzgvTTvwsJmblNfEZv6iiDLkraPQvtAH7Ao6lno3SDg3YQ8gM7ogIR6w0fhvO1Clgzq3hbIbS56ZYSzK3BGsFb2kYuYRxpNmtoF1XZKJa1et2EpaCjK+NKXQT9rb/sRnTj+QkoJUPrQei2JZM+lJIH0dGdRNxpyolIXuzg5YRU6A3p1OH/Af+KMwjNa2q2A/gsQjqH99YmTW+29XuwRiuPX3DDrjOJv5CKoO71HWoA+9J1StgJm60LZByOfbEikQ0mTefLUtlWQ5h6yrko8KwxokU07ZdZsaXSej3SwgpTk1fhN5lGu5sOmmQtrsXQIUy7XD8uABiAJNWwhcyjpZt5W4wFrcJaUjieMEjTriFg2OPea1d47qsT/uEROTP1jh9fg7PYboVZLduVAEsyJ1/p03On+RIAE9VYZM3NhzTUesSYC7DUweH7UxCH/1CmIgSz1P8JGKIkCVeXYWJbdhWUZB6ym7MwK0ut6JvWIjGrYc3NIQ82UGWoEGHa1FfMMlU5QIP+1BdDxpEJtXdFda5pFhaTNvJfLoKHbzCfQiqDRaiES44vU2fClGgY+miU+gQ5L6/VpvY9zAjWjOy1LUsNI533lce+0NzncxY//C36bBzSAHi0AAAAASUVORK5CYII=" width="112" height="55" alt="模式预览">
+					<span>时钟模式2</span>
+				</button>
+				<button type="button" class="mode-card" onclick="setScene('3')" title="显示: 日期星期 + 课表 + 天气">
+					<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAB6CAAAAACzNxE5AAAFIklEQVR4nO1d2ZLcIAxspfb/f1l5wBh0cPmYZFZ01U68LAK1ERhDDyHGN4I4/dzBzzOuvAzKF+yks8xiMrXwHdQzm8yPQACIwWcaA4uB8CXUSf7KcQJet/ojcKhTqaq6rlNBukORMDF/E75faSzDmRrpC7DUCSWYiM+POhU63AhM9hKljGRTlbcGa8bnbaRUfK79zD+E0+qMozM1U1mXzu5lncC3YnV4t3JQ3RvmKutUEhM7qVdQlbdqCdlx/EinpaIvDXMXeuz9RncD/tm+Xiprpa722KtjW98ZAKWv53wrze5T7zLHatiew+RFcBnKzqcNNb2chku9z7xOQqc9xR/vDXMqzPLMTXpE/vjchEd9mnm/Jd98MXJiOz99prl7U5qqqcrtvjtt1OUtQExfijNyNnteTHN3pjSjNl8kcP/OGVNS/OVQwpPjinVJTIjO/uqnOjZ2PvXERPYNPBHHGxtfg8mAvzIj+Z9tAODPJatfgU09Ijb1iNjUIyIw9frNzXnzd2F2wOqFq4YJuy823bkIMYjlSmNenugZqo0Zv2aguyyZGdpqWGYAEx+LhC2XmBh6VWX0as1mHQZM7KQqn48fPk2cmgF5/2yrl4UA8xYK2H1PtWzi7cJ4q8miaNb5q/fcsY3226s5o9nqvQaxnpwLhz2rKvZwtkS7HgalXNWykaiuacZedBkTQb1eSOiFoi6FwLkTNi0uvGIQUwpwU3NnUMkfbrwKCOq2EtLJ+XfhEBOImdjcbpFDryCPdoqJ9WjA58pc24rFyObXnNAM+MUVtQ7tusAVsM9xPYAa+S9sPLnxQIMhHk6wcn+PjMzgUS3NNuyyG2r81jUDuETdjYeZRdp6fTMl9B9uIAbVmcaRmNxwt4nNOPTQbI4AOh7u7RwmiZj6mzKUpjVLnhBDFtsy/6n/7A5qUzjWvjvNqB8vKZa580BMCgbIfZbBbTh6HNddz3uwAXttLiY29YjY1CNiU4+ITT0iNvWI2NQjYlOPiE09Ijb1jY0Y2CuyEbGpR8SmHhGbekQEpi721wEYCaQHV/8zmBx5NqP5lLGZUUsa/d955QtKPKlGWy1p6iqf3cxGCLb6tbehWhIwNJpau46WpintShKPyu2+CKyykRoKV+EibOS/x82i3tzVfMcfTd8uqSUt14lvb3oysCnorzD3TR0lZ0PmIql7tVhX0odUZ1GnDlSNUZc7aPUsFVtSS7rl+X79tPK0+y8TtFqbR63Onlpo0OpslHiTaklb9kSrV9wX1ZITwbva6gDMSS+4+o7qWOm+Pvn6bpRiYxrLrW5NxmrJlk7My3/thBJOo+y8nq1kKT3q6DMTkZWzzESiE/CNOLlEPX+vYK3Vk4pTpuhveLyAZgd58vitUctLtSSn8XJUqD7WadmJMwwWp5+lwP93nW2vzS1jU4+ITT0iNvWI2NQjYlOPiE09Ijb1iNjUIyIw9Y2ICHyiaOC+rtfhG4qE3xgbnpLiUzxJbBOxSXU21570T5w85u0NvYeyjar+j43sgJXNpJSHxqeaOhedziegduyOvbdqB9Nuzaoc92D216284HTuNXR1KJU7zzqhBCVgUNnEGuu0vhkVdbJnV30SH7/HFXVW2i4A3lDzEmwd3D3G7T6UjOizA10Fr850wOBr3I20QP53Ain83xY+tOLq3VrNKYPqlLP+mYlPYaDHPfBwCzRPGRQJL7NvUDIjbu79z7jzD59dRflYayDVtScfe8jl3/vYHiLwS+umHhF/AWEMPyIMkTN+AAAAAElFTkSuQmCC" width="112" height="55" alt="模式预览">
+					<span>课表模式</span>
+				</button>
+			</div>
+				<button type="button" class="mode-card" onclick="setScene('4')" title="月历模式1：左侧整月日历 + 右侧台历卡片（年/月/大号今日/农历/节气倒计时），需 v23 及以上固件">
+					<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHAAAAA3CAIAAABb31nIAAACgUlEQVR42u1by5LEIAiUVP7/l9lDarLGR4toRiaBw1Y0OsZWoEGXmDm4zJP9LRMlun0I5hDC5ntqrrwaUFLV1CohoIeCqNSEPjK9Y+M3+0dkVU2t8i4bqvZyR0dSGzsb3tWQyp9QajAdUKnJs3gLbXIv7zzUvHxFFzdH0wGd5gDjv7k/TJ5BcSWg2IM3eSjqPtXtEF3cNTMz8zn6UTQBKCYV4ENHGC4Gq1kPdu4PqLwyUiISWslEzZOH4hAx0AB0izy0/bm1BicQq6ezL9mAADWh3tmMO98UKTmx/3Y8KtlYAsOyPw2X1Ragng9V5yXVnrreIGct/zUj9LMXd0H7rdqTObRIuI4wKuDuMPRHSznKs/fyPrC6PL2X3kO2lt+0ysdBmII2KYLLPJSubsnjYZ0NfQRtGnRKXWvQavwIL29pT3jG/guAJhp0LdKkYpcVzhtfavLndQ5qu0+hJJkOYX3+O5eafBT5N+v4bL3xNtK5CZaaqw5GB9JvznURZwgTVSg13hTrVjtAj0Hkj8itQZwPB29FJK8rMB/bkk+kTdadkosD+ju0qWR6YxtK8C1wJnnfIcoVG/2lQf0Qbeo9pEwOZnV5kyYbs63yWRYHz6f5FiBIPdlCqrl1QeLRrg1FSSDBWx2ahQVbreZOm0LIzl+bx7Hu5SXeoWzTdVfa3w4oiOKws1XRplou57p6yb8Z4CtqI8Wb9D2MXOnvs6HnVaHSnSF810dOa/ClLeP0qFPlxUdpgE42qXt3DukJkVLPtBMEcbbpseThzbRJyJnOlhL75skRFLPlQJ9aWFsDB1S/BkUq4oCm9j3W4uTsQGIePWNvKTni4oA6oA6oA+oyU/4A2G1MuuH7oboAAAAASUVORK5CYII=" width="112" height="55" alt="月历模式预览">
+					<span>月历模式1</span>
+				</button>
+			<p class="tip">预览为固件真实画面（示例数据，设备名/时间/电量以实际为准）。图片模式：切换后屏幕不变，上传图片后才显示内容；时钟/课表模式：切换后约 1~2 秒重绘；月历模式1 需 v23 及以上固件，切换后三色全刷约 18 秒，之后每天自动刷新一次。</p>
+			<div class="btn-row">
+				<span class="label">屏幕操作</span>
+				<button type="button" onclick="clearScreen('00')">清屏全黑</button>
+				<button type="button" onclick="clearScreen('ff')">清屏全白</button>
+				<button type="button" onclick="triggerEpdCmd('0101')">刷新屏幕(全屏)</button>
+				<button type="button" onclick="triggerEpdCmd('0100')">刷新屏幕(局部)</button>
+			</div>
+		</div>
+
+		<div class="card">
+			<h3>上传图片到屏幕</h3>
+			<div class="btn-row">
+				<input type="file" id="image_file" onchange="update_image()" accept=".png,.jpg,.bmp,.webp">
+			</div>
+			<div class="btn-row">
+				<span class="field">抖动算法
+					<select id="dithering" title="抖动算法">
+						<optgroup label="黑白">
+							<option value="none">二值化</option>
+							<option value="bayer">bayer</option>
+							<option value="floydsteinberg">floydsteinberg</option>
+							<option value="Atkinson">Atkinson</option>
+						</optgroup>
+						<optgroup label="黑白红多色">
+							<option value="bwr_solid">黑白红·纯色吸附（不出黑点，推荐）</option>
+							<option value="bwr_floydsteinberg">黑白红floydsteinberg</option>
+							<option value="bwr_Atkinson">黑白红Atkinson</option>
+						</optgroup>
+					</select>
+				</span>
+				<span class="field">阈值 <input type="number" max="255" min="0" value="125" id="threshold" style="width:64px"></span>
+				<button onclick="update_image()">重新加载</button>
+			</div>
+			<div class="btn-row">
+				<span class="field">缩放方式
+					<select id="solid_fit" title="缩放方式" onchange="update_image()">
+						<option value="contain" selected>保持比例（推荐）</option>
+						<option value="stretch">拉伸填满</option>
+					</select>
+				</span>
+				<span class="field">边缘平滑
+					<select id="solid_ss" title="超采样倍数，仅对「黑白红·纯色吸附」生效" onchange="update_image()">
+						<option value="4" selected>4× 超采样（推荐）</option>
+						<option value="3">3×</option>
+						<option value="2">2×</option>
+						<option value="1">关（硬边缘）</option>
+					</select>
+				</span>
+			</div>
+			<div id="canvas-box">
+				<div id="tool-box">
+					<span class="field">模式
+						<select id="canvas-mode">
+							<option value="paint">画笔</option>
+							<option value="font" title="输入完成后 点击：保存文本框">输入文字</option>
+						</select>
+					</span>
+					<span class="field">画笔/文字大小 <input type="number" max="13" min="1" step="1" value="3" id="paint-size" style="width:52px"></span>
+					<span class="field">画笔颜色
+						<select id="paint-color">
+							<option value="red">红色</option>
+							<option value="white">白色</option>
+							<option value="black">黑色</option>
+						</select>
+					</span>
+					<span class="field"><select id="font" title="字体" style="display: none;">
+						<option value="微软雅黑">微软雅黑</option>
+						<option value="黑体">黑体</option>
+						<option value="仿宋">仿宋</option>
+						<option value="宋体">宋体</option>
+						<option value="楷体_GB2312">楷体_GB2312</option>
+						<option value="华文行楷">华文行楷</option>
+					</select></span>
+					<button id="update-text" style="display: none">保存文本框</button>
+					<button onclick="clear_canvas()">清屏</button>
+				</div>
+				<input id="edit-font" style="max-width: 296px; position: fixed; border: black solid 1px;background-color: rgba(0,0,0,0);display: none;overflow: auto" />
+				<canvas id="canvas" width="250" height="122"></canvas>
+				<div class="btn-row">
+					<button onclick="upload_image()" class="primary">立即上传到屏幕</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="card">
+			<h3>设置时间</h3>
+			<div class="btn-row">
+				<button id="time-setter" class="primary" onclick="setTime()">设置时间为: </button>
+				<span class="field">偏移+<input type="number" max="24" min="0" id="hour-offset" value="0" style="width:46px">小时</span>
+			</div>
+			<div class="btn-row" style="margin-top:10px;align-items:center;flex-wrap:wrap">
+				<label class="field" style="display:flex;align-items:center;gap:6px">
+					<input type="checkbox" id="rollover-enable" checked style="width:auto"> 课表跨天刷新
+				</label>
+				<span class="field">到 <input type="time" id="rollover-time" value="18:00" style="width:110px"> 后自动显示次日课表</span>
+				<button type="button" onclick="setRollover()">保存刷新时间</button>
+				<button type="button" onclick="readPersistState()">读取持久状态</button>
+			</div>
+			<p class="tip">开启后，每天到设定时刻整屏（日期/星期/课表/留言）自动切换到第二天；过了午夜画面自然连续，不会重复跳转。关闭则始终显示当天。<br>v21：电池断开重接会从 Flash 恢复最后一次已校时时间、课表、天气和跨天设置；断电较久后请在控制台重新点「设置时间」校正。</p>
+		</div>
+
+		<div class="card">
+			<h3>课表设置（5天 × 上午4节 / 下午4节）</h3>
+			<div class="tt-wrap" id="tt_table_container"></div>
+			<div class="btn-row">
+				<button type="button" class="primary" onclick="sendSchedule();">保存课表到价签并切换课表模式</button>
+				<button type="button" onclick="setScene('3')">仅切换到课表模式</button>
+			</div>
+			<p class="tip">课表选择会自动保存在本浏览器，下次打开自动恢复，可直接在此基础上修改后再发送。</p>
+		</div>
+
+		<div class="card">
+			<h3>当日天气</h3>
+			<div class="btn-row">
+				<span class="field">城市 <input type="text" id="weather_city" value="深圳" style="width:130px"></span>
+				<button type="button" onclick="pushWeather();">获取并推送天气</button>
+				<label class="chk"><input type="checkbox" id="weather_auto"> 页面保持打开时每12小时自动推送</label>
+			</div>
+			<p class="tip">天气数据来自 open-meteo.com（免费无需密钥）；设备端每12小时也会自动重绘天气区。</p>
+		</div>
+
+		<div class="card">
+			<h3>屏幕控制（高级：直接写入显存）</h3>
+			<div class="btn-row">
+				<button type="button" onclick="upload_epd_buffer();">上传图片到显示器内存</button>
+			</div>
+			<textarea id="buffer" rows="10" cols="90">00240219fffed5094098000000000000828ab4897f6b6aa129420000000a824008290042f7db6a8884a89248000554141244aa567e255624281440012490a10000d2400c790aa2a901020010000082822a091112554a954250480880000454500006490e4110097908802402a950a90a55724250041552a821008014020055400000205510420480010800a0000154105aa97008a111211088000aa000002982285444201404080200000550201240482a80a88042a000080800aa0002a814220400020128020a202005520080044108002000400228008020220a40000014420000000400805501001aa9040400010900000000000002441164ab4000012800000000000002900026aaa5100012014248008000040015203b5556422048000400020400104040034d52291909000000004000204000955ca9a954aaa0000200000000000000225655440220000000000000000000040bfad2bad0a4088080200000000200103edd1ad50500001012020000110001411bf569b892810000000002044000000e7f6e98ee0810248005e000010008050097dbaebba08000024a9500000000202f5d7555de55020008154000104493c2801fddb56a30882240ba9400012101e1af776b6db9670000084a50000044ebe923ddf6dad48a000023da9501001cc7cc477badb774a0088901baaa00159d61cc54ed76ddca1020000bd94900505effdd41bedb6b6142000096b6a40a866ec7ec40f5adbda00001222ad555c12915eff84ffed6d6c2504000153aaa6094abefffc35b7b6d820204047aca9448c241ffbad0fdadb748900010ed5552203b55ffffd476d6ddd2802041fb5555948ca8fbff63bf6b6b13120202beaaaa4011056ffe773dbdbd6620000af6aaaaac016177ff9fdad6d78d691003ddaaa921c2a9d7ff5f7f5b7a0cf80116f755555498970bfe5feaeda90ada400b5fd5544299214fff9dfb56dcb5fd042d556aa24d4c0493efffb6fb760ad5001adfaa5512149a0afffffdadac55fb10ab7df552c95a2153fffeef56f6116c0035f6954952c449157ffffdfbba54d5023ebffaaa804a595afdfff756d6a97a207eaed5545688068f3fff7eef7b1554043f5b564a2126a9487bfdff5ad4292b407def5eaa144905051dbfedef7b74e8503f3556ab49242820f6fffeb5aa75a6207dfeaaa4248a228a2bfff5bb7c54aa813eab555550a1085177fffed684b3a4003dbd755584cd350b9bfff5bda5eea5243fa79aaa20aa8a246dffbeeb572595003f596abd24528293abfdeb49459749403eed2a8b09a5490577dff92c26dca4121faaaab7418a28a5af7fe5438bab52801d55655d10645152daf79558a2ed95280faab52b624610ab6b5caaad53aa950207d56aad08024244b5555552a5d51488277ad52702100811a54aaaad728ac64003ed6a92584025996ab55552fb25699103ffaa570029054db4aaaabff912954409f5d55100000496bf956adffa0aa52823fab54e220424aaddf5b5bff8868aa000fb5ab300408277621495fff8d2555240edd54a0002009ab9d6d7dff902455400756ab512082455fe1253bff80550a1042b56ca002016965fa29bbff90624a810555b55000088126ffcebdfed6480a481eca42511000a4ab7fc17fffba6013205ba2fda001201115fd74bbfbae00808a5ee9052000104601efda1bee7b9105a92bb27bd209422495beb749bddefcf294beec0da020a08853ffdda7f377bff1614aba9ba000a2025beab6d08eddefd9282f4d2ab0004a2457bf6f55fbf77b7d914af2974002008a1bd5dac35ebdeffee12fbaa6b090242356ff774eebd7bdeed282ee16a00040413bb7bbebbefeffbf082b5ab552110129affded4debb7d6fc5e00a054a4080422fb6fb79ebddd7ff7ba42ab2ea02210054ffefad7d777fbbfdd1aa8b55404408a6b7bef5afddedefffe65546ab04520354beffabf5777f7f6f50007db5122a40a137fb7aafddd5fbff2a685b5700061046eddf53faf7ffaffd19507daa11280522177d55575d5bff6dc86d2edd0480880455f746ddf7fed17beb543ab6020a28db81ff8deebdab7fb7e4aa1f6b2848400777bd4777d77effd769b41add000405143bf785bafbedffa9ecd51f761090a0f62fdedf6f547deef5f6544baf0040112ebf7db5daf0177bbf77550ed540021937dffeeeefa01d6fbfbf549fa724044c7b5dd77b7a802da997dbaa8eab00840b7ffffbadaf001bf665eb8a875540104bf5ff6d77f5017d7ff07dca15ea040121db6dfbdd5e006fb7d695c58f6a400081fbffdeb7ea0857df626ce27d0a092425fffff5ed5c00eea78bff75faf5000191ffdb7b5bf6017f7d5fe1aff3ba4002043effd77d5e10bdaabdae3fc36e1048a2b7fffdd7ea0037ab6f55bf07fb4009b16feed6babe006f7fd895fd415d01020419fffbefd701e5ffaeabf637f64051495dfbfcb57a059a6adf5779515a00580273bfb73faf8067bdbf93e059eb044ca86fffffc57ac00fcaffe5d4a1b4007e8aeff6fdf9dfe01afff7e048215a103fdcf5dfefb6b5521fffbef99289aa013ff8ffffffff4bfdf6aafbfe8810d5025dfafffdbb6af4b77fffeffaa54aba131fe67fbfffffbe9ddbffff2ec000c9082ffdfdf7dfdaebe2faad1df33c40502207fdfffefb7f7ebd177e4afdd710de0297feffffeff5abefe9d57afe77486b119fffffffffdefebafff8ff771db4fd0a7fffffffbef7abefaa7eaf1b96d22aa51ffffffffffafebdffaff3edf7287f153fffffffffaf57ef6fdbfdced1d66aa55ffffffffbfbfabbfad7fafeb3b835555fffffffff7d5feeaff7fdef067236955fffffffffefeabbff77feeff2fa5b555ffffffff7fd7feedbdfdd7e35f835aabffffffffeefaabffef7fef75f843a555ffffffffffdffea0117fef37e762faaafffffffffb6aab154a7fe7f5aa875555dffffff77ffff0aaa95bd76edde1daaa7fffffdfffd50a91253f56fd56a3652afffffffffffd4a4c94958f5e8d01baaaffffffbdffa8a552aaaabebc4002d5555dffffddefe5292a494a95d5ea81f95577dfffbdffd4a4a5520f7bfe600355555dfffffdff8a95512952dfff62d1eaaaa5ffefbdfe29552ffffda3754d4175555a7ff7dbf8a5207ffffe12de46a9aa92a5aeffdff55409ffffff41219b50f4aaaabff7bbe492d7fffffe545ccd69a555555bfbdbcaaa4fffdfff23220ea9faaaaaaafbdba4953ffdfeefac954b50a555556dfbdb15497feffffffea92951faaaab557dda52557f73fbfffaa55250a54a5556fdc14aa5fdc7effff4548924f4aaaaab7d14a92bffaffffbf54a6a915aaaaab5be829557ef2fbfefb5291244e555555af055524efebfffbff4a54928b529556b4488954fef5ffffffa955290ea820aad1455493f8f1dfdfff9524c54b454a2aaaa892abf5fafeffff24aa2a4d12aa954a264a4be5fafffff79281542694494925f15557cbedffffdfca6e490742a4a453faa4afabfffbfeffc29120558915124bfa528fd7fffff7ffe8a4aa8660a4a9571a955fcbffefdfffe208904b9a0005261a492eefdfbffffff8a0a286492a9253b9549fe3fefffffdfc0b292b55400129f5255ff7ffff7fefdf208086aaa8a54449555ff3f3ffff7fff882408552b522b24893fffa7fdfdffffe20905495555a8aaa4bdffd3f7fffffbfda0025552244552553fdfd7dfffff7ffed00aaa9ff2aa4a9577ffaffff7fdfffb6a241457f5252952bfffa7fffff7feedb00281fff2c94a493fedd7ffdfdff7fed08a6e8bf41412aabf67cf7f7ffffffea205927fe9458924bfd7e5f7ff7ffffdd02254efe5520a927d8febffffffffdeb08953fff4a90955375ff7ffffff777d6404abffe25514917f4ffffffdfdfffdb025482fb5248a4abf2f7fdddffffffed102574ae95252a93f5fffffffeffff560485155448a49257f4fff7ffffff7dfb0024d52b2692494bbadfbffffbfdf7d5248aaaa951555527fd7d9fbbbff7ffad002525552a4924abfcbf5fffffdffff70104aaaa49249293fe7e5effffffff55249554aaa555554bbffebffffeffdfad800aaa00149248abfffd3ff777ff7db6824a41552a452a93f7f6bfdffffdff5a812d2a4a915ea549ffde7bffffeffe82510e49244abb522bfeff3fffffbff858042924aaa4619555dfff5f7eeeffe5452088aa9112b1a491ff9f9dfbffffca50520d124a427b924afb5fdffffffda50a08784928113faaaaef3ffffffff790a8945e0482849f49247e9dffdfbbbe5544216f5028204a5492be5ff6fdfffe9495045bc900aa2292a97f5fdffffffd4a22406efc95548849149e9f7ff7fdec212914bfb755540104425f5defdfdffaacca404bfd556b5421092f8fc77fffb9422492ded6aaad0008405dd7b7ff7df89942416ffd5555c4421207cb8ffdf7f245294bbb6eaaaa702080a7f3eff7fff9349406dffaaaab99042a017b96dfffb08a41236dad5554d6228051bfcbffdee9512805affa95575a8012046ae3ff7fd80a92275b6d5559696240912bbbfdfb6ca04083bff55556ad8c14041568d7edaa0a0806ddbd2aaaa96e815086af6d56b520824f7feea955b594e40221d555b55a84280badbb5aaaaccaa1200835b6add770b08ebfed5d56d55e700a821adad6baaf402ddef6aeaab18aad40208356bad5b5400f7fddf7daad5674148a005b5556d50235dff75d6ed2db5e80002005ef6b5000177eddf7fb5b4d6b92a90a400098880099eff77eaeaa955d40004012100232882ebffdd7fbb2db6bf49212804490f0003b6faf7dbead4d36a80484140002520157bffbef6f5756db7ea02081554ae0087adfff7bfbb59b6dd7890824001d45c0aeaeeddedd5555577af0a280926b83447dbffff7f6dabb7adfde081200dedd60fafff77d5eab55af6affe0404f75d580d76fdfdffb5aeed5bf56ff1555afdb43f6fffdf6eeab557bd5ffaafaab753502af5f777fbbb56dad7edbdbadadaa92277bafffedfed6b6d6977d6d5556b5688dfedfdeffab5ad57b6bd7b6d5aaaaa40aaf7efbddff555bad8d7adb555564513f7aafffffb6d6ed6adbb5ed6b555b2a2bd7dfef76ed5b56dd5adfb5bd52aba87efaafffffdb6ab5b2a6b2dad755aa50d5ed6ffddf75aadb6d696b6e8daad500ff76ffbffddd5756db9d557576d2aac9f7dbafffffeab56db155551695aaa442ab56dfffeebd55b6dd2540da4e9d450b7db77fff7beb5aab6a9354ae4aaab202ef6daffdffdaab5aba54a96b1575481ff5ae7f77eeead56dd54382a5aa8a202bded2affffbf55b56b92b565aadc4aa76fb6ddfffbfb56adb6683b3aaaab1445beeb75efbf6f6ad6da920db6aa8ab50b55bdaafdeffb555b5652b6552a2b5215afd6fddf7ddeab6abb44a5554b0dd416f56f6bfbefff5aadd6bad42d54b521755ba9ddfebef555555b46a652ab15447bed56bff7f7beaadb6dbf34a92adb10eddd596afeddfad6adb6aad468aa9621ffedaeb7fff7dd5ad55b1d94fa2b2a035fb693d5f6bd75556dadca515aaa9545bbfad4a9ffeefd56b6f6af447ea5550aeff52ad4ffb55555ab5bf56a96aaaa57bfdede52fdfaaab5556d5f575d5555557ffb6ba9efab55aaddb6eba7aea95295adaed5d4ffe97aad6adb7d96faa656a57fff766afeb6d6b6ad6daed3daa9192b9555b5adfffb7aaad7ab77eb7d52d4a56ffe9f54eed7dd556abdbabff5452295b56beb6afffaeb5b5ad6dfedbd549554abbd54baffdb7d6aadb5b5755eb4524abaa2b6eadffdd756eb5b7fdb5555292aadaeadb5fef77dbb5dedd575555124a556b55768affbdeed5536dfeaaaa8929abbead92adbeef7bf6bdb756a95524a5accd5554abfbfbaf7b56dafb6a524a95d75354925defb6fbdaeb6faea954255279daaa4c877fffdeff5ab5fbaaaa29295eaad5b25dfeedf7db6ddead524aa54557ef6d2a9fefff5dfdb6b5d5a9525554ad77b2d54f7fd5ff6f55db5aa548954937ddd5525bfbfff7fdeeb7eaa9552524ad6eeea94fff6f7ddfb5dd2d54a255b557b75ba52f7ffbfff6d6abd48a910b57aadbecb5bdeddfdedfb5f6556aaaaad5556d56dc5ffff77bfedb2daa9544576bd6d5557667fffdfffbaddb2a552aaaaeab7aa6d542ddb7ff6fd6b6a95542adfebdadb5491bfffffbff7b6fa52ab4b757aa56ad245577dbefbd95ba9552555dfacabb6aaa85df7fbef76d6da94aaa56aeb54aa4a564bdffffffd6d7a55552abb6d5b552a82557feffdaeb7a92aa4ab6cb6d554d15449ffbffffbad7ea4929576256aeb2a5255feffbfed76d7555555abdd2bb55129536ffffb76ab7a292aaabcabb6baea444bfffefffaddafc495554b7d56edba9555bffbffeb6bd12a556afb555b6ad6a852fbdfff75b6ada11555adaaabb76ea14bff7fedd6adaada4aaadaad4ad5ba9555dfffffaadad5552ab56ab6aafaa6d552fdff7fb6af2d5a954ab54955557aaa4af7f7fed5b5b5ad2aaaad556a574aaa553fdff75adaaab495555555452aae55a8bffddf56aead56492aaaa932ad75aa4aadb7ff6b7252a91295555589555554555fbafd55592a4488492deaaaaaaaa64ab68add5ad54d2a2324aa555d555552524eb57aab5aa54114956a9aa5556a195552aaab6d694a94a2c95556ab55a9464aaaa55555aa55200925555b55554429</textarea>
+		</div>
+
+	</div>
+	</div>
+
+	<div id="view-ota" style="display:none">
+		<div class="card">
+			<h3>固件升级（OTA 蓝牙升级）</h3>
+			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏，全程约 1~2 分钟。</p>
+			<div class="btn-row">
+				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
+				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
+			</div>
+			<div class="btn-row"><span id="status">进度信息将显示在这里</span></div>
+			<textarea id="cmdIMAGE" rows="6" style="width:100%;font-family:Consolas,monospace;font-size:11px;border:1px solid var(--border);border-radius:6px;padding:8px;background:#f8fafc;" spellcheck="false"></textarea>
+		</div>
+		<div class="card">
+			<h3>强制屏幕型号</h3>
+			<div class="btn-row">
+				<select id="forceEPDselection">
+					<option>BW213</option>
+					<option>BWR213</option>
+					<option>BWR154</option>
+					<option>213ICE</option>
+				</select>
+				<button type="button" onclick="sendForceEpd(document.getElementById(&quot;forceEPDselection&quot;).selectedIndex);">强制EPD型号</button>
+			</div>
+			<p class="tip">仅当固件识别屏幕型号异常时使用，发送后固件按所选型号立即刷新屏幕。</p>
+		</div>
+		<div class="card">
+			<h3>底层调试工具（OTA 通道直发）</h3>
+			<div class="btn-row">
+				<span class="field">Flash地址 <input type="text" id="positionText" value="20000" style="width:110px"></span>
+				<button type="button" onclick="readFlash(Number('0x'+document.getElementById(&quot;positionText&quot;).value));">读Flash</button>
+			</div>
+			<div class="btn-row">
+				<span class="field">RAM地址 <input type="text" id="positionTextRam" value="0" style="width:110px"></span>
+				<button type="button" onclick="readRam(Number('0x'+document.getElementById(&quot;positionTextRam&quot;).value));">读RAM</button>
+			</div>
+			<div class="btn-row">
+				<span class="field">原始指令 <input type="text" id="otaCmdTXT" value="0055" style="width:110px"></span>
+				<button type="button" onclick="sendcmd(document.getElementById(&quot;otaCmdTXT&quot;).value);">发送指令(OTA)</button>
+			</div>
+			<div class="btn-row">
+				<button type="button" onclick="doFinalFlash();">final flash</button>
+				<button type="button" onclick="writeFW(0x20000,'1212123234321234');">Write FW</button>
+				<button type="button" onclick="sendimg(document.getElementById(&quot;cmdIMAGE&quot;).value);">旧版图片通道(调试)</button>
+			</div>
+			<p class="tip">以上命令走 OTA 升级服务（221f/331f）直发，与「图片与模式」页的指令控制（串口服务 1f10）相互独立。<b>final flash / Write FW 仅为底层调试按钮，正常升级时请勿点击。</b></p>
+		</div>
+	</div>
+
+	<div class="col-side">
+		<div class="card log-card">
+			<h3>日志</h3>
+			<div id="log"></div>
+		</div>
+	</div>
+</div>
+	<script>
+// ==================== 左侧菜单切换 ====================
+function showView(name) {
+	document.getElementById('view-main').style.display = (name === 'main') ? '' : 'none';
+	document.getElementById('view-ota').style.display = (name === 'ota') ? '' : 'none';
+	document.querySelectorAll('.side-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+	if (name === 'ota') window.scrollTo({ top: 0 });
+}
+
+// ==================== 固件升级 OTA（221f/331f 通道，与主页面共用蓝牙链接） ====================
+let imgArray;
+let imgArrayLen = 0;
+let uploadPart = 0;
+let startTime = 0;
+let fwSizeComplete = 0;
+let fwBytesTransmited = 0;
+let firmwareArray = '';
+
+function decimalToHex(d, padding) {
+	var hex = Number(d).toString(16);
+	padding = typeof (padding) === "undefined" || padding === null ? padding = 2 : padding;
+	while (hex.length < padding) {
+		hex = "0" + hex;
+	}
+	return hex;
+}
+
+function byteToHex(intIn) {
+	return ("0" + intIn.toString(16)).substr(-2);
+}
+
+// OTA通道发送：写 OTA 升级特征值（221f/331f）。与主页面 sendCommand（EPD服务）不同
+async function otaSend(cmd) {
+	if (!otaCharacteristic) {
+		addLog('⚠ OTA服务不可用：设备未链接或固件不含OTA升级服务，命令未发送');
+		throw new Error('OTA服务不可用');
+	}
+	// FIX(v27): 不做重试。withTimeout 超时后原 writeValue 仍处 pending，
+	// 再发新写会直接报 "GATT operation already in progress" 并加剧队列拥塞。
+	// 单次 4s 等待后明确抛错，由调用方决定中止还是继续。
+	try {
+		await withTimeout(otaCharacteristic.writeValue(cmd), 4000, 'OTA写入');
+	} catch (e) {
+		if (!bleDevice || !bleDevice.gatt || !bleDevice.gatt.connected) throw new Error('BLE 链路已断开');
+		throw e;
+	}
+}
+
+function readFlash(readAddress) {
+	hex_address = decimalToHex(readAddress, 8);
+	addLog("读取Flash地址: " + hex_address);
+	addLog("发送: " + "04" + hex_address);
+	otaSend(hexToBytes("04" + hex_address)).catch(e => addLog('读Flash失败: ' + e.message));
+}
+
+function readRam(readAddress) {
+	hex_address = decimalToHex(readAddress, 8);
+	addLog("读取RAM地址: " + hex_address);
+	addLog("发送: " + "05" + hex_address);
+	otaSend(hexToBytes("05" + hex_address)).catch(e => addLog('读RAM失败: ' + e.message));
+}
+
+function writeFW(writeAddress, data) {
+	addLog('writeFW：底层调试按钮（原版即为空操作，无实际功能）');
+}
+
+// 发送 0x100 长度的数据块到指定 bank 地址
+async function sendPart(address, data) {
+	hex_address = decimalToHex(address, 8);
+	var part_len = 480;
+	while (data.length) {
+		var cur_part_len = part_len;
+		if (data.length < part_len)
+			cur_part_len = data.length;
+		var data_part = data.substring(0, cur_part_len);
+		data = data.substring(cur_part_len);
+		await otaSend(hexToBytes("03" + data_part));
+		fwBytesTransmited += cur_part_len;
+		setStatus('当前进度: ' + fwBytesTransmited / 2 + " / 共: " + fwSizeComplete / 2 + " 字节  用时: " + (new Date().getTime() - startTime) / 1000.0 + "s");
+	}
+	await otaSend(hexToBytes("02" + hex_address));
+	await delay(50);
+}
+
+async function eraseFwArea() {
+	var fwAreaSize = 0x20000;
+	var fwCurAddress = 0x20000;
+	addLog('正在擦除固件区（128KB，请勿断开）…');
+	var sector = 0;
+	while (fwCurAddress < (0x20000 + fwAreaSize)) {
+		hex_address = decimalToHex(fwCurAddress, 8);
+		await otaSend(hexToBytes("01" + hex_address));
+		fwCurAddress += 0x1000;
+		if (++sector % 8 === 0) addLog('  擦除进度 ' + sector + '/32 扇区');
+		// FIX(v26): 每扇区间留 60ms 让 BLE 栈把 OTA 通知发完，避免 7.5ms 连接间隔下拥塞
+		await delay(60);
+	}
+	addLog('✓ 固件区擦除完成');
+}
+
+async function doCRCcheck(localCRC) {
+	await otaSend(hexToBytes("06"));
+}
+
+async function doFinalFlash(crc) {
+	addLog("发送最终写入命令: " + "07C001CEED" + crc);
+	await otaSend(hexToBytes("07C001CEED" + crc));
+}
+
+function calculateCRC(localData) {
+	var checkPosistion = 0;
+	var outCRC = 0;
+	while (checkPosistion < 0x40000) {
+		if (checkPosistion < localData.length)
+			outCRC += Number("0x" + localData.substring(checkPosistion, checkPosistion + 2));
+		else
+			outCRC += 0xff;
+		checkPosistion += 2;
+	}
+	return decimalToHex(outCRC & 0xffff, 4);
+}
+
+async function sendFile(address, data) {
+	// FIX(v26): 20s 断连的根因链——固件 ble.c 的 otaWritePre 在「第一包 OTA 写入」时
+	// 调 ble_set_connection_speed(6) 把连接间隔从 250ms 压到 7.5ms，
+	// 并带 supervision timeout=2000(=20s)。若此刻设备仍处于 18s 三色全刷窗口
+	// （epd_update_state=1、禁止睡眠、主循环持续跑），参数切换极易失败，
+	// 之后 20s 无有效数据包即断连。故把「停刷新 / 参数切换 / 擦除」三件事彻底解耦。
+	try {
+		if (rxtxCharacteristic) {
+			addLog('OTA 前置 1/4：切图片模式，停止屏幕刷新循环…');
+			await withTimeout(rxtxCharacteristic.writeValue(hexToBytes('e100')), 5000, '停止刷新');
+		}
+	} catch (e) {
+		addLog('⚠ 停止刷新命令未确认（仍继续尝试 OTA）：' + (e && e.message ? e.message : e));
+	}
+	// 2/4 等满一个完整全刷周期(18s)+余量，确保 epd_update_state 回到 0
+	addLog('OTA 前置 2/4：等待 20 秒让当前全刷窗口彻底结束（请勿断开）…');
+	for (var w = 5; w <= 20; w += 5) { await delay(5000); addLog('  已等待 ' + w + '/20 秒'); }
+	// 3/4 无害预热：case 1 但 address=0 < OTA_BANK_START，固件不会真擦除，
+	// 只回一条通知；目的是提前触发 otaWritePre 的连接参数切换
+	try {
+		addLog('OTA 前置 3/4：预热 OTA 通道，提前完成连接参数切换…');
+		await otaSend(hexToBytes('0100000000'));
+		addLog('✓ OTA 通道已预热（连接间隔已切高速）');
+	} catch (e) {
+		// 首包 OTA 写入无响应 = 固件 ble_set_connection_speed(6) 把间隔压到 7.5ms 后链路失效，
+		// 继续擦除必然在同一条死链路上重复失败（已由实机日志证实），故直接中止。
+		addLog('✘ 预热失败：首包 OTA 写入无响应（' + (e && e.message ? e.message : e) + '），链路已不可用，已中止本次升级。');
+		addLog('  处理① 断开电池重接：e100 已把默认场景持久化为图片模式，重启后不再进入台历全刷循环，电池也不再被榨干；');
+		addLog('  处理② 换新电池或外接 3.0V 供电，缩短蓝牙距离后重试 OTA（刷 v25）；');
+		addLog('  处理③ 仍失败请走 SWire 线刷 BLOZI_BWR213_calendar_v26.bin（已放宽连接间隔/超时，跳过 BLE OTA）。');
+		setStatus('✘ 已中止：首包 OTA 写入无响应');
+		return;
+	}
+	// 4/4 给参数更新流程留稳定时间
+	addLog('OTA 前置 4/4：等待 5 秒让链路稳定…');
+	await delay(5000);
+	addLog('✓ 前置完成，开始擦除固件区');
+	startTime = new Date().getTime();
+	var part_len = 0x200;
+	var addressOffset = 0;
+	var inCRC = calculateCRC(data);
+	addLog("固件文件CRC = " + inCRC);
+	fwSizeComplete = data.length;
+	fwBytesTransmited = 0;
+	setStatus('开始升级：擦除固件区…');
+	await eraseFwArea();
+	addLog('开始传输固件数据…');
+	while (data.length) {
+		var cur_part_len = part_len;
+		if (data.length < part_len)
+			cur_part_len = data.length;
+		var data_part = data.substring(0, cur_part_len);
+		data = data.substring(cur_part_len);
+		await sendPart(address + addressOffset, data_part);
+		addressOffset += cur_part_len / 2;
+	}
+	setStatus('传输完成，发送最终写入+CRC校验命令…');
+	await doFinalFlash(inCRC);
+	setStatus('✓ 固件发送完成！设备将自动校验CRC并重启进入新固件。');
+	addLog('✓ 固件发送完成！设备将自动校验CRC并重启进入新固件。');
+}
+
+function sendcmd(cmdTXT) {
+	addLog('发送OTA指令: ' + cmdTXT);
+	otaSend(hexToBytes(cmdTXT)).catch(e => addLog('发送失败: ' + e.message));
+}
+
+// 旧版图片通道（调试用）：经OTA通道直发显存
+async function sendimg(cmdIMG) {
+	imgArray = cmdIMG.replace(/(?:\r\n|\r|\n|,|0x| )/g, '');
+	imgArrayLen = imgArray.length;
+	uploadPart = 0;
+	addLog('旧版图片通道开始发送，长度: ' + imgArrayLen);
+	try {
+		await otaSend(hexToBytes("0000"));
+		await otaSend(hexToBytes("020000"));
+		await sendIMGpart();
+	} catch (e) {
+		addLog('旧版图片发送失败: ' + e.message);
+	}
+}
+
+async function sendIMGpart() {
+	if (imgArray.length > 0) {
+		let currentpart = "03" + imgArray.substring(0, 38);
+		imgArray = imgArray.substring(38);
+		setStatus('旧版图片通道: 第 ' + uploadPart++ + ' 块');
+		await otaSend(hexToBytes(currentpart));
+		await sendIMGpart();
+	} else {
+		await otaSend(hexToBytes("01"));
+		addLog('旧版图片发送完成');
+	}
+}
+
+async function sendForceEpd(nr) {
+	addLog("强制EPD型号 : e0" + byteToHex(nr + 1));
+	await rxTxSendCommand(hexToBytes("e0" + byteToHex(nr + 1)));
+}
+
+function resetFileSelector() {
+	document.getElementById("file").value = '';
+};
+
+// 固件文件选择：KNLT 文件头校验后填入十六进制文本框
+window.addEventListener('load', function () {
+	document.querySelector("#file").addEventListener("change", function () {
+		var reader = new FileReader();
+		reader.onload = function () {
+			firmwareArray = bytesToHex(this.result);
+			if (firmwareArray.substring(16, 24) != "4b4e4c54") {
+				alert("所选文件不是 Telink 固件 .bin（文件头 KNLT 校验失败）");
+				addLog("所选文件不是 Telink 固件 .bin");
+				firmwareArray = "";
+				return;
+			}
+			addLog("固件文件已选择，大小: " + firmwareArray.length / 2 + " 字节");
+			document.getElementById("cmdIMAGE").value = firmwareArray;
+		};
+		if (this.files[0] != null)
+			reader.readAsArrayBuffer(this.files[0]);
+		else
+			addLog("未选择文件");
+	}, false);
+});
+	</script>
+</body>
+
+</html>
