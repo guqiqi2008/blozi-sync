@@ -174,19 +174,66 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 .notice{padding:12px 14px;border-radius:9px;font-size:12.5px;line-height:1.8;margin-top:12px}
 .notice.warn{background:#fff8e9;border:1px solid #f0dfb8;color:#8a5a20}
 .notice.info{background:#eff4f9;border:1px solid #d5e2ef;color:#3a5f80}
-/* ---------- 线刷烧录：原生融合的工具区（作用域限定，不污染工作台） ---------- */
-.uf-tool{font-size:13px;line-height:1.95}
-.uf-tool h3{font-size:14px;margin:0 0 8px;padding:0;border:0;letter-spacing:.2px;display:block}
-.uf-tool h3::before{display:none}
-.uf-tool a{color:var(--red);text-decoration:none}
-.uf-tool a:hover{text-decoration:underline}
-.uf-tool hr{border:0;border-top:1px solid var(--line);margin:12px 0}
-.uf-tool .uf-row{margin:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#uf_slog{margin-top:12px;padding:10px 12px;max-height:360px;overflow:auto;
-  background:#faf9f6;border:1px solid var(--line);border-radius:8px;
-  font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.75;
-  word-break:break-all;color:#444}
-#uf_swrite{color:var(--ok);font-weight:600;font-size:12.5px}
+/* ---------- 线刷烧录：中文重做版（作用域限定，不污染工作台） ---------- */
+.fx-group{display:flex;align-items:center;gap:10px;margin:22px 0 12px;font-size:13px}
+.fx-group .fx-no{width:26px;height:26px;border-radius:8px;background:var(--red-soft);
+  border:1px solid var(--red-line);color:var(--red);font-size:11.5px;font-weight:700;
+  display:grid;place-items:center;flex:none}
+.fx-group b{font-size:14px;letter-spacing:.3px}
+.fx-group i{font-style:normal;color:var(--muted);font-size:12px;margin-left:auto}
+.fx-block{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7;margin-bottom:12px}
+.fx-block:last-child{margin-bottom:0}
+.fx-block h4{font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.fx-block h4 small{font-weight:400;color:var(--muted);font-size:11.5px}
+.fx-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+.fx-field{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.fx-field select{min-width:138px}
+.fx-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;
+  font-size:12px;font-weight:600;background:#eef1f0;color:#64706b;border:1px solid #dbe2df}
+.fx-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:#a9b3ae}
+.fx-pill[data-state=on]{background:#e8f4ec;color:var(--ok);border-color:#c9e3d4}
+.fx-pill[data-state=on]::before{background:#4fa97b;box-shadow:0 0 0 3px rgba(79,169,123,.15)}
+.fx-info{margin-top:10px;padding:11px 13px;border:1px dashed var(--line);border-radius:9px;
+  background:#fff;font-size:12.5px;color:var(--muted);line-height:1.8}
+.fx-info.ok{border-style:solid;border-color:#c9e3d4;background:#f4fbf7;color:#2c6148}
+.fx-info.err{border-style:solid;border-color:#f0cfc9;background:#fff7f6;color:#9c3e32}
+.fx-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 16px;margin-top:9px}
+.fx-kv div{font-size:11.5px;color:var(--muted)}
+.fx-kv b{display:block;font-size:13px;color:var(--ink);font-family:Consolas,monospace;font-weight:600}
+.fx-big{width:100%;padding:13px 16px;font-size:14px;font-weight:600;letter-spacing:.3px}
+.fx-danger{color:#a13627;border-color:#e8c7bf}
+.fx-danger:hover{background:#fff4f2;border-color:var(--red);color:#8f2c1e}
+.fx-prog{margin-top:14px}
+.fx-prog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-size:12px;color:var(--muted);margin-bottom:7px}
+.fx-state{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.fx-state[data-kind=done]{color:var(--ok);font-weight:600}
+.fx-state[data-kind=err]{color:#b8402f;font-weight:600}
+.fx-track{height:9px;border-radius:99px;background:#eceae4;overflow:hidden}
+.fx-bar{height:100%;width:0;border-radius:99px;background:var(--red);transition:width .2s}
+.fx-bar.done{background:var(--ok)}
+.fx-bar.err{background:#c8382f}
+.fx-log-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex-wrap:wrap;margin:14px 0 8px;font-size:12px;color:var(--muted)}
+.fx-log{height:230px;overflow-y:auto;background:var(--term);color:var(--term-txt);
+  border-radius:9px;padding:10px 12px;font:11.5px/1.75 Consolas,"Courier New",monospace;word-break:break-all}
+.fx-line{white-space:pre-wrap}
+.fx-line.lv-ok{color:#8fd6ae}
+.fx-line.lv-warn{color:#e8c07a}
+.fx-line.lv-err{color:#ef9b8e}
+.fx-log::-webkit-scrollbar{width:6px}.fx-log::-webkit-scrollbar-thumb{background:#39434c;border-radius:3px}
+.fx-pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px}
+.fx-pins div{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff}
+.fx-pins b{display:block;font:600 12px/1.5 Consolas,monospace;color:var(--ink)}
+.fx-pins span{font-size:11.5px;color:var(--muted)}
+.fx-steps{list-style:none;counter-reset:fx;margin-top:14px;font-size:12.8px}
+.fx-steps li{counter-increment:fx;position:relative;padding:7px 0 7px 32px;border-bottom:1px dashed var(--line);line-height:1.7}
+.fx-steps li:last-child{border:0}
+.fx-steps li::before{content:counter(fx);position:absolute;left:0;top:7px;width:21px;height:21px;
+  border-radius:50%;background:var(--red-soft);border:1px solid var(--red-line);
+  color:var(--red);font-size:11px;font-weight:700;display:grid;place-items:center}
+.fx-note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:10px}
+@media (max-width:860px){.fx-group i{display:none}.fx-log{height:200px}}
 
 /* ---------- 左下角：联系作者（悬停浮现微信二维码） ---------- */
 .contact{position:relative;margin-top:12px;padding-top:12px;border-top:1px solid #333c44}
@@ -1840,41 +1887,102 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 </div>
 </div>
 
-    <div id="view-flasher" class="view" style="display:none">
-<div class="card">
+    <div id="view-flasher" class="view" style="display:none"><div class="card">
   <h3>这是什么 / 该不该用 / 怎么打开</h3>
-  <p style="font-size:13px;line-height:1.9">
-  <b>这是什么：</b>ATC_TLSR_Paper 的 TLSR8359 USB-COM Flash Writer（TX-SWS only），通过浏览器 Web Serial 直接把 .bin 写入芯片 Flash，属于「线刷 / 救砖」工具，与蓝牙 OTA 完全独立。<b>现已原生融合进本工作台</b>（不再是嵌套页面），按钮、日志与串口逻辑与独立工具完全一致。<br>
-  <b>该不该用：</b>需要线刷 v27、回退旧版或蓝牙连不上时使用；日常校时、传图<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器，且只在 HTTPS 页面可用（本页即是）。<br>
-  <b>怎么打开：</b>在下方工具区直接操作：① 点「Close/Open」按钮连串口 → ② 选 .bin → ③ 点「Write to Flash」。若浏览器串口授权异常，可用「独立页面打开」兜底。</p>
+  <p style="font-size:13px;line-height:1.95">
+  <b>这是什么：</b>通过浏览器 Web Serial，用 USB-TTL 的 TX 单线（TX-SWS）直接把 <code>.bin</code> 写进 TLSR8359 的 Flash（0x000000 起），属于「线刷 / 救砖」工具，与蓝牙 OTA 完全独立、互不干扰。界面与提示已全部中文化，并自带镜像校验、进度、中止与烧录日志。<br>
+  <b>该不该用：</b>需要线刷 <b>v27</b>、回退旧版，或设备不再广播 / 蓝牙连不上时使用；日常校时、传图、天气同步<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器和 HTTPS 页面（本页即是）。<br>
+  <b>怎么打开：</b>按下方「01 连接与镜像 → 02 烧录与维护 → 03 接线与步骤」顺序操作即可；若浏览器串口授权异常，可用「独立页面打开（备用）」兜底（该备用页是原版英文工具，功能等价但无中文提示）。</p>
   <div class="btn-row" style="margin-top:14px">
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice warn"><b>接线与参数要点：</b>USB-TTL 的 TX 接主板 SWS，DTR/RTS 用于复位，务必共地；波特率建议 <code>460800</code>（工具默认值），Atime 激活时间 <code>3 sec</code>；选择固件后点「Write to Flash」，全程约 40 秒，期间不要断电或切走页面。刷完断电重接再回到工作台连接蓝牙。</div>
+  <div class="notice info"><b>当前配套：</b>正式版固件 <code>BLOZI_BWR213_calendar_v27.bin</code>（130,136 B，线刷）；线刷完成后断电重接，回到「图片与模式」连接蓝牙，用 <code>0xFE</code> 回读版本确认。</div>
 </div>
+
+<div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
 <div class="card">
-  <h3>烧录工具（原生融合 · 功能零改动）</h3>
-  <p class="tip" style="margin:0 0 12px">工具已作为本页的一部分运行，与工作台共用同一个 HTTPS 文档，无需 iframe 权限；下方日志区是工具自己的串口日志。</p>
-  <div class="uf-tool" id="uf-root">
-
-	<h3>TLSR8359 USB-COM Flash Writer v0.2 (TX-SWS only!)</h3>
-	<div><br>
-	<a href="https://github.com/atc1441/ATC_TLSR_Paper" target="_blank">Firmware GitHub Repo</a><br>
-	<a href="https://github.com/atc1441/ATC_TLSR_Paper/blob/main/USB_UART_Flashing_connection.jpg" target="_blank">Flashing Pinout</a>
-	<br><br>
-	1. USB-COM: <input type="button" id="uf_butOpen" value="Close">
-	Baud: <select id="uf_ubaud" title="Optimal: 460800 baud"><option value="115200">115200</option><option value="230400">230400</option><option value="460800" selected="">460800</option><option value="921600">921600</option><option value="1500000">1500000</option><option value="2000000">2000000</option></select>
-	Atime: <select id="uf_uatime" title="Activation time: Set above than Advertising interval or use manual power reset"><option value="0">0 ms</option><option value="100">100 ms</option><option value="1000">1 sec</option><option value="2000">2 sec</option><option value="3000" selected="">3 sec</option><option value="4000">4 sec</option><option value="8000">8 sec</option><option value="16000">16 sec</option></select>
-	<br><br>
-	2. Select Firmware: <input type="file" accept=".bin" id="uf_file"><br><br>
-	3. <input type="button" title="Write firmware in to Flash" id="uf_butWrite" value="Write to Flash"> <span id="uf_swrite">ok</span><br><br>
-	<input type="button" title="Unlock flash" id="uf_butUnlock" value="Unlock Flash"> <input type="button" title="Clean all flash" id="uf_butErase" value="Erase All Flash"> <input type="button" id="uf_butReset" title="Test restart of M�U" value="Soft Reset MCU"> <input type="button" id="uf_butClrlog" value="Clear log"><br><hr>
-	</div>
-	<div id="uf_slog"></div>
-  
-
+  <div class="fx-block">
+    <h4>串口连接 <small>Web Serial · TX-SWS 单向，无回读</small></h4>
+    <div class="fx-row">
+      <button id="fx_port_btn" class="primary" type="button">打开串口</button>
+      <span id="fx_pill" class="fx-pill" data-state="off">未连接</span>
+    </div>
+    <div class="fx-row">
+      <label class="fx-field">波特率
+        <select id="fx_baud" title="推荐 460800，过高易丢 bit，过低太慢">
+          <option value="115200">115200</option>
+          <option value="230400">230400</option>
+          <option value="460800" selected>460800（推荐）</option>
+          <option value="921600">921600</option>
+          <option value="1500000">1500000</option>
+          <option value="2000000">2000000</option>
+        </select>
+      </label>
+      <label class="fx-field">激活窗口
+        <select id="fx_atime" title="需大于广播间隔；三线接法时留出手动断 / 通 3V3 的时间">
+          <option value="0">0 ms</option>
+          <option value="100">100 ms</option>
+          <option value="1000">1 秒</option>
+          <option value="2000">2 秒</option>
+          <option value="3000" selected>3 秒</option>
+          <option value="4000">4 秒</option>
+          <option value="8000">8 秒</option>
+          <option value="16000">16 秒</option>
+        </select>
+      </label>
+    </div>
+    <p class="fx-note">点「打开串口」后，在系统弹窗里选择对应的 USB-TTL；<b>串口独占</b>，别的烧录 / 串口监视工具先关掉。打开后波特率不可再改。设备不广播也能烧，前提是接线正确。</p>
   </div>
+  <div class="fx-block">
+    <h4>固件镜像 <small>写到 0x000000</small></h4>
+    <div class="fx-row">
+      <input type="file" id="fx_file" accept=".bin">
+      <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
+    </div>
+    <div id="fx_info" class="fx-info">尚未选择固件。请选择编译产物 <code>.bin</code>（当前正式版 v27），选完会自动校验并显示字节数与 CRC32。</div>
+    <p class="fx-note">校验条件：<code>0x08 = 4B 4E 4C 54</code>（TLNK 启动头）、至少 1 KB、且不得超过 <code>0x40000</code> 字节（往上会覆盖 OTA 暂存区）。CRC32 为 zlib 口径，可与编译输出对照。</p>
+  </div>
+</div>
+
+<div class="fx-group"><span class="fx-no">02</span><b>烧录与维护</b><i>先激活 SWS，再逐扇区擦写</i></div>
+<div class="card">
+  <button id="fx_write_btn" class="primary fx-big" type="button" disabled>写入固件到 Flash（0x000000）</button>
+  <div class="btn-row" style="margin-top:10px">
+    <button id="fx_unlock_btn" type="button" disabled>解锁 Flash</button>
+    <button id="fx_erase_btn" class="fx-danger" type="button" disabled>全片擦除</button>
+    <button id="fx_reset_btn" type="button" disabled>软复位 MCU</button>
+    <button id="fx_abort_btn" type="button" disabled>中止</button>
+  </div>
+  <div class="fx-prog">
+    <div class="fx-prog-head"><span id="fx_state" class="fx-state">待机 · 未连接串口</span><span id="fx_pct">0%</span></div>
+    <div class="fx-track"><div id="fx_bar" class="fx-bar"></div></div>
+  </div>
+  <div class="fx-log-head">
+    <span>烧录日志（本工具专用，独立于右侧运行日志）</span>
+    <span><button id="fx_copy_btn" type="button" style="padding:4px 10px;font-size:11.5px">复制</button> <button id="fx_clear_btn" type="button" style="padding:4px 10px;font-size:11.5px">清空</button></span>
+  </div>
+  <div id="fx_log" class="fx-log" aria-live="polite"></div>
+  <div class="notice info" style="margin-top:12px"><b>写入过程：</b>先复位并激活 SWS（约 3 秒窗口），再按 4 KB 扇区「先擦后写」，130 KB 约 30~90 秒。TX-SWS <b>没有回读通道，无法在线校验</b>；完成后工具会自动发送软复位。<b>烧录期间不要断电、不要切走页面</b>；若中途失败或中止，Flash 可能处于半写入状态，直接重新烧录即可。</div>
+</div>
+
+<div class="fx-group"><span class="fx-no">03</span><b>接线与步骤</b><i>仅用 TX 单线</i></div>
+<div class="card">
+  <div class="fx-pins">
+    <div><b>USB-TTL TX → SWS</b><span>唯一数据线，单向</span></div>
+    <div><b>GND → GND</b><span>必须共地</span></div>
+    <div><b>DTR / RTS → NRST</b><span>可选，接了可自动复位</span></div>
+    <div><b>3V3 → VCC</b><span>或保留价签原电池</span></div>
+    <div><b>460800 baud</b><span>太高丢 bit，太低太慢</span></div>
+    <div><b>串口独占</b><span>别的工具先关掉</span></div>
+  </div>
+  <ol class="fx-steps">
+    <li>按上表接好线，点「打开串口」并在系统弹窗里选对应的 USB-TTL；状态变为「串口已连接」。</li>
+    <li>在「固件镜像」选择 <code>.bin</code>，确认文件名、字节数与 CRC32 与编译输出一致（信息框变绿）。</li>
+    <li>点「写入固件到 Flash」；日志出现「保持 CPU 停止以进入 SWS」后，<b>若 RTS 没接 NRST，趁这几秒把 3V3 断开再接通一次</b>。</li>
+    <li>进度到 100%、日志出现「已发送软复位」后断电重接，回到「图片与模式」连蓝牙，用 <code>0xFE</code> 回读版本确认。</li>
+  </ol>
+  <div class="notice warn"><b>关于「全片擦除」：</b>会一并抹掉 <code>0x76000</code> 的 MAC、<code>0x77000</code> 的射频校准与 <code>0x78100</code> 的设置记录，重烧后需重新配置；日常升级优先用「固件升级 OTA」，只有写保护 / 救砖时才用「解锁 Flash」与「全片擦除」。点击全片擦除会先弹确认框。</div>
 </div>
 </div>
 
@@ -2161,7 +2269,7 @@ window.addEventListener('load', function () {
 
 <script>
 // ==================== 工作台导航（纯 UI 层；不触碰任何蓝牙/图片/OTA 功能函数） ====================
-const VIEW_META = {"main": ["图片与模式", "模式切换 · 图片上传与三色处理 · 校时 · 课表 · 天气 · 底层调试"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 屏幕型号强制 · OTA 通道底层调试"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "Web Serial 串口烧录工具（TX-SWS），仅电脑 Chrome / Edge 可用"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"]};
+const VIEW_META = {"main": ["图片与模式", "模式切换 · 图片上传与三色处理 · 校时 · 课表 · 天气 · 底层调试"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 屏幕型号强制 · OTA 通道底层调试"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"]};
 const VIEW_IDS = ['main','ota','firmware','flasher','mobile'];
 function go(name){
   if(!VIEW_IDS.includes(name)) name = 'main';
@@ -2185,350 +2293,483 @@ function go(name){
 // ==================== 工作台导航结束 ====================
 </script>
 
-<script type="text/javascript">
-(function(){
-"use strict";
-//Firmware values
-var firmwareArray = null;
-var $ = function(id) {
-	return document.getElementById(id);
-}
-const connect = $('uf_butOpen');
-const fwriter = $('uf_butWrite');
-const swrite = $('uf_swrite');
-const bunlock = $('uf_butUnlock');
-const berase = $('uf_butErase');
-const breset = $('uf_butReset');
-const ubaud = $('uf_ubaud');
-const uatime = $('uf_uatime');
-const ufile = $('uf_file');
-function log(data) {
-	console.log(data);
-	$("uf_slog").innerHTML += new Date().toLocaleTimeString() + ": " + data + "<br>";
-}
-$('uf_butClrlog').onclick = function() {$("uf_slog").innerHTML='';};
-function delay(ms) {
-	return new Promise((resolve, reject) => {
-		setTimeout(resolve, ms);
-	});
-}
-function hex(number, length) {
-	var str = (number.toString(16)).toUpperCase();
-	while (str.length < length) str = '0' + str;
-	return str;
-}
-function sws_wr_addr(addr, data) {
-	// log(addr + ':['+data+']');
-	let d = new Uint8Array(10); // word swire 10 bits = 10 bytes UART
-	let h = new Uint8Array([0x5a, (addr>>16)&0xff, (addr>>8)&0xff, addr & 0xff, 0x00]);
-	let pkt = new Uint8Array((data.byteLength+6)*10);
-	d[0] = 0x80; // start bit byte cmd swire = 1
-	d[9] = 0xfe; // stop bit swire = 0
-	h.forEach((el,n) => {
-		let m = 0x80; // mask bit
-		let idx = 1;
-		do {
-			if((el & m) != 0) d[idx] = 0x80;
-			else d[idx] = 0xfe;
-			idx += 1; m >>= 1;
-		} while(m != 0);
-		pkt.set(d, n*10);
-		d[0] = 0xfe; // start bit next byte swire = 0
-	});
-	data.forEach((el,n) => {
-		let m = 0x80; // mask bit
-		let idx = 1;
-		do {
-			if((el & m) != 0) d[idx] = 0x80;
-			else d[idx] = 0xfe;
-			idx += 1; m >>= 1;
-		} while(m != 0);
-		pkt.set(d, (n+5)*10);
-	});
-	// swire stop cmd = 0xff 
-	d.fill(0x80,0,9);
-	pkt.set(d, (data.byteLength+5)*10);
-	return pkt;
-}
-async function FlashByteCmd(cmd) { 
-	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
-	return await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([cmd & 0xff, 0x01]))); // Flash cmd + cns high
-}
-async function FlashWriteEnable() { // send flash cmd 0x06 write enable to flash
-	return FlashByteCmd(0x06);
-}
-async function FlashWakeUp() { // send flash cmd 0xab to wakeup flash
-	return FlashByteCmd(0xab);
-}
-async function FlashUnlock() { // send flash cmd 0x01 unlock flash
-	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
-	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x01]))); // Flash cmd
-	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x00]))); // Unlock all
-	return await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x00, 0x01]))); // Unlock all + cns high
-}
-async function FlashEraseAll() { // send flash cmd 0x60 erase all flash
-	return FlashByteCmd(0x60);
-}
-async function WriteFifo(addr, data) { // send all data to one register (no increment address - fifo mode)
-	await serialController.write_raw(sws_wr_addr(0x00b3, new Uint8Array([0x80]))); // [0xb3]=0x80 ext.SWS into fifo mode
-	await serialController.write_raw(sws_wr_addr(addr, data)); // send all data to one register (no increment address - fifo mode)
-	return await serialController.write_raw(sws_wr_addr(0x00b3, new Uint8Array([0x00]))); // [0xb3]=0x00 ext.SWS into normal(ram) mode
-}
-async function SectorErase(addr) {
-	await FlashWriteEnable();
-	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
-	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x20]))); // Flash cmd erase sector
-	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([(addr >> 16) & 0xff]))); // Faddr hi
-	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([(addr >> 8) & 0xff]))); // Faddr mi
-	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([addr & 0xff, 0x01]))); // Faddr lo + cns high
-	return await delay(300);
-}
-async function WriteFlashBlk(addr, data) {
-	await FlashWriteEnable();
-	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
-	let blk = new Uint8Array(4 + data.byteLength);
-	blk[0] = 0x02;
-	blk[1] = (addr >> 16) & 0xff;
-	blk[2] = (addr >> 8) & 0xff
-	blk[3] = addr & 0xff;
-	blk.set(data, 4);
-	await WriteFifo(0x0c, blk); // send all data to SPI data register
-	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x01]))); // cns high
-	return await delay(10);
-}
-async function SoftResetMSU() {
-	return await serialController.write_raw(sws_wr_addr(0x06f, new Uint8Array([0x20]))); // Soft Reset MCU
-}
-async function Activate(tim) {
-	let blk = sws_wr_addr(0x0602, new Uint8Array([0x05])); // CPU stop
-	let s = 'Reset DTR/RTS (100 ms)';
-   	swrite.innerHTML = s;
-	log(s);
-	await serialController.reset(100); // DTR & RTS
-	console.log('Soft Reset MCU');
-	await SoftResetMSU();
-	s = 'Activate ('+(tim/1000.0)+' sec)...';
-   	swrite.innerHTML = s;
-	log(s);
-	let t = new Date().getTime();
-	while(new Date().getTime() - t < tim) {
-		await serialController.write_raw(blk); // CPU stop
+<script>
+
+(function (root) {
+	'use strict';
+
+	var FLASH_LIMIT = 0x40000;   // 0x00000..0x3FFFF 是运行镜像；0x40000 起是 OTA 暂存区
+	var SECTOR = 0x1000;         // 4 KB，0x20 sector erase
+	var BLOCK = 256;             // SPI flash FIFO 深度
+
+	// CRC-32 / poly 0xEDB88320，与固件、zlib、tlsr8359.html 的 OTA 校验一致
+	var CRC_NIB = [
+		0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC,
+		0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
+		0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C,
+		0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
+	];
+
+	function crc32(u8) {
+		var crc = 0xFFFFFFFF;
+		for (var i = 0; i < u8.length; i++) {
+			crc ^= u8[i];
+			crc = (crc >>> 4) ^ CRC_NIB[crc & 0x0F];
+			crc = (crc >>> 4) ^ CRC_NIB[crc & 0x0F];
+		}
+		return (crc ^ 0xFFFFFFFF) >>> 0;
 	}
-	await serialController.write_raw(sws_wr_addr(0x00b2, new Uint8Array([55]))); // Set SWS Speed
-	await serialController.write_raw(blk);
-	return await FlashWakeUp(); 
-}
-//---------------------------------
-async function FlashWrite() {
-	if(firmwareArray == null || connect.opened == false)
-		return;
-	let t = new Date().getTime();
-	await Activate(uatime.value);
-	log('Write ' + firmwareArray.byteLength + ' bytes in to Flash...');
-	let len = firmwareArray.byteLength;
-	let addr = 0;
-	let sblk = 256; // max spi-flash fifo = 256
-	while(len > 0) {
-	    if((addr & 0x0fff) == 0) {
-	    	let s = Math.floor(addr / (firmwareArray.byteLength * 1.0) * 100) + '% Flash Sector Erase at 0x'+hex(addr, 6);
-	    	console.log(s);
-	    	swrite.innerHTML = s;
-	    	await SectorErase(addr);
-	    }
-		if(len < sblk) sblk = len;		
-    	let s = Math.floor(addr / (firmwareArray.byteLength * 1.0) * 100) + '% Flash Write '+sblk+' bytes at 0x'+hex(addr, 6);
-    	console.log(s);
-    	swrite.innerHTML = s;
-		await WriteFlashBlk(addr, new Uint8Array(firmwareArray.slice(addr, addr + sblk)));
-		addr += sblk;
-		len -= sblk;
+
+	function hex(n, len) {
+		var s = (n >>> 0).toString(16).toUpperCase();
+		while (s.length < len) s = '0' + s;
+		return s;
 	}
-   	swrite.innerHTML = 'ok';
-	log('Done ('+((new Date().getTime()-t)/1000.0)+' sec).');
-	log('Soft Reset MCU');
-	return await SoftResetMSU();
-}
-async function DeviceStop() {
-	return serialController.close();
-}
-connect.addEventListener('pointerdown', () => {
-	if(connect.value == 'Close') {
-		DeviceStop();
-	} else {
-		serialController.init();
+
+	function u8(arr) { return new Uint8Array(arr); }
+	function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+	/* 把一个 SWS 写帧编码成 UART 字节流。
+	 * 帧头 5 B：0x5A + addr(3 B, 大端) + 0x00；随后是数据；最后是 9 个 1 + 1 个 stop。
+	 * 每个 bit 编码成一个 UART 字节，首位 0x80=1 / 0xFE=0，末位固定 0xFE。
+	 * 与 tools/legacy/sws_flash.py:sws_wr_addr() 逐字节相同。 */
+	function encode(addr, data) {
+		var d = new Uint8Array(10);
+		var hdr = u8([0x5A, (addr >> 16) & 0xFF, (addr >> 8) & 0xFF, addr & 0xFF, 0x00]);
+		var pkt = new Uint8Array((data.length + 6) * 10);
+		d[0] = 0x80;
+		d[9] = 0xFE;
+
+		function put(el, at) {
+			var m = 0x80, idx = 1;
+			do {
+				d[idx++] = (el & m) ? 0x80 : 0xFE;
+				m >>= 1;
+			} while (m !== 0);
+			pkt.set(d, at * 10);
+			d[0] = 0xFE;               // 后续字节的 start bit 为 0
+		}
+
+		for (var i = 0; i < hdr.length; i++) put(hdr[i], i);
+		for (var j = 0; j < data.length; j++) put(data[j], j + 5);
+		d.fill(0x80, 0, 9);            // 帧尾 9 个 1 + stop(0xFE)
+		pkt.set(d, (data.length + 5) * 10);
+		return pkt;
 	}
-});
-fwriter.onclick = async function() {
-	fwriter.disabled = true;
-	bunlock.disabled = true;
-	berase.disabled = true;
-	breset.disabled = true;
-	connect.disabled = true;
-	await FlashWrite();
-	connect.disabled = false;
-	bunlock.disabled = false;
-	berase.disabled = false;
-	breset.disabled = false;
-	fwriter.disabled = false;
-};
-bunlock.onclick = async function() {
-	fwriter.disabled = true;
-	bunlock.disabled = true;
-	berase.disabled = true;
-	breset.disabled = true;
-	connect.disabled = true;
-	await Activate(uatime.value);
-   	swrite.innerHTML = 'Unlocked!';
-	log('Flash Erase All (3.5 sec)...');
-	await FlashWriteEnable();
-	await FlashUnlock();
-	await delay(3500);
-	log('Done.');
-	connect.disabled = false;
-	bunlock.disabled = false;
-	berase.disabled = false;
-	breset.disabled = false;
-	if(connect.opened && firmwareArray != null)
-		fwriter.disabled = false;
-};
-berase.onclick = async function() {
-	fwriter.disabled = true;
-	bunlock.disabled = true;
-	berase.disabled = true;
-	breset.disabled = true;
-	connect.disabled = true;
-	await Activate(uatime.value);
-   	swrite.innerHTML = 'Erased!';
-	log('Flash Erase All (3.5 sec)...');
-	await FlashWriteEnable();
-	await FlashEraseAll();
-	await delay(3500);
-	log('Done.');
-	connect.disabled = false;
-	bunlock.disabled = false;
-	berase.disabled = false;
-	breset.disabled = false;
-	if(connect.opened && firmwareArray != null)
-		fwriter.disabled = false;
-};
-breset.onclick = async function() {
-	fwriter.disabled = true;
-	bunlock.disabled = true;
-	berase.disabled = true;
-	breset.disabled = true;
-	connect.disabled = true;
-	await Activate(uatime.value);
-	log('Soft Reset MCU');
-   	swrite.innerHTML = '';
-	await SoftResetMSU();
-	log('Done.');
-	connect.disabled = false;
-	bunlock.disabled = false;
-	berase.disabled = false;
-	breset.disabled = false;
-	if(connect.opened && firmwareArray != null)
-		fwriter.disabled = false;
-};
-ufile.onclick = function(){ 
-  ufile.value = ""; 
-};
-window.onload = function() {
-    document.querySelector("#uf_file").addEventListener("change", function() {
-        var reader = new FileReader();
-        reader.onload = function() {
-            firmwareArray = this.result;
-            log("File was selected, size: " + firmwareArray.byteLength + " bytes");
-            if(firmwareArray.byteLength < 16 || (new Uint32Array(firmwareArray.slice(8,12)))[0] != 0x544C4E4B){
-				log("Select file is no telink firmware .bin");
-				alert("Select file is no telink firmware .bin");
-				firmwareArray = null;
-				return;
-			}
-			if(connect.opened) {
-				fwriter.disabled = false;
-				swrite.innerHTML = '';
-			}
-        }
-        if (this.files[0] != null)
-            reader.readAsArrayBuffer(this.files[0]);
-        else
-            log("No file selected");
-    }, false);
-}
-//---------------------------------
-class SerialController {
-	async init(init_cb) {
-		if ('serial' in navigator) {
+
+	function checkImage(img) {
+		if (!img || img.length < 1024)
+			return '文件太小，不像固件（至少需要 1 KB）';
+		if (img.length > FLASH_LIMIT)
+			return '固件 ' + img.length + ' 字节，超过运行镜像可用区 0x00000..0x3FFFF（' +
+				FLASH_LIMIT + ' 字节）；再往上会覆盖 0x40000 的 OTA 暂存区';
+		if (!(img[8] === 0x4B && img[9] === 0x4E && img[10] === 0x4C && img[11] === 0x54))
+			return '0x08 处没有 TLNK 启动头，这不是 Telink 固件 .bin';
+		return null;
+	}
+
+	/* ui 回调（全部可选）：
+	 *   log(msg, level)              level: '' | 'ok' | 'warn' | 'err'
+	 *   progress(pct, text, kind)    kind: 'idle' | 'run' | 'done' | 'err'
+	 *   state({opened,busy,hasImage})
+	 *   image({ok,err,name,size,crc})
+	 *   getBaud() / getActivation()  返回数字
+	 */
+	function SWSFlasher(ui) {
+		this.ui = ui || {};
+		this.port = null;
+		this.writer = null;
+		this.opened = false;
+		this.busy = false;
+		this.abortFlag = false;
+		this.image = null;
+		this.imageName = '';
+		this.imageCrc = 0;
+	}
+
+	SWSFlasher.FLASH_LIMIT = FLASH_LIMIT;
+	SWSFlasher.SECTOR = SECTOR;
+	SWSFlasher.BLOCK = BLOCK;
+	SWSFlasher.encode = encode;
+	SWSFlasher.crc32 = crc32;
+	SWSFlasher.checkImage = checkImage;
+
+	SWSFlasher.prototype.log = function (msg, level) {
+		if (this.ui.log) this.ui.log(msg, level || '');
+		else if (typeof console !== 'undefined') console.log('[SWS] ' + msg);
+	};
+	SWSFlasher.prototype.progress = function (pct, text, kind) {
+		if (this.ui.progress) this.ui.progress(pct, text, kind || 'run');
+	};
+	SWSFlasher.prototype.emitState = function () {
+		if (this.ui.state) this.ui.state({
+			opened: this.opened, busy: this.busy, hasImage: !!this.image
+		});
+	};
+	SWSFlasher.prototype.baud = function () {
+		var v = this.ui.getBaud ? Number(this.ui.getBaud()) : 460800;
+		return (v > 0 && isFinite(v)) ? v : 460800;
+	};
+	SWSFlasher.prototype.activation = function () {
+		var v = this.ui.getActivation ? Number(this.ui.getActivation()) : 3000;
+		return (v >= 0 && isFinite(v)) ? v : 3000;
+	};
+
+	SWSFlasher.prototype.setImage = function (arr, name) {
+		var img = (arr instanceof Uint8Array) ? arr : new Uint8Array(arr);
+		var err = checkImage(img);
+		if (err) {
+			this.image = null; this.imageName = ''; this.imageCrc = 0;
+			this.log('固件不可用：' + name + ' — ' + err, 'err');
+		} else {
+			this.image = img;
+			this.imageName = name || 'firmware.bin';
+			this.imageCrc = crc32(img);
+			this.log('已载入固件 ' + this.imageName + '：' + img.length +
+				' 字节 · CRC32 0x' + hex(this.imageCrc, 8), 'ok');
+		}
+		var info = {
+			ok: !err, err: err, name: name || '', size: img.length,
+			crc: err ? 0 : this.imageCrc,
+			sectors: err ? 0 : Math.ceil(img.length / SECTOR)
+		};
+		if (this.ui.image) this.ui.image(info);
+		this.emitState();
+		return info;
+	};
+
+	SWSFlasher.prototype.open = async function () {
+		if (this.opened) return true;
+		var nav = (typeof navigator !== 'undefined') ? navigator : null;
+		if (!nav || !('serial' in nav)) {
+			this.log('当前浏览器不支持 Web Serial。请用电脑版 Chrome / Edge（或开启实验特性），' +
+				'并确认页面在 https / localhost / 本地文件下打开。', 'err');
+			return false;
+		}
+		try {
+			var port = await nav.serial.requestPort();
+			var b = this.baud();
+			await port.open({ baudRate: b, bufferSize: 240 }); // % 10，且不超过 USB 串口芯片 FIFO
+			this.writer = port.writable.getWriter();
+			this.port = port;
 			try {
-				connect.disabled = true;
-				this.port = await navigator.serial.requestPort();
-				await this.port.open({baudRate: ubaud.value, baudrate: ubaud.value,
-				bufferSize: 240, buffersize: 240}); // % 10, 60..n <= USB-COM Chip fifo
-				this.writer = this.port.writable.getWriter();
-				console.log('DTR, RTS on.');
-				await this.port.setSignals({dataTerminalReady: false, requestToSend: false});
-				connect.value = 'Close';
-				log('USB-COM opened.');
-				connect.opened = true;
-				berase.disabled = false;
-				bunlock.disabled = false;
-				breset.disabled = false;
-				if(firmwareArray != null) {
-					fwriter.disabled = false;
-					swrite.innerHTML = '';
-				}
-				if (typeof init_cb == 'function') await init_cb(this.port);
+				await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+			} catch (e) {
+				this.log('该串口不支持 DTR/RTS 控制，激活时需要手动给价签断电上电', 'warn');
 			}
-			catch (err) {
-				log('There was an error opening the serial port: ' + err);
-				berase.disabled = true;
-				bunlock.disabled = true;
-				breset.disabled = true;
-				fwriter.disabled = true;
+			this.opened = true;
+			this.log('串口已打开 @ ' + b + ' baud（TX-SWS 单向，无回读）', 'ok');
+			this.emitState();
+			return true;
+		} catch (e) {
+			this.port = null; this.writer = null; this.opened = false;
+			this.log('打开串口失败：' + ((e && e.message) || e), 'err');
+			this.emitState();
+			return false;
+		}
+	};
+
+	SWSFlasher.prototype.close = async function () {
+		if (this.writer) {
+			try { await this.writer.close(); } catch (e) { /* 队列里还有数据 */ }
+			try { this.writer.releaseLock(); } catch (e) { /* 已释放 */ }
+			this.writer = null;
+		}
+		if (this.port) {
+			try { await this.port.close(); } catch (e) { /* 已断开 */ }
+			this.port = null;
+		}
+		this.opened = false;
+		this.log('串口已关闭', 'ok');
+		this.emitState();
+	};
+
+	SWSFlasher.prototype.writeRaw = async function (bytes) {
+		if (!this.writer || !this.opened) throw new Error('串口未打开');
+		return this.writer.write(bytes);
+	};
+
+	SWSFlasher.prototype.abort = function () {
+		if (!this.busy) return;
+		this.abortFlag = true;
+		this.log('已请求中止，当前这一帧写完就停下', 'warn');
+	};
+
+	/* 统一的任务外壳：忙锁 + 中止标志 + try/finally。
+	 * 原页面在 FlashWrite() 抛异常时所有按钮都会永远 disabled，这里彻底杜绝。 */
+	SWSFlasher.prototype.run = async function (label, fn) {
+		if (this.busy) return false;
+		if (!this.opened) { this.log('请先打开串口', 'err'); return false; }
+		this.busy = true;
+		this.abortFlag = false;
+		this.emitState();
+		this.progress(0, label + '…', 'run');
+		var ok = false;
+		try {
+			await fn();
+			this.progress(100, label + '完成', 'done');
+			this.log(label + '：完成', 'ok');
+			ok = true;
+		} catch (e) {
+			var msg = (e && e.message) || String(e);
+			this.progress(-1, label + '失败：' + msg, 'err');
+			this.log(label + '失败：' + msg, 'err');
+		} finally {
+			this.busy = false;
+			this.abortFlag = false;
+			this.emitState();
+		}
+		return ok;
+	};
+
+	/* ---------------- 底层 SWS / SPI flash 命令 ---------------- */
+	SWSFlasher.prototype.flashByteCmd = async function (cmd) {
+		await this.writeRaw(encode(0x0D, u8([0x00])));                 // cns low
+		return this.writeRaw(encode(0x0C, u8([cmd & 0xFF, 0x01])));   // cmd + cns high
+	};
+	SWSFlasher.prototype.flashWriteEnable = function () { return this.flashByteCmd(0x06); };
+	SWSFlasher.prototype.flashWakeUp = function () { return this.flashByteCmd(0xAB); };
+	SWSFlasher.prototype.softReset = function () {
+		return this.writeRaw(encode(0x06F, u8([0x20])));
+	};
+	SWSFlasher.prototype.flashUnlockRaw = async function () {
+		await this.writeRaw(encode(0x0D, u8([0x00])));
+		await this.writeRaw(encode(0x0C, u8([0x01])));
+		await this.writeRaw(encode(0x0C, u8([0x00])));
+		return this.writeRaw(encode(0x0C, u8([0x00, 0x01])));
+	};
+	SWSFlasher.prototype.writeFifo = async function (addr, data) {
+		await this.writeRaw(encode(0x00B3, u8([0x80])));   // 进入 FIFO 模式（地址不自增）
+		await this.writeRaw(encode(addr, data));
+		return this.writeRaw(encode(0x00B3, u8([0x00]))); // 回到普通模式
+	};
+	SWSFlasher.prototype.sectorErase = async function (addr) {
+		await this.flashWriteEnable();
+		await this.writeRaw(encode(0x0D, u8([0x00])));
+		await this.writeRaw(encode(0x0C, u8([0x20])));
+		await this.writeRaw(encode(0x0C, u8([(addr >> 16) & 0xFF])));
+		await this.writeRaw(encode(0x0C, u8([(addr >> 8) & 0xFF])));
+		await this.writeRaw(encode(0x0C, u8([addr & 0xFF, 0x01])));
+		return sleep(300);   // 扇区擦除典型耗时，芯片内部完成
+	};
+	SWSFlasher.prototype.writeFlashBlock = async function (addr, data) {
+		await this.flashWriteEnable();
+		await this.writeRaw(encode(0x0D, u8([0x00])));
+		var blk = new Uint8Array(4 + data.length);
+		blk[0] = 0x02;
+		blk[1] = (addr >> 16) & 0xFF;
+		blk[2] = (addr >> 8) & 0xFF;
+		blk[3] = addr & 0xFF;
+		blk.set(data, 4);
+		await this.writeFifo(0x0C, blk);
+		await this.writeRaw(encode(0x0D, u8([0x01])));   // cns high，启动页编程
+		return sleep(10);
+	};
+	SWSFlasher.prototype.signalsReset = async function (ms) {
+		if (!this.port || !this.port.setSignals) return;
+		await this.port.setSignals({ dataTerminalReady: true, requestToSend: true });
+		await sleep(ms);
+		await this.port.setSignals({ dataTerminalReady: false, requestToSend: false });
+	};
+
+	/* 激活窗口：拉 DTR/RTS 复位 → 软复位 → 在 atime 内持续写 0x0602=0x05
+	 * 把 CPU 摁在 stop 状态，等 SWS 接管。三线接法（RTS 未接 NRST）时，
+	 * 用户必须在这个窗口里手动断/通 3V3。 */
+	SWSFlasher.prototype.activate = async function (ms) {
+		var stop = encode(0x0602, u8([0x05]));
+		this.log('复位 DTR/RTS（100 ms）…');
+		try { await this.signalsReset(100); }
+		catch (e) { this.log('DTR/RTS 复位失败，请手动断电上电：' + (e.message || e), 'warn'); }
+		await this.softReset();
+		this.log('保持 CPU 停止以进入 SWS（' + (ms / 1000).toFixed(1) + ' 秒）…', 'warn');
+		if (ms >= 1000)
+			this.log('若 RTS 没接 NRST：请趁这几秒把价签 3V3 断开再接通', 'warn');
+		var t0 = Date.now(), frames = 0;
+		while (Date.now() - t0 < ms) {
+			if (this.abortFlag) throw new Error('已中止');
+			await this.writeRaw(stop);
+			frames++;
+			// 每 16 帧让出一次宏任务，避免纯微任务循环把界面卡死
+			if ((frames & 15) === 0) await sleep(0);
+		}
+		await this.writeRaw(encode(0x00B2, u8([55])));   // 设定 SWS 速率
+		await this.writeRaw(stop);
+		await this.flashWakeUp();                        // 0xAB 唤醒 SPI flash
+		this.log('SWS 已激活（保持帧 ' + frames + ' 个）', 'ok');
+	};
+
+	/* ---------------- 面向界面的四个动作 ---------------- */
+	SWSFlasher.prototype.writeImage = async function () {
+		if (!this.image) throw new Error('尚未选择固件');
+		var t0 = Date.now();
+		await this.activate(this.activation());
+		var len = this.image.length, addr = 0;
+		var sectors = Math.ceil(len / SECTOR), sec = 0;
+		this.log('开始写入 ' + len + ' 字节到 0x000000（每 4 KB 扇区先擦后写，共 ' + sectors + ' 个）…');
+		while (addr < len) {
+			if (this.abortFlag) throw new Error('已中止，Flash 处于半写入状态，请重新烧录');
+			if ((addr & 0x0FFF) === 0) {
+				sec++;
+				this.progress(addr / len * 100,
+					'擦除扇区 ' + sec + '/' + sectors + ' @ 0x' + hex(addr, 6), 'run');
+				await this.sectorErase(addr);
 			}
-			connect.disabled = false;
+			var n = Math.min(BLOCK, len - addr);   // 每轮重算，不复用上一轮的块长
+			await this.writeFlashBlock(addr, this.image.subarray(addr, addr + n));
+			addr += n;
+			if ((addr & 0x7FF) === 0 || addr >= len) {
+				this.progress(addr / len * 100,
+					'写入 0x' + hex(addr, 6) + ' · ' + addr + '/' + len + ' 字节', 'run');
+				await sleep(0);
+			}
 		}
-		else {
-			log('Web serial doesn\'t seem to be enabled in your browser. Try enabling it by visiting:');
-			log('chrome://flags/#enable-experimental-web-platform-features');
-			log('opera://flags/#enable-experimental-web-platform-features');
-			log('edge://flags/#enable-experimental-web-platform-features');
-			alert('Web serial doesn\'t seem to be enabled in your browser. Try enabling it by visiting:\r\nchrome://flags/#enable-experimental-web-platform-features\r\nopera://flags/#enable-experimental-web-platform-features\r\nedge://flags/#enable-experimental-web-platform-features');
-			connect.disabled = false;
-			connect.opened = false;
-			bunlock.disabled = true;
-			berase.disabled = true;
-			breset.disabled = true;
-			fwriter.disabled = true;
-		}
-	}
-	async write_raw(data) {
-		return await this.writer.write(data);
-	}
-	async reset(t_ms) {
-		console.log('DTR, RTS off.');
-		await this.port.setSignals({dataTerminalReady: true, requestToSend: true});
-		await delay(t_ms);
-		console.log('DTR, RTS on.');
-		return await this.port.setSignals({dataTerminalReady: false, requestToSend: false});
-	}
-	async close() {
-		fwriter.disabled = true;
-		swrite.innerHTML = '';
-		await this.writer.close();
-		await this.port.close();
-		connect.value = 'Open';
-		connect.opened = false;
-		fwriter.disabled = true;
-		bunlock.disabled = true;
-		berase.disabled = true;
-		breset.disabled = true;
-		log('USB-COM closed.');
-		connect.disabled = false;
-	}
-}
-var serialController = new SerialController();
+		var secs = ((Date.now() - t0) / 1000).toFixed(1);
+		this.log('写入完成（' + secs + ' 秒），镜像 CRC32 0x' + hex(this.imageCrc, 8) +
+			'。TX-SWS 没有回读通道，无法在线校验。', 'ok');
+		await this.softReset();
+		this.log('已发送软复位；等设备重新广播后，用 BLE 0xFE 回读版本确认。', 'ok');
+	};
+
+	SWSFlasher.prototype.unlockFlash = async function () {
+		await this.activate(this.activation());
+		await this.flashWriteEnable();
+		await this.flashUnlockRaw();
+		this.progress(50, '等待 Flash 内部解锁完成（3.5 秒）', 'run');
+		await sleep(3500);
+		this.log('已解除 Flash 写保护（0x01 状态寄存器清零）', 'ok');
+	};
+
+	SWSFlasher.prototype.eraseFlash = async function () {
+		await this.activate(this.activation());
+		await this.flashWriteEnable();
+		await this.flashByteCmd(0x60);            // chip erase
+		this.progress(50, '等待全片擦除完成（3.5 秒）', 'run');
+		await sleep(3500);
+		this.log('全片擦除完成。注意 0x76000 的 MAC、0x77000 的射频校准、' +
+			'0x78100 的设置记录也会一起被擦掉，重烧后需重新配置。', 'warn');
+	};
+
+	SWSFlasher.prototype.resetMcu = async function () {
+		await this.activate(this.activation());
+		await this.softReset();
+		this.log('已发送软复位，设备应马上重新运行 Flash 里的固件', 'ok');
+	};
+
+	SWSFlasher.prototype.write = function () { return this.run('写入固件', this.writeImage.bind(this)); };
+	SWSFlasher.prototype.unlock = function () { return this.run('解锁 Flash', this.unlockFlash.bind(this)); };
+	SWSFlasher.prototype.erase = function () { return this.run('全片擦除', this.eraseFlash.bind(this)); };
+	SWSFlasher.prototype.reset = function () { return this.run('软复位 MCU', this.resetMcu.bind(this)); };
+
+	root.SWSFlasher = SWSFlasher;
+})(typeof window !== 'undefined' ? window : globalThis);
+	</script>
+<script>
+/* 线刷烧录视图 · UI 胶水层（IIFE 隔离，只做界面绑定，不碰工作台任何功能函数） */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var E = {
+    port: $('fx_port_btn'), pill: $('fx_pill'), baud: $('fx_baud'), atime: $('fx_atime'),
+    file: $('fx_file'), info: $('fx_info'),
+    write: $('fx_write_btn'), unlock: $('fx_unlock_btn'), erase: $('fx_erase_btn'),
+    reset: $('fx_reset_btn'), abort: $('fx_abort_btn'),
+    state: $('fx_state'), pct: $('fx_pct'), bar: $('fx_bar'),
+    log: $('fx_log'), clear: $('fx_clear_btn'), copy: $('fx_copy_btn')
+  };
+  if (!E.port || !window.SWSFlasher) return;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function log(msg, level) {
+    var line = document.createElement('div');
+    line.className = 'fx-line' + (level ? ' lv-' + level : '');
+    line.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '  ' + msg;
+    E.log.appendChild(line);
+    while (E.log.children.length > 400) E.log.removeChild(E.log.firstChild);
+    E.log.scrollTop = E.log.scrollHeight;
+  }
+  function progress(pct, text, kind) {
+    kind = kind || 'run';
+    if (pct >= 0) {
+      var v = Math.max(0, Math.min(100, pct));
+      E.bar.style.width = v + '%';
+      E.pct.textContent = Math.round(v) + '%';
+    } else {
+      E.pct.textContent = '—';
+    }
+    E.bar.className = 'fx-bar' + (kind === 'done' ? ' done' : kind === 'err' ? ' err' : '');
+    E.state.textContent = text;
+    E.state.dataset.kind = kind;
+  }
+  function state(s) {
+    E.pill.dataset.state = s.opened ? 'on' : 'off';
+    E.pill.textContent = s.opened ? (s.busy ? '串口已连接 · 烧录中' : '串口已连接') : '未连接';
+    E.port.textContent = s.opened ? '关闭串口' : '打开串口';
+    E.baud.disabled = s.opened || s.busy;
+    E.atime.disabled = s.busy;
+    E.write.disabled = !(s.opened && s.hasImage && !s.busy);
+    E.unlock.disabled = !(s.opened && !s.busy);
+    E.erase.disabled = !(s.opened && !s.busy);
+    E.reset.disabled = !(s.opened && !s.busy);
+    E.abort.disabled = !s.busy;
+  }
+  function image(info) {
+    if (!info.ok) {
+      E.info.className = 'fx-info err';
+      E.info.innerHTML = '<b>固件不可用</b>：' + esc(info.name || '未命名') + '<br>' + esc(info.err);
+      return;
+    }
+    E.info.className = 'fx-info ok';
+    E.info.innerHTML = '<b>校验通过 · 可以烧录</b><div class="fx-kv">' +
+      '<div>文件<b>' + esc(info.name) + '</b></div>' +
+      '<div>大小<b>' + info.size + ' B</b></div>' +
+      '<div>CRC32<b>0x' + info.crc.toString(16).toUpperCase().padStart(8, '0') + '</b></div>' +
+      '<div>扇区数<b>' + info.sectors + '</b></div></div>';
+  }
+
+  var F = new window.SWSFlasher({
+    log: log, progress: progress, state: state, image: image,
+    getBaud: function () { return E.baud.value; },
+    getActivation: function () { return E.atime.value; }
+  });
+  window.__fx = F;   // 供界面自检 / 排障读取状态，不参与其他功能
+
+  E.port.addEventListener('click', function () { if (F.opened) F.close(); else F.open(); });
+  E.file.addEventListener('change', function () {
+    var f = E.file.files && E.file.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { F.setImage(new Uint8Array(r.result), f.name); };
+    r.onerror = function () { log('读取文件失败：' + f.name, 'err'); };
+    r.readAsArrayBuffer(f);
+  });
+  E.write.addEventListener('click', function () { F.write(); });
+  E.unlock.addEventListener('click', function () { F.unlock(); });
+  E.erase.addEventListener('click', function () {
+    if (!window.confirm('全片擦除会抹掉 MAC、射频校准与设置记录，并清空整个 Flash。\n确定继续吗？')) return;
+    F.erase();
+  });
+  E.reset.addEventListener('click', function () { F.reset(); });
+  E.abort.addEventListener('click', function () { F.abort(); });
+  E.clear.addEventListener('click', function () { E.log.innerHTML = ''; });
+  E.copy.addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(E.log.innerText).then(
+        function () { log('日志已复制到剪贴板', 'ok'); },
+        function () { log('复制失败，请手动选中日志文本', 'warn'); });
+    } else {
+      log('浏览器不支持剪贴板，请手动选中日志文本', 'warn');
+    }
+  });
+
+  progress(0, '待机 · 未连接串口', 'idle');
+  state({ opened: false, busy: false, hasImage: false });
+  log('烧录工具已就绪 · 先接好线并打开串口，再选择 .bin 固件', 'ok');
 })();
+
 </script>
 </body>
 </html>
