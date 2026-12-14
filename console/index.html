@@ -54,7 +54,8 @@ input[type=file]{font-size:12.5px;max-width:100%}
 .workbench{display:grid;grid-template-columns:212px minmax(0,1fr) 336px;gap:20px;
   align-items:start;max-width:1600px;margin:0 auto;padding:20px 24px 60px}
 .rail{position:sticky;top:78px;background:var(--nav);border-radius:14px;padding:14px 12px 16px;
-  color:var(--nav-txt);box-shadow:var(--shadow)}
+  color:var(--nav-txt);box-shadow:var(--shadow);display:flex;flex-direction:column;
+  min-height:calc(100vh - 98px)}
 .rail-title{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#6e7a83;
   padding:6px 10px 8px;margin-top:4px}
 .rail-title:not(:first-child){margin-top:16px;border-top:1px solid #333c44;padding-top:16px}
@@ -67,7 +68,7 @@ input[type=file]{font-size:12.5px;max-width:100%}
 .nav-link{display:flex;align-items:center;gap:8px;padding:7px 11px;color:#8e9aa3;font-size:12.5px;
   text-decoration:none;border-radius:7px}
 .nav-link:hover{background:var(--nav-2);color:#fff}
-.rail-foot{margin-top:16px;padding:12px 10px 2px;border-top:1px solid #333c44;
+.rail-foot{margin-top:auto;padding:12px 10px 2px;border-top:1px solid #333c44;
   font-size:11px;line-height:1.75;color:#6e7a83}
 .rail-foot b{color:#9aa6ae;font-weight:600}
 
@@ -186,6 +187,7 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 /* ---------- 响应式 ---------- */
 @media (max-width:1280px){
   .workbench{grid-template-columns:200px minmax(0,1fr)}
+  .rail{min-height:auto}
   .inspector{grid-column:1/-1;position:static}
   #log{height:220px;min-height:180px}
 }
@@ -1534,14 +1536,14 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div class="rail-title">资源</div>
     <a class="nav-link" href="../firmware/" target="_blank">↗ 独立固件下载页</a>
     <a class="nav-link" href="../" target="_blank">↗ 手机版同步页</a>
-    <div class="rail-foot"><b>统一主链接</b><br>https://guqiqi2008.github.io<br>/blozi-sync/console/<br><br>后续新增功能与固件更新都在此工作台发布，地址长期不变。控制台 build v30 · 固件 v27。</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build v30 · 固件 v27</div>
   </aside>
 
   <main class="stage">
     <div class="stage-head">
       <h2 id="stage-title">图片与模式</h2>
       <p id="stage-desc">模式切换 · 图片上传与三色处理 · 校时 · 课表 · 天气 · 底层调试</p>
-      <div class="stage-note">连接弹窗会列出附近所有蓝牙设备，<b>自行选择</b>要控制的那块屏即可（支持多块 2.13 寸切换控制）。顶部徽章显示当前连接的设备名；发送命令时主板红灯会闪一下作为确认，若屏幕无反应请看右侧日志中的 ACK 提示。</div>
+      <div class="stage-note" id="stage-note">连接弹窗会列出附近所有蓝牙设备，<b>自行选择</b>要控制的那块屏即可（支持多块 2.13 寸切换控制）。顶部徽章显示当前连接的设备名；发送命令时主板红灯会闪一下作为确认，若屏幕无反应请看右侧日志中的 ACK 提示。</div>
     </div>
 
     <div id="view-main" class="view">
@@ -2120,6 +2122,9 @@ function go(name){
   var d = document.getElementById('stage-desc');
   if(h) h.textContent = m[0];
   if(d) d.textContent = m[1];
+  // 蓝牙连接提示只在需要连设备的两个视图出现，避免在其他视图产生干扰信息
+  var note = document.getElementById('stage-note');
+  if(note) note.style.display = (name === 'main' || name === 'ota') ? '' : 'none';
   window.scrollTo({top:0, behavior:'smooth'});
 }
 // ==================== 工作台导航结束 ====================
