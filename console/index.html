@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blozi 墨水屏 · 控制台</title>
+<style>
+body{margin:0;padding:28px 20px 60px;background:#f5f6f8;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#222}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}p.lead{color:#666;margin:0 0 26px;font-size:13.5px}
+h2{font-size:14px;color:#777;font-weight:600;margin:26px 0 10px;letter-spacing:.5px}
+a.card{display:block;padding:15px 18px;margin:9px 0;background:#fff;border:1px solid #e3e5e9;border-radius:10px;text-decoration:none;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+a.card:hover{border-color:#2563eb;background:#f8faff}
+a.card b{font-size:15px}a.card span{display:block;color:#777;font-size:12.5px;margin-top:3px}
+a.card.primary{border-color:#2563eb;background:#f3f7ff}
+a.card.primary b::after{content:" · 推荐";color:#2563eb;font-size:12px;font-weight:500}
+.tag{display:inline-block;background:#eef2f7;color:#555;border-radius:4px;padding:1px 6px;font-size:11px;margin-left:6px}
+.tip{margin-top:28px;background:#fffbe6;border-left:3px solid #e5b800;padding:12px 16px;font-size:13px;border-radius:0 6px 6px 0}
+code{background:#eef0f3;padding:1px 5px;border-radius:3px;font-size:12px}
+</style></head><body><div class="wrap">
+<h1>Blozi 墨水屏 · 控制台</h1>
+<p class="lead">HTTPS 长期链接。用电脑 Chrome / Edge 打开，点「连接」后选择 <code>BLZ_</code> 开头的设备。2.13 寸主线当前配套固件 <b>v24</b>。</p>
+
+<h2>主要页面</h2>
+<a class="card primary" href="%E7%94%B5%E5%AD%90%E4%BB%B7%E7%AD%BE%E8%93%9D%E7%89%99%E6%8E%A7%E5%88%B6%E5%8F%B0-%E6%95%B4%E5%90%88%E7%89%88.html"><b>整合版控制台</b><span>校时 · 天气 · 课表 · 自定义字库 · 模式切换（含月历模式1）· 图片上传与三色处理 · OTA 刷机 · D8/D9 诊断</span></a>
+<a class="card" href="%E5%9B%BE%E7%89%87%E4%B8%8E%E6%A8%A1%E5%BC%8F%E6%8E%A7%E5%88%B6%E5%8F%B0.html"><b>图片与模式控制台</b><span>独立版，功能与整合版一致；只管图片和显示模式时用这个</span></a>
+<a class="card" href="../"><b>时间与天气同步（手机版）<span class="tag">手机可用</span></b><span>只校时 + 天气 + 状态检查，不含刷机；安卓可直接在浏览器打开</span></a>
+
+<h2>工具页</h2>
+<a class="card" href="%E6%8E%A7%E5%88%B6%E5%8F%B0.html"><b>ATC 原版控制台</b><span>校时 / 原始命令 / OTA，排查底层时用</span></a>
+<a class="card" href="BLE%E8%BF%9E%E6%8E%A5%E8%AF%8A%E6%96%AD.html"><b>BLE 连接诊断</b><span>分级探测 GATT 连接，判读链路层失败</span></a>
+<a class="card" href="4.2%E5%AF%B8%E6%97%A5%E5%8E%86%E5%B1%8F%E6%8E%A7%E5%88%B6%E5%8F%B0.html"><b>4.2 寸日历屏控制台</b><span>另一块屏用；该设备链路层连接问题尚未闭环</span></a>
+<a class="card" href="../firmware/"><b>固件下载</b><span>当前 v24，含校验值与 ZIP 包</span></a>
+
+<div class="tip">
+<b>打不开蓝牙？</b> Web Bluetooth 需要 HTTPS（本页即是）+ Chrome/Edge；安卓还需定位 / 附近设备权限，并在系统浏览器（非微信/QQ 内嵌页）打开；<b>iOS 原生不支持</b>。电脑端需已开启蓝牙并允许设备选择弹窗。<br>
+本页为长期链接，控制台有调试更新时会由助手直接同步到此处，地址不变。
+</div>
+</div></body></html>
