@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
+	<title>固件升级 OTA - 电子价签蓝牙控制台</title>
+	<style>
+	:root {
+		--bg: #f4f6f9;
+		--card: #ffffff;
+		--border: #e3e7ee;
+		--accent: #2563eb;
+		--accent-dark: #1d4ed8;
+		--text: #22262e;
+		--muted: #7a8194;
+	}
+	* { margin: 0; padding: 0; box-sizing: border-box; }
+	body {
+		font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+		background: var(--bg);
+		color: var(--text);
+		font-size: 14px;
+	}
+
+	/* ---------- 顶栏 ---------- */
+	.app-header {
+		position: sticky; top: 0; z-index: 20;
+		display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+		padding: 12px 24px;
+		background: rgba(255,255,255,.94);
+		border-bottom: 1px solid var(--border);
+	}
+	.app-header h1 { font-size: 17px; }
+	.app-header .sub { font-size: 12px; color: var(--muted); font-weight: normal; margin-left: 8px; }
+	.header-actions { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+	.dev-name {
+		padding: 5px 12px;
+		border-radius: 6px;
+		background: #eef2ff;
+		border: 1px solid #c7d2fe;
+		color: #4338ca;
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.connect-tip {
+		max-width: 1440px;
+		margin: 10px auto 0;
+		padding: 8px 16px;
+		font-size: 12.5px;
+		color: #92400e;
+		background: #fffbeb;
+		border: 1px solid #fde68a;
+		border-radius: 8px;
+		width: calc(100% - 48px);
+	}
+
+	/* ---------- 按钮与输入 ---------- */
+	button, a.btn {
+		padding: 6px 14px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: #fff;
+		color: var(--text);
+		font-size: 13px;
+		cursor: pointer;
+		transition: all .15s;
+		display: inline-block;
+	}
+	a.btn { text-decoration: none; line-height: 1.4; }
+	button:hover, a.btn:hover { border-color: var(--accent); color: var(--accent); }
+	button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+	button.primary:hover { background: var(--accent-dark); color: #fff; }
+	input[type=text], input[type=number], select {
+		padding: 5px 8px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		font-size: 13px;
+		background: #fff;
+		color: var(--text);
+	}
+	select { cursor: pointer; }
+	input[type=file] { font-size: 13px; }
+
+	/* ---------- 主布局 ---------- */
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		gap: 16px;
+		align-items: start;
+		padding: 16px 24px 48px;
+		max-width: 1440px;
+		margin: 0 auto;
+	}
+	@media (max-width: 1080px) {
+		.layout { grid-template-columns: 1fr; }
+		.log-card { position: static !important; }
+		#log { height: 260px !important; }
+	}
+	.col-main { min-width: 0; }
+
+	/* ---------- 卡片 ---------- */
+	.card {
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		padding: 16px 20px;
+		box-shadow: 0 1px 3px rgba(16,24,40,.05);
+	}
+	.col-main .card { margin-bottom: 16px; }
+	.card h3 {
+		font-size: 15px;
+		display: flex; align-items: center; gap: 8px;
+		padding-bottom: 8px; margin-bottom: 12px;
+		border-bottom: 1px solid var(--border);
+	}
+	.card h3::before {
+		content: ""; width: 4px; height: 14px; border-radius: 2px;
+		background: var(--accent); flex: none;
+	}
+	.card p.tip { color: var(--muted); font-size: 12px; margin-top: 8px; }
+	.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+	.btn-row .label { color: var(--muted); font-size: 12px; margin-right: 2px; }
+	.field { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+	.hex-box {
+		width: 100%;
+		font-family: Consolas, monospace;
+		font-size: 11px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 8px;
+		color: #444;
+		background: #f8fafc;
+	}
+	#status { font-size: 12px; color: var(--muted); }
+
+	/* ---------- 日志 ---------- */
+	.log-card { position: sticky; top: 74px; }
+	#log {
+		width: 100%;
+		height: calc(100vh - 170px);
+		min-height: 320px;
+		overflow-y: auto;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: #f8fafc;
+		padding: 12px;
+		font-family: Consolas, "Courier New", monospace;
+		font-size: 12px;
+		line-height: 1.7;
+		color: #333;
+		word-break: break-all;
+	}
+	</style>
+	<script>
+		let bleDevice;
+		let gattServer;
+		let Theservice;
+		let ServiceMain;
+		let settingsCharacteristics;
+		let writeCharacteristic;
+		let busy = false;
+		let imgArray;
+		let imgArrayLen = 0;
+		let uploadPart = 0;
+		let startTime = 0;
+		let reconnectTrys = 0;
+
+		function delay(delayInms) {
+			return new Promise(resolve => {
+				setTimeout(() => {
+					resolve(2);
+				}, delayInms);
+			});
+		}
+
+		function resetVariables() {
+			busy = false;
+			gattServer = null;
+			Theservice = null;
+			writeCharacteristic = null;
+			document.getElementById("log").innerHTML = '';
+		}
+
+		function decimalToHex(d, padding) {
+			var hex = Number(d).toString(16);
+			padding = typeof (padding) === "undefined" || padding === null ? padding = 2 : padding;
+
+			while (hex.length < padding) {
+				hex = "0" + hex;
+			}
+
+			return hex;
+		}
+
+		function handleError(error) {
+			console.log(error);
+			resetVariables();
+			if (bleDevice == null)
+				return;
+			if (reconnectTrys <= 5) {
+				reconnectTrys++;
+				connect();
+			}
+			else {
+				addLog("无法连接设备，已中止（连续重试失败）");
+				reconnectTrys = 0;
+			}
+		}
+
+		async function sendCommand(cmd) {
+			if (writeCharacteristic) {
+				await writeCharacteristic.writeValue(cmd);
+			}
+		}
+
+		async function rxTxSendCommand(cmd) {
+			if (settingsCharacteristics) {
+				await settingsCharacteristics.writeValue(cmd);
+			} else {
+				addLog('服务不可用。蓝牙链接上了吗？');
+			}
+		}
+
+		function readFlash(readAddress) {
+			hex_address = decimalToHex(readAddress, 8);
+			addLog("读取Flash地址: " + hex_address);
+			raw_cmd = "04" + hex_address;
+			addLog("发送: " + raw_cmd);
+			cmd = hexToBytes(raw_cmd);
+			sendCommand(cmd).then(() => {
+				console.log('CMD was Send');
+			})
+				.catch(handleError);
+		}
+
+		function readRam(readAddress) {
+			hex_address = decimalToHex(readAddress, 8);
+			addLog("读取RAM地址: " + hex_address);
+			raw_cmd = "05" + hex_address;
+			addLog("发送: " + raw_cmd);
+			cmd = hexToBytes(raw_cmd);
+			sendCommand(cmd).then(() => {
+				console.log('CMD was Send');
+			})
+				.catch(handleError);
+		}
+
+		function writeFW(writeAddress, data) {
+			addLog('writeFW：底层调试按钮（原版即为空操作，无实际功能）');
+		}
+
+		var fwSizeComplete = 0;
+		var fwBytesTransmited = 0;
+
+		// 发送 0x100 长度的数据块到指定 bank 地址
+		async function sendPart(address, data) {
+			hex_address = decimalToHex(address, 8);
+			var part_len = 480;
+			while (data.length) {
+				var cur_part_len = part_len;
+				if (data.length < part_len)
+					cur_part_len = data.length;
+				var data_part = data.substring(0, cur_part_len);
+				data = data.substring(cur_part_len);
+				console.log("Sub Part: " + "03" + data_part);
+				await sendCommand(hexToBytes("03" + data_part));
+				fwBytesTransmited += cur_part_len;
+				setStatus('当前进度: ' + fwBytesTransmited / 2 + " / 共: " + fwSizeComplete / 2 + " 字节  用时: " + (new Date().getTime() - startTime) / 1000.0 + "s");
+			}
+			await sendCommand(hexToBytes("02" + hex_address));
+			console.log("写入bank: " + hex_address);
+			await delay(50);
+		}
+
+		async function eraseFwArea() {
+			var fwAreaSize = 0x20000;
+			var fwCurAddress = 0x20000;
+			addLog('正在擦除固件区（128KB，请勿断开）…');
+			while (fwCurAddress < (0x20000 + fwAreaSize)) {
+				hex_address = decimalToHex(fwCurAddress, 8);
+				console.log("擦除块: " + hex_address);
+				await sendCommand(hexToBytes("01" + hex_address));
+				fwCurAddress += 0x1000;
+			}
+			addLog('✓ 固件区擦除完成');
+		}
+
+		async function doCRCcheck(localCRC) {
+			await sendCommand(hexToBytes("06"));
+		}
+
+		async function doFinalFlash(crc) {
+			addLog("发送最终写入命令: " + "07C001CEED" + crc);
+			await sendCommand(hexToBytes("07C001CEED" + crc));
+		}
+
+		function calculateCRC(localData) {
+			var checkPosistion = 0;
+			var outCRC = 0;
+			while (checkPosistion < 0x40000) {
+				if (checkPosistion < localData.length)
+					outCRC += Number("0x" + localData.substring(checkPosistion, checkPosistion + 2));
+				else
+					outCRC += 0xff;
+				checkPosistion += 2;
+			}
+			return decimalToHex(outCRC & 0xffff, 4);
+		}
+
+		async function sendFile(address, data) {
+			startTime = new Date().getTime();
+			var part_len = 0x200;
+			var addressOffset = 0;
+			var inCRC = calculateCRC(data);
+			addLog("固件文件CRC = " + inCRC);
+			fwSizeComplete = data.length;
+			fwBytesTransmited = 0;
+			setStatus('开始升级：擦除固件区…');
+			await eraseFwArea();
+			addLog('开始传输固件数据…');
+			while (data.length) {
+				var cur_part_len = part_len;
+				if (data.length < part_len)
+					cur_part_len = data.length;
+				var data_part = data.substring(0, cur_part_len);
+				data = data.substring(cur_part_len);
+				await sendPart(address + addressOffset, data_part);
+				addressOffset += cur_part_len / 2;
+			}
+			setStatus('传输完成，发送最终写入+CRC校验命令…');
+			await doFinalFlash(inCRC);
+			setStatus('✓ 固件发送完成！设备将自动校验CRC并重启进入新固件。');
+			addLog('✓ 固件发送完成！设备将自动校验CRC并重启进入新固件。');
+		}
+
+		function sendcmd(cmdTXT) {
+			console.log('SendCMDnow');
+			let cmd = hexToBytes(cmdTXT);
+			addLog('发送原始指令(OTA通道): ' + cmdTXT);
+			console.log('Send CMD: ');
+			console.log(cmdTXT);
+			console.log('Send CMD bytes: ');
+			console.log(cmd);
+			sendCommand(cmd).then(() => {
+				console.log('CMD was Send');
+			})
+				.catch(handleError);
+		}
+
+		function sendimg(cmdIMG) {
+			imgArray = cmdIMG.replace(/(?:\r\n|\r|\n|,|0x| )/g, '');
+			imgArrayLen = imgArray.length;
+			uploadPart = 0;
+			console.log('Sending image ' + imgArrayLen);
+			sendCommand(hexToBytes("0000")).then(() => {
+				sendCommand(hexToBytes("020000")).then(() => {
+					sendIMGpart();
+				})
+			})
+				.catch(handleError);
+		}
+
+		function sendIMGpart() {
+			if (imgArray.length > 0) {
+				let currentpart = "03" + imgArray.substring(0, 38);
+				imgArray = imgArray.substring(38);
+				setStatus('旧版图片通道: 第 ' + uploadPart++ + ' 块');
+				console.log('Curr Part: ' + currentpart);
+				sendCommand(hexToBytes(currentpart)).then(() => {
+					sendIMGpart();
+				})
+			} else {
+				console.log('Last Part: ' + imgArray);
+				sendCommand(hexToBytes("01")).then(() => {
+					console.log('Update was send');
+				})
+			}
+		}
+
+		function disconnect() {
+			resetVariables();
+			console.log('Disconnected.');
+			addLog('链接已断开.');
+			document.getElementById("connectbutton").innerHTML = '链接';
+			document.getElementById("dev-name").textContent = '未连接设备';
+		}
+
+		function handleNotify(data) {
+			addLog("收到数据: " + bytesToHex(data.buffer));
+		}
+
+		function preConnect() {
+			if (gattServer != null && gattServer.connected) {
+				if (bleDevice != null && bleDevice.gatt.connected)
+					bleDevice.gatt.disconnect();
+			}
+			else {
+				connectTrys = 0;
+				navigator.bluetooth.requestDevice({ optionalServices: ['0000221f-0000-1000-8000-00805f9b34fb', '00001f10-0000-1000-8000-00805f9b34fb', '13187b10-eba9-a3ba-044e-83d3217d9a38'], acceptAllDevices: true }).then(device => {
+					device.addEventListener('gattserverdisconnected', disconnect);
+					bleDevice = device;
+					connect();
+				}).catch(handleError);
+			}
+		}
+
+		function reConnect() {
+			connectTrys = 0;
+			if (bleDevice != null && bleDevice.gatt.connected)
+				bleDevice.gatt.disconnect();
+			resetVariables();
+			addLog("重新链接");
+			setTimeout(function () { connect(); }, 300);
+		}
+
+		function connect() {
+			if (writeCharacteristic == null) {
+				addLog("正在链接: " + bleDevice.name);
+				document.getElementById("dev-name").textContent = bleDevice.name || '(无名设备)';
+				bleDevice.gatt.connect().then(server => {
+					console.log('> Found GATT server');
+					gattServer = server;
+					return gattServer.getPrimaryService('0000221f-0000-1000-8000-00805f9b34fb');
+				})
+					.then(service => {
+						console.log('> Found service');
+						Theservice = service;
+						return Theservice.getCharacteristic('0000331f-0000-1000-8000-00805f9b34fb');
+					})
+					.then(characteristic => {
+						console.log('> Found write characteristic');
+						addLog('> 找到OTA升级特征值');
+						document.getElementById("connectbutton").innerHTML = '断开';
+						writeCharacteristic = characteristic;
+						return writeCharacteristic.startNotifications().then(() => {
+							writeCharacteristic.addEventListener('characteristicvaluechanged', event => {
+								var value = event.target.value;
+								handleNotify(value);
+							});
+							connect_to_rxtx();
+						});
+					})
+					.catch(handleError);
+			}
+		}
+
+		function connect_to_rxtx() {
+			gattServer.getPrimaryServices().then(services => {
+				for (var i = 0; i < services.length; i++) {
+					console.log("Services: " + services[i].uuid);
+					if (services[i].uuid == "00001f10-0000-1000-8000-00805f9b34fb") {
+						gattServer.getPrimaryService('00001f10-0000-1000-8000-00805f9b34fb')
+							.then(service => {
+								addLog("找到串口服务（设置时间/强制EPD可用）");
+								ServiceMain = service;
+								return ServiceMain.getCharacteristic('00001f1f-0000-1000-8000-00805f9b34fb');
+							}).then(characteristic => {
+								addLog("串口服务已链接");
+								settingsCharacteristics = characteristic;
+							}).catch();
+						return;
+					}
+				}
+			}).catch();
+		}
+
+		function setTime(hourOffset) {
+			let unixNow = Math.round(Date.now() / 1000) + (60 * 60 * hourOffset);
+
+			var s = new Date(unixNow * 1000).toLocaleTimeString("zh-CN")
+
+			addLog("时间设置为 : " + s + " : dd" + intToHex4(unixNow));
+			rxTxSendCommand(hexToBytes("dd" + intToHex4(unixNow)));
+		}
+
+		function sendForceEpd(nr) {
+			addLog("强制EPD型号 : e0" + byteToHex(nr + 1));
+			rxTxSendCommand(hexToBytes("e0" + byteToHex(nr + 1)));
+		}
+
+		function setStatus(statusText) {
+			document.getElementById("status").innerHTML = statusText;
+		}
+
+		function addLog(logTXT) {
+			var today = new Date();
+			var time = ("0" + today.getHours()).slice(-2) + ":" + ("0" + today.getMinutes()).slice(-2) + ":" + ("0" + today.getSeconds()).slice(-2) + " : ";
+			document.getElementById("log").innerHTML += time + logTXT + '<br>';
+			document.getElementById("log").scrollTop = document.getElementById("log").scrollHeight;
+			console.log(time + logTXT);
+		}
+
+		function hexToBytes(hex) {
+			for (var bytes = [], c = 0; c < hex.length; c += 2)
+				bytes.push(parseInt(hex.substr(c, 2), 16));
+			return new Uint8Array(bytes);
+		}
+
+		function bytesToHex(data) {
+			return new Uint8Array(data).reduce(function (memo, i) {
+				return memo + ("0" + i.toString(16)).slice(-2);
+			}, "");
+		}
+
+		function byteToHex(intIn) {
+			var stringOut = "";
+			stringOut = ("0" + intIn.toString(16)).substr(-2)
+			return stringOut;
+		}
+
+		function intToHex(intIn) {
+			var stringOut = "";
+			stringOut = ("0000" + intIn.toString(16)).substr(-4)
+			return stringOut.substring(2, 4) + stringOut.substring(0, 2);
+		}
+
+		function intToHex4(intIn) {
+			var stringOut = "";
+			stringOut = ("00000000" + intIn.toString(16)).substr(-8)
+			return stringOut;
+		}
+
+		window.onload = function () {
+			document.querySelector("#file").addEventListener("change", function () {
+				var reader = new FileReader();
+				reader.onload = function () {
+					firmwareArray = bytesToHex(this.result);
+					if (firmwareArray.substring(16, 24) != "4b4e4c54") {
+						alert("所选文件不是 Telink 固件 .bin（文件头 KNLT 校验失败）");
+						addLog("所选文件不是 Telink 固件 .bin");
+						firmwareArray = "";
+						return;
+					}
+					addLog("固件文件已选择，大小: " + firmwareArray.length / 2 + " 字节");
+					document.getElementById("cmdIMAGE").value = firmwareArray;
+				}
+				if (this.files[0] != null)
+					reader.readAsArrayBuffer(this.files[0]);
+				else
+					addLog("未选择文件");
+			}, false);
+		}
+
+		function resetFileSelector() {
+			document.getElementById("file").value = '';
+		};
+	</script>
+</head>
+
+<body>
+	<header class="app-header">
+		<h1>固件升级 OTA<span class="sub">电子价签 · Telink TLSR 蓝牙固件升级</span></h1>
+		<div class="header-actions">
+			<span id="dev-name" class="dev-name">未连接设备</span>
+			<button id="connectbutton" class="primary" type="button" onclick="preConnect();">链接</button>
+			<button type="button" onclick="reConnect();">重新链接</button>
+			<button type="button" onclick="document.getElementById('log').innerHTML = '';">清空日志</button>
+			<a class="btn" href="图片与模式控制台.html">图片与模式控制台</a>
+			<a class="btn" href="电子价签蓝牙控制台-整合版.html">整合版控制台</a>
+		</div>
+	</header>
+	<p class="connect-tip">选择要刷入的 Telink 固件 <b>.bin</b> 文件 → 点击「链接」选择目标价签 → 点击「发送固件」。全部字节上传完成后，屏幕会自动做 CRC 校验并写入、重启进入新固件。<b>升级过程请保持页面在前台、设备在附近，切勿锁屏或断开蓝牙。</b></p>
+
+	<div class="layout">
+		<div class="col-main">
+
+			<div class="card">
+				<h3>固件升级（OTA）</h3>
+				<div class="btn-row">
+					<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
+					<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
+				</div>
+				<div class="btn-row"><span id="status">进度信息将显示在这里</span></div>
+				<textarea id="cmdIMAGE" class="hex-box" rows="8" spellcheck="false"></textarea>
+				<p class="tip">固件文件会自动做文件头校验（KNLT / 4b4e4c54），校验失败会提示。选择文件后十六进制内容会填入下方文本框，也可以直接粘贴。升级全程约 1~2 分钟。</p>
+			</div>
+
+			<div class="card">
+				<h3>设置时间</h3>
+				<div class="btn-row">
+					<span class="field">时区偏移 <input type="number" id="hourOffset" min="-12" max="12" value="2" style="width:64px"> 小时</span>
+					<button type="button" onclick="setTime(document.getElementById(&quot;hourOffset&quot;).value);">设置时间</button>
+				</div>
+				<p class="tip">将当前时间（加偏移小时数）发送给设备，命令：dd + 4字节Unix时间戳。</p>
+			</div>
+
+			<div class="card">
+				<h3>强制屏幕型号</h3>
+				<div class="btn-row">
+					<select id="forceEPDselection">
+						<option>BW213</option>
+						<option>BWR213</option>
+						<option>BWR154</option>
+						<option>213ICE</option>
+					</select>
+					<button type="button" onclick="sendForceEpd(document.getElementById(&quot;forceEPDselection&quot;).selectedIndex);">强制EPD型号</button>
+				</div>
+				<p class="tip">仅当固件识别屏幕型号异常时使用，发送后固件按所选型号立即刷新屏幕。</p>
+			</div>
+
+			<div class="card">
+				<h3>底层调试工具（OTA 通道直发）</h3>
+				<div class="btn-row">
+					<span class="field">Flash地址 <input type="text" id="positionText" value="20000" style="width:110px"></span>
+					<button type="button" onclick="readFlash(Number('0x'+document.getElementById(&quot;positionText&quot;).value));">读Flash</button>
+				</div>
+				<div class="btn-row">
+					<span class="field">RAM地址 <input type="text" id="positionTextRam" value="0" style="width:110px"></span>
+					<button type="button" onclick="readRam(Number('0x'+document.getElementById(&quot;positionTextRam&quot;).value));">读RAM</button>
+				</div>
+				<div class="btn-row">
+					<span class="field">原始指令 <input type="text" id="cmdTXT" value="0055" style="width:110px"></span>
+					<button type="button" onclick="sendcmd(document.getElementById(&quot;cmdTXT&quot;).value);">发送指令(OTA)</button>
+				</div>
+				<div class="btn-row">
+					<button type="button" onclick="doFinalFlash();">final flash</button>
+					<button type="button" onclick="writeFW(0x20000,'1212123234321234');">Write FW</button>
+					<button type="button" onclick="sendimg(document.getElementById(&quot;cmdIMAGE&quot;).value);">旧版图片通道(调试)</button>
+				</div>
+				<p class="tip">以上命令走 OTA 升级服务（221f/331f）直发。<b>final flash / Write FW 仅为底层调试按钮，正常升级时请勿点击。</b></p>
+			</div>
+
+		</div>
+
+		<div class="col-side">
+			<div class="card log-card">
+				<h3>日志</h3>
+				<div id="log"></div>
+			</div>
+		</div>
+	</div>
+</body>
+
+</html>
