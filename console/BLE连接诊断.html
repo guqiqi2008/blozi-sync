@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>BLE 连接稳定性诊断 — 电子价签</title>
+<style>
+  :root{--accent:#2563eb;--accent-d:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309;--bg:#f1f5f9;--line:#e2e8f0}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;background:var(--bg);color:#1e293b;padding:20px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#64748b;font-size:12px;margin-bottom:16px}
+  .wrap{display:grid;grid-template-columns:1fr 380px;gap:16px;max-width:1100px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .step{display:flex;gap:10px;align-items:flex-start;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
+  .step .n{flex:0 0 24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:24px;font-weight:700;font-size:12px}
+  .step .t{flex:1}
+  .step .t b{display:block;margin-bottom:2px}
+  .step .t span{color:#64748b;font-size:12px}
+  button{border:1px solid #cbd5e1;background:#fff;color:#1e293b;padding:7px 14px;border-radius:7px;cursor:pointer;font-size:13px;margin:2px 4px 2px 0}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-d)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .status{margin:14px 0;padding:12px;border-radius:8px;background:#f8fafc;border:1px solid var(--line);font-weight:600}
+  .status.ok{color:var(--ok);background:#f0fdf4;border-color:#bbf7d0}
+  .status.bad{color:var(--bad);background:#fef2f2;border-color:#fecaca}
+  #log{height:430px;overflow-y:auto;font:12px/1.5 Consolas,Monaco,monospace;background:#0f172a;color:#cbd5e1;border-radius:8px;padding:10px;white-space:pre-wrap}
+  .tip{font-size:12px;color:#64748b;margin-top:12px;line-height:1.8}
+  .warn{font-size:12.5px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:10px 12px;line-height:1.8;margin-bottom:12px}
+  .verdict{font-size:12px;line-height:1.9;color:#475569}
+  .verdict b{color:#0f172a}
+  code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:12px}
+  ol{margin:6px 0 0 18px;padding:0}
+  li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>BLE 连接稳定性诊断</h1>
+<div class="sub">定位「一连接就重启断开」。本次升级：自动解释错误类型、连接压力测试、日志导出、交叉验证清单。</div>
+
+<div class="wrap">
+  <div>
+    <div class="card">
+      <h2>快速判决（先看这个）</h2>
+      <div class="warn">
+        若日志里<b>只有「Connection attempt failed」、没有出现「[OK] GATT 已连接」</b>，说明主机连链路层都没建起来：
+        控制台的任何命令、订阅、OTA 分包<b>都还没发出去</b>，与网页代码无关。请先做供电与手机交叉验证，不必再改控制台。
+      </div>
+      <button class="primary" onclick="stressTest()">A. 连接压力测试 ×5</button>
+      <button onclick="exportLog()">导出日志 TXT</button>
+      <button onclick="clearLog()">清空日志</button>
+      <div class="tip">压力测试：只弹一次设备选择器，之后在同一设备上循环 5 次「连接 → 保持 2.5s → 断开」，自动统计成功率，用来区分「必然失败」与「偶发干扰」。</div>
+      <div class="verdict" style="margin-top:12px">
+        <b>交叉验证（一锤定音）：</b>
+        <ol>
+          <li>手机装 <b>nRF Connect</b>（安卓）或 <b>LightBlue</b>（iOS），搜 <code>BLZ_030201</code> 并点 Connect。</li>
+          <li><b>手机也连不上 / 立刻断开</b> → 设备端问题（供电、固件、硬件），网页无解。</li>
+          <li><b>手机能连上并列出服务</b> → 电脑侧问题：换 USB 蓝牙适配器、系统里「忘记此设备」、Chrome 打开 <code>chrome://bluetooth-internals</code> 清缓存、关掉其它占用蓝牙的程序与标签页。</li>
+          <li>设备端侧优先试：外接稳定 3.3V / ≥500mA 供电（不要只靠余电电池）、设备贴近电脑 30cm 内，再重测。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>分级诊断（每步测完先点「断开」，再测下一步）</h2>
+      <div class="step"><div class="n">1</div><div class="t"><b>仅连接 GATT</b><span>不发任何命令、不订阅通知。最干净的基线。</span><div style="margin-top:6px"><button class="primary" onclick="run(1)">测试第 1 级</button></div></div></div>
+      <div class="step"><div class="n">2</div><div class="t"><b>连接 + 枚举全部服务</b><span>列出设备实际暴露的服务 UUID，确认固件协议。</span><div style="margin-top:6px"><button class="primary" onclick="run(2)">测试第 2 级</button></div></div></div>
+      <div class="step"><div class="n">3</div><div class="t"><b>+ 订阅 EPD 图片特征通知</b><span>写 CCCD，模拟主控制台 connect() 的 startNotifications。</span><div style="margin-top:6px"><button class="primary" onclick="run(3)">测试第 3 级</button></div></div></div>
+      <div class="step"><div class="n">4</div><div class="t"><b>+ 订阅 OTA 特征 331f 通知</b><span>模拟 OTA 页 / 整合版 connectOTA() 的订阅动作。</span><div style="margin-top:6px"><button class="primary" onclick="run(4)">测试第 4 级</button></div></div></div>
+      <div class="step"><div class="n">5</div><div class="t"><b>+ 发送 0x7f 探针命令</b><span>模拟主控制台 firmwareCheck()。</span><div style="margin-top:6px"><button class="primary" onclick="run(5)">测试第 5 级</button></div></div></div>
+      <button onclick="doDisconnect()">断开</button>
+      <div id="status" class="status">未连接</div>
+      <div class="tip">
+        打开方式：需 Chrome / Edge，且通过 <code>https://</code> 或 <code>http://localhost</code> 访问（直接双击 file:// 通常不可用，可用目录里的 serve.py 起本地服务）。<br>
+        判定：保持连接 <b>12 秒</b>不自动断开 = 该级通过；若中途出现「设备主动断开」= 该级引入的动作是触发点。<br>
+        若<b>第 1 级</b>就失败，则与控制台无关，是供电 / 看门狗 / 固件自身 / 主机蓝牙适配器的问题。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>诊断日志</h2>
+    <div id="log"></div>
+    <div class="verdict" style="margin-top:12px">
+      <b>日志速查：</b><br>
+      · 有 <code>[OK] GATT 已连接</code> 后才断 → 设备连上后复位（查 2~5 级动作 / 供电）。<br>
+      · 只有 <code>Connection attempt failed</code> → 链路层未建立（查供电 / 固件 / 主机适配器）。<br>
+      · 出现 <code>服务 0000180a-</code> 等 → GATT 正常，协议层可用。
+    </div>
+  </div>
+</div>
+
+<script>
+const U={
+  otaSvc:'0000221f-0000-1000-8000-00805f9b34fb',
+  otaChr:'0000331f-0000-1000-8000-00805f9b34fb',
+  rxSvc :'00001f10-0000-1000-8000-00805f9b34fb',
+  rxChr :'00001f1f-0000-1000-8000-00805f9b34fb',
+  epdSvc:'13187b10-eba9-a3ba-044e-83d3217d9a38',
+  epdChr:'4b646063-6264-f3a7-8941-e65356ea82fe'
+};
+let device=null, server=null, timer=null, t0=0, level=0, dropped=false, busy=false, intentional=false;
+const $=id=>document.getElementById(id);
+const OPTIONS={acceptAllDevices:true,optionalServices:[U.otaSvc,U.rxSvc,U.epdSvc]};
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function withTimeout(p,ms,tag){
+  return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(tag||'操作超时')),ms))]);
+}
+function log(s){const t=new Date(),p=n=>String(n).padStart(2,'0');
+  $('log').textContent+=`[${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}] ${s}\n`;
+  $('log').scrollTop=$('log').scrollHeight;}
+function setStatus(s,c){const e=$('status');e.textContent=s;e.className='status '+(c||'');}
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function clearLog(){$('log').textContent='';log('日志已清空');}
+function exportLog(){
+  const txt=$('log').textContent;
+  const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='BLE诊断日志_'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  log('日志已导出为 TXT');
+}
+function explain(e){
+  const m=String((e&&(e.message||e.name))||e||'').toLowerCase();
+  if(m.includes('cancel')) return '设备选择被取消，非故障。';
+  if(m.includes('connection attempt failed')||m.includes('networkerror')||m.includes('connect 超时')||m.includes('超时'))
+    return '链路层未建立：主机发了连接请求，但从机在首个连接事件没响应或主动终止。控制台的命令/订阅/OTA 都还没发出去 —— 与网页代码无关。优先查：①供电瞬时掉电 ②固件与硬件/Flash 校准区不匹配 ③电脑蓝牙适配器或 Chrome 缓存（用手机 nRF Connect 交叉验证）。';
+  if(m.includes('gattserver')||m.includes('disconnected'))
+    return 'GATT 连上后在操作过程中掉线（gattserverdisconnected）：设备重启 / 掉电 / 看门狗复位。对照是哪一级动作引入的。';
+  if(m.includes('not found')||m.includes('service')||m.includes('characteristic'))
+    return 'GATT 已连上但服务或特征缺失：设备固件协议与控制台预期不符（该固件可能不提供 1f10/221f 服务）。';
+  if(m.includes('not supported')||m.includes('security')||m.includes('permission')||m.includes('not allowed'))
+    return '浏览器 / 权限 / 安全策略问题：需 Chrome/Edge + https 或 localhost，且已授权蓝牙。';
+  return '未分类错误，请点「导出日志 TXT」把日志发回分析。';
+}
+function safeDisconnect(){
+  if(device&&device.gatt.connected){
+    intentional=true;
+    try{device.gatt.disconnect();}catch(e){intentional=false;}
+  }
+}
+function onDisconnected(){
+  server=null;
+  if(intentional){intentional=false;log('   (主动断开，已忽略)');return;}
+  const secs=t0?((Date.now()-t0)/1000).toFixed(1):'?';
+  log(`!! 设备主动断开（保持 ${secs} 秒）`);
+  if(level>0&&!dropped){
+    dropped=true;stopTimer();
+    setStatus(`第 ${level} 级：设备在 ${secs} 秒后断开 —— 该级动作就是触发点`,'bad');
+    log(`结论：第 ${level} 级引入的动作导致设备重启/掉线。`);
+  }
+}
+function doDisconnect(){
+  stopTimer();dropped=false;level=0;
+  safeDisconnect();
+  log('主动断开');setStatus('已断开','');
+}
+async function run(lv){
+  if(busy){log('正在测试，请稍候');return;}
+  if(!navigator.bluetooth){log('浏览器不支持 Web Bluetooth，请用 Chrome/Edge 并通过 https 或 localhost 打开');return;}
+  busy=true;
+  try{ doDisconnect(); level=lv; dropped=false;
+    log(`===== 开始第 ${lv} 级诊断 =====`);
+    setStatus('正在选择设备…','');
+    device=await navigator.bluetooth.requestDevice(OPTIONS);
+    device.addEventListener('gattserverdisconnected',onDisconnected);
+    log('设备: '+(device.name||'(无名)')+'  id='+device.id);
+    setStatus('正在连接 GATT…','');
+    server=await withTimeout(device.gatt.connect(),12000,'GATT connect 超时（12s 无从机响应）');
+    t0=Date.now();
+    log('[OK] GATT 已连接，开始 12 秒稳定性观察');
+    setStatus(`第 ${lv} 级：已连接，观察中…`,'');
+
+    if(lv>=2){
+      log('枚举全部主服务…');
+      const svcs=await withTimeout(server.getPrimaryServices(),8000,'枚举服务超时');
+      for(const s of svcs) log('  服务 '+s.uuid);
+      log('共 '+svcs.length+' 个服务');
+    }
+    if(lv>=3){
+      log('订阅 EPD 图片特征通知 (4b646063)…');
+      const s=await server.getPrimaryService(U.epdSvc);
+      const c=await s.getCharacteristic(U.epdChr);
+      await withTimeout(c.startNotifications(),8000,'订阅 EPD 通知超时');
+      log('[OK] EPD 通知已订阅');
+    }
+    if(lv>=4){
+      log('订阅 OTA 特征通知 (331f)…');
+      const s=await server.getPrimaryService(U.otaSvc);
+      const c=await s.getCharacteristic(U.otaChr);
+      await withTimeout(c.startNotifications(),8000,'订阅 OTA 通知超时');
+      log('[OK] OTA 通知已订阅');
+    }
+    if(lv>=5){
+      log('写入 0x7f 到串口特征 (1f1f)…');
+      const s=await server.getPrimaryService(U.rxSvc);
+      const c=await s.getCharacteristic(U.rxChr);
+      await withTimeout(c.writeValue(new Uint8Array([0x7f])),8000,'写入 0x7f 超时');
+      log('[OK] 0x7f 已写入');
+    }
+    setStatus(`第 ${lv} 级：动作完成，观察连接是否保持…`,'');
+    timer=setInterval(()=>{
+      const s=(Date.now()-t0)/1000;
+      if(s>=12){
+        stopTimer();
+        if(!dropped){setStatus(`第 ${lv} 级：通过 —— 稳定保持 12 秒未断开`,'ok');
+          log(`[PASS] 第 ${lv} 级稳定。可继续测第 ${lv+1} 级。`);}
+      }else{
+        setStatus(`第 ${lv} 级：已保持 ${s.toFixed(1)} / 12 秒…`,'');
+      }
+    },500);
+  }catch(e){
+    log('错误: '+(e&&e.message?e.message:e));
+    log('诊断: '+explain(e));
+    setStatus('出错：'+(e&&e.message?e.message:e),'bad');
+    stopTimer();safeDisconnect();
+  }finally{busy=false;}
+}
+async function stressTest(){
+  if(busy){log('正在测试，请稍候');return;}
+  if(!navigator.bluetooth){log('浏览器不支持 Web Bluetooth');return;}
+  busy=true;
+  try{
+    doDisconnect();
+    log('===== 连接压力测试 ×5（一次选设备，循环 connect / disconnect）=====');
+    setStatus('正在选择设备…','');
+    device=await navigator.bluetooth.requestDevice(OPTIONS);
+    device.addEventListener('gattserverdisconnected',onDisconnected);
+    log('设备: '+(device.name||'(无名)')+'  id='+device.id);
+    let ok=0,fail=0;
+    for(let i=1;i<=5;i++){
+      level=0;dropped=false;t0=0;
+      const t=Date.now();
+      try{
+        log(`--- 第 ${i}/5 次连接 ---`);
+        server=await withTimeout(device.gatt.connect(),10000,`第 ${i} 次 connect 超时（10s）`);
+        t0=Date.now();
+        log(`[OK] 第 ${i} 次 GATT 已连接（耗时 ${((Date.now()-t)/1000).toFixed(1)}s）`);
+        ok++;
+        await sleep(2500);
+        log('    保持 2.5s，主动断开');
+      }catch(e){
+        fail++;
+        log(`[FAIL] 第 ${i} 次：${e&&e.message?e.message:e}`);
+        if(i===1) log('    诊断: '+explain(e));
+      }finally{
+        safeDisconnect();
+        await sleep(1200);
+      }
+    }
+    let verdict;
+    if(ok===5) verdict='5/5 全部成功：链路稳定，问题在本机浏览器 / 控制台上层逻辑';
+    else if(ok===0) verdict='0/5 全部失败：必然性问题 —— 设备端（供电/固件/硬件）或本机蓝牙适配器。请用手机 nRF Connect 交叉验证';
+    else verdict=`${ok}/5 部分成功：偶发性问题，重点查供电不足与 2.4G 射频干扰`;
+    log('结论：'+verdict);
+    setStatus(verdict,ok===5?'ok':'bad');
+  }catch(e){
+    log('错误: '+(e&&e.message?e.message:e));
+    log('诊断: '+explain(e));
+    setStatus('出错','bad');
+  }finally{busy=false;}
+}
+window.addEventListener('load',()=>log('就绪。先点「A. 连接压力测试 ×5」，或按顺序测第 1 级。'));
+</script>
+</body>
+</html>
