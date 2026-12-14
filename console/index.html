@@ -174,7 +174,36 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 .notice{padding:12px 14px;border-radius:9px;font-size:12.5px;line-height:1.8;margin-top:12px}
 .notice.warn{background:#fff8e9;border:1px solid #f0dfb8;color:#8a5a20}
 .notice.info{background:#eff4f9;border:1px solid #d5e2ef;color:#3a5f80}
-.flasher-frame{width:100%;height:760px;border:1px solid var(--line);border-radius:10px;background:#fff}
+/* ---------- 线刷烧录：原生融合的工具区（作用域限定，不污染工作台） ---------- */
+.uf-tool{font-size:13px;line-height:1.95}
+.uf-tool h3{font-size:14px;margin:0 0 8px;padding:0;border:0;letter-spacing:.2px;display:block}
+.uf-tool h3::before{display:none}
+.uf-tool a{color:var(--red);text-decoration:none}
+.uf-tool a:hover{text-decoration:underline}
+.uf-tool hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.uf-tool .uf-row{margin:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#uf_slog{margin-top:12px;padding:10px 12px;max-height:360px;overflow:auto;
+  background:#faf9f6;border:1px solid var(--line);border-radius:8px;
+  font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.75;
+  word-break:break-all;color:#444}
+#uf_swrite{color:var(--ok);font-weight:600;font-size:12.5px}
+
+/* ---------- 左下角：联系作者（悬停浮现微信二维码） ---------- */
+.contact{position:relative;margin-top:12px;padding-top:12px;border-top:1px solid #333c44}
+.contact-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:9px 11px;border:1px solid #333c44;border-radius:9px;background:var(--nav-2);
+  color:#cbd4da;font-size:12.5px;text-align:left}
+.contact-trigger:hover,.contact-trigger:focus-visible{border-color:#a8736a;color:#fff}
+.contact-trigger small{font-size:10.5px;color:#7f8b94;font-weight:400}
+.contact-pop{position:absolute;left:0;bottom:calc(100% + 10px);width:196px;padding:12px;
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 14px 34px rgba(20,26,32,.24);text-align:center;
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .16s,transform .16s,visibility .16s;z-index:60}
+.contact:hover .contact-pop,.contact:focus-within .contact-pop{opacity:1;visibility:visible;transform:none}
+.contact-pop img{width:164px;height:164px;display:block;border-radius:8px}
+.contact-pop b{display:block;font-size:12.5px;margin-top:9px;color:var(--ink)}
+.contact-pop span{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.6}
 .mobile-hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
 .qr-box{flex:none;text-align:center}
 .qr-box img{width:164px;height:164px;border:8px solid #fff;border-radius:12px;
@@ -197,6 +226,10 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
   .rail{position:static;display:flex;flex-wrap:wrap;gap:4px;padding:10px}
   .rail-title,.rail-foot,.nav-link{display:none}
   .nav-item{width:auto;flex:none;margin:0}
+  .contact{margin:0;padding:0;border:0;width:auto}
+  .contact-trigger{width:auto;padding:7px 10px;font-size:12px;gap:6px}
+  .contact-trigger small{display:none}
+  .contact-pop{left:0;bottom:calc(100% + 8px)}
   .inspector{grid-column:auto}
   .stage-head h2{font-size:18px}
 }
@@ -1537,6 +1570,10 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <a class="nav-link" href="../firmware/" target="_blank">↗ 独立固件下载页</a>
     <a class="nav-link" href="../" target="_blank">↗ 手机版同步页</a>
     <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build v30 · 固件 v27</div>
+    <div class="contact">
+      <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
+      <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
+    </div>
   </aside>
 
   <main class="stage">
@@ -1807,19 +1844,37 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="card">
   <h3>这是什么 / 该不该用 / 怎么打开</h3>
   <p style="font-size:13px;line-height:1.9">
-  <b>这是什么：</b>ATC_TLSR_Paper 的 TLSR8359 USB-COM Flash Writer（TX-SWS only），通过浏览器 Web Serial 直接把 .bin 写入芯片 Flash，属于「线刷 / 救砖」工具，与蓝牙 OTA 完全独立。<br>
+  <b>这是什么：</b>ATC_TLSR_Paper 的 TLSR8359 USB-COM Flash Writer（TX-SWS only），通过浏览器 Web Serial 直接把 .bin 写入芯片 Flash，属于「线刷 / 救砖」工具，与蓝牙 OTA 完全独立。<b>现已原生融合进本工作台</b>（不再是嵌套页面），按钮、日志与串口逻辑与独立工具完全一致。<br>
   <b>该不该用：</b>需要线刷 v27、回退旧版或蓝牙连不上时使用；日常校时、传图<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器，且只在 HTTPS 页面可用（本页即是）。<br>
-  <b>怎么打开：</b>下方已内嵌完整工具，直接操作即可；若内嵌页无法访问串口，点「新窗口打开」使用独立页面（功能完全相同）。</p>
+  <b>怎么打开：</b>在下方工具区直接操作：① 点「Close/Open」按钮连串口 → ② 选 .bin → ③ 点「Write to Flash」。若浏览器串口授权异常，可用「独立页面打开」兜底。</p>
   <div class="btn-row" style="margin-top:14px">
-    <a class="btn primary" href="uart_flasher.html" target="_blank">新窗口打开烧录工具</a>
+    <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
   <div class="notice warn"><b>接线与参数要点：</b>USB-TTL 的 TX 接主板 SWS，DTR/RTS 用于复位，务必共地；波特率建议 <code>460800</code>（工具默认值），Atime 激活时间 <code>3 sec</code>；选择固件后点「Write to Flash」，全程约 40 秒，期间不要断电或切走页面。刷完断电重接再回到工作台连接蓝牙。</div>
 </div>
 <div class="card">
-  <h3>烧录工具（内嵌 · 原功能保持不变）</h3>
-  <p class="tip" style="margin:0 0 12px">工具页为独立页面，其按钮、日志与串口逻辑均保持原样；本工作台只提供统一入口与说明。</p>
-  <iframe class="flasher-frame" src="uart_flasher.html" allow="serial" loading="lazy" title="TLSR8359 线刷烧录工具"></iframe>
+  <h3>烧录工具（原生融合 · 功能零改动）</h3>
+  <p class="tip" style="margin:0 0 12px">工具已作为本页的一部分运行，与工作台共用同一个 HTTPS 文档，无需 iframe 权限；下方日志区是工具自己的串口日志。</p>
+  <div class="uf-tool" id="uf-root">
+
+	<h3>TLSR8359 USB-COM Flash Writer v0.2 (TX-SWS only!)</h3>
+	<div><br>
+	<a href="https://github.com/atc1441/ATC_TLSR_Paper" target="_blank">Firmware GitHub Repo</a><br>
+	<a href="https://github.com/atc1441/ATC_TLSR_Paper/blob/main/USB_UART_Flashing_connection.jpg" target="_blank">Flashing Pinout</a>
+	<br><br>
+	1. USB-COM: <input type="button" id="uf_butOpen" value="Close">
+	Baud: <select id="uf_ubaud" title="Optimal: 460800 baud"><option value="115200">115200</option><option value="230400">230400</option><option value="460800" selected="">460800</option><option value="921600">921600</option><option value="1500000">1500000</option><option value="2000000">2000000</option></select>
+	Atime: <select id="uf_uatime" title="Activation time: Set above than Advertising interval or use manual power reset"><option value="0">0 ms</option><option value="100">100 ms</option><option value="1000">1 sec</option><option value="2000">2 sec</option><option value="3000" selected="">3 sec</option><option value="4000">4 sec</option><option value="8000">8 sec</option><option value="16000">16 sec</option></select>
+	<br><br>
+	2. Select Firmware: <input type="file" accept=".bin" id="uf_file"><br><br>
+	3. <input type="button" title="Write firmware in to Flash" id="uf_butWrite" value="Write to Flash"> <span id="uf_swrite">ok</span><br><br>
+	<input type="button" title="Unlock flash" id="uf_butUnlock" value="Unlock Flash"> <input type="button" title="Clean all flash" id="uf_butErase" value="Erase All Flash"> <input type="button" id="uf_butReset" title="Test restart of M�U" value="Soft Reset MCU"> <input type="button" id="uf_butClrlog" value="Clear log"><br><hr>
+	</div>
+	<div id="uf_slog"></div>
+  
+
+  </div>
 </div>
 </div>
 
@@ -2130,5 +2185,350 @@ function go(name){
 // ==================== 工作台导航结束 ====================
 </script>
 
+<script type="text/javascript">
+(function(){
+"use strict";
+//Firmware values
+var firmwareArray = null;
+var $ = function(id) {
+	return document.getElementById(id);
+}
+const connect = $('uf_butOpen');
+const fwriter = $('uf_butWrite');
+const swrite = $('uf_swrite');
+const bunlock = $('uf_butUnlock');
+const berase = $('uf_butErase');
+const breset = $('uf_butReset');
+const ubaud = $('uf_ubaud');
+const uatime = $('uf_uatime');
+const ufile = $('uf_file');
+function log(data) {
+	console.log(data);
+	$("uf_slog").innerHTML += new Date().toLocaleTimeString() + ": " + data + "<br>";
+}
+$('uf_butClrlog').onclick = function() {$("uf_slog").innerHTML='';};
+function delay(ms) {
+	return new Promise((resolve, reject) => {
+		setTimeout(resolve, ms);
+	});
+}
+function hex(number, length) {
+	var str = (number.toString(16)).toUpperCase();
+	while (str.length < length) str = '0' + str;
+	return str;
+}
+function sws_wr_addr(addr, data) {
+	// log(addr + ':['+data+']');
+	let d = new Uint8Array(10); // word swire 10 bits = 10 bytes UART
+	let h = new Uint8Array([0x5a, (addr>>16)&0xff, (addr>>8)&0xff, addr & 0xff, 0x00]);
+	let pkt = new Uint8Array((data.byteLength+6)*10);
+	d[0] = 0x80; // start bit byte cmd swire = 1
+	d[9] = 0xfe; // stop bit swire = 0
+	h.forEach((el,n) => {
+		let m = 0x80; // mask bit
+		let idx = 1;
+		do {
+			if((el & m) != 0) d[idx] = 0x80;
+			else d[idx] = 0xfe;
+			idx += 1; m >>= 1;
+		} while(m != 0);
+		pkt.set(d, n*10);
+		d[0] = 0xfe; // start bit next byte swire = 0
+	});
+	data.forEach((el,n) => {
+		let m = 0x80; // mask bit
+		let idx = 1;
+		do {
+			if((el & m) != 0) d[idx] = 0x80;
+			else d[idx] = 0xfe;
+			idx += 1; m >>= 1;
+		} while(m != 0);
+		pkt.set(d, (n+5)*10);
+	});
+	// swire stop cmd = 0xff 
+	d.fill(0x80,0,9);
+	pkt.set(d, (data.byteLength+5)*10);
+	return pkt;
+}
+async function FlashByteCmd(cmd) { 
+	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
+	return await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([cmd & 0xff, 0x01]))); // Flash cmd + cns high
+}
+async function FlashWriteEnable() { // send flash cmd 0x06 write enable to flash
+	return FlashByteCmd(0x06);
+}
+async function FlashWakeUp() { // send flash cmd 0xab to wakeup flash
+	return FlashByteCmd(0xab);
+}
+async function FlashUnlock() { // send flash cmd 0x01 unlock flash
+	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
+	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x01]))); // Flash cmd
+	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x00]))); // Unlock all
+	return await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x00, 0x01]))); // Unlock all + cns high
+}
+async function FlashEraseAll() { // send flash cmd 0x60 erase all flash
+	return FlashByteCmd(0x60);
+}
+async function WriteFifo(addr, data) { // send all data to one register (no increment address - fifo mode)
+	await serialController.write_raw(sws_wr_addr(0x00b3, new Uint8Array([0x80]))); // [0xb3]=0x80 ext.SWS into fifo mode
+	await serialController.write_raw(sws_wr_addr(addr, data)); // send all data to one register (no increment address - fifo mode)
+	return await serialController.write_raw(sws_wr_addr(0x00b3, new Uint8Array([0x00]))); // [0xb3]=0x00 ext.SWS into normal(ram) mode
+}
+async function SectorErase(addr) {
+	await FlashWriteEnable();
+	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
+	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([0x20]))); // Flash cmd erase sector
+	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([(addr >> 16) & 0xff]))); // Faddr hi
+	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([(addr >> 8) & 0xff]))); // Faddr mi
+	await serialController.write_raw(sws_wr_addr(0x0c, new Uint8Array([addr & 0xff, 0x01]))); // Faddr lo + cns high
+	return await delay(300);
+}
+async function WriteFlashBlk(addr, data) {
+	await FlashWriteEnable();
+	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x00]))); // cns low
+	let blk = new Uint8Array(4 + data.byteLength);
+	blk[0] = 0x02;
+	blk[1] = (addr >> 16) & 0xff;
+	blk[2] = (addr >> 8) & 0xff
+	blk[3] = addr & 0xff;
+	blk.set(data, 4);
+	await WriteFifo(0x0c, blk); // send all data to SPI data register
+	await serialController.write_raw(sws_wr_addr(0x0d, new Uint8Array([0x01]))); // cns high
+	return await delay(10);
+}
+async function SoftResetMSU() {
+	return await serialController.write_raw(sws_wr_addr(0x06f, new Uint8Array([0x20]))); // Soft Reset MCU
+}
+async function Activate(tim) {
+	let blk = sws_wr_addr(0x0602, new Uint8Array([0x05])); // CPU stop
+	let s = 'Reset DTR/RTS (100 ms)';
+   	swrite.innerHTML = s;
+	log(s);
+	await serialController.reset(100); // DTR & RTS
+	console.log('Soft Reset MCU');
+	await SoftResetMSU();
+	s = 'Activate ('+(tim/1000.0)+' sec)...';
+   	swrite.innerHTML = s;
+	log(s);
+	let t = new Date().getTime();
+	while(new Date().getTime() - t < tim) {
+		await serialController.write_raw(blk); // CPU stop
+	}
+	await serialController.write_raw(sws_wr_addr(0x00b2, new Uint8Array([55]))); // Set SWS Speed
+	await serialController.write_raw(blk);
+	return await FlashWakeUp(); 
+}
+//---------------------------------
+async function FlashWrite() {
+	if(firmwareArray == null || connect.opened == false)
+		return;
+	let t = new Date().getTime();
+	await Activate(uatime.value);
+	log('Write ' + firmwareArray.byteLength + ' bytes in to Flash...');
+	let len = firmwareArray.byteLength;
+	let addr = 0;
+	let sblk = 256; // max spi-flash fifo = 256
+	while(len > 0) {
+	    if((addr & 0x0fff) == 0) {
+	    	let s = Math.floor(addr / (firmwareArray.byteLength * 1.0) * 100) + '% Flash Sector Erase at 0x'+hex(addr, 6);
+	    	console.log(s);
+	    	swrite.innerHTML = s;
+	    	await SectorErase(addr);
+	    }
+		if(len < sblk) sblk = len;		
+    	let s = Math.floor(addr / (firmwareArray.byteLength * 1.0) * 100) + '% Flash Write '+sblk+' bytes at 0x'+hex(addr, 6);
+    	console.log(s);
+    	swrite.innerHTML = s;
+		await WriteFlashBlk(addr, new Uint8Array(firmwareArray.slice(addr, addr + sblk)));
+		addr += sblk;
+		len -= sblk;
+	}
+   	swrite.innerHTML = 'ok';
+	log('Done ('+((new Date().getTime()-t)/1000.0)+' sec).');
+	log('Soft Reset MCU');
+	return await SoftResetMSU();
+}
+async function DeviceStop() {
+	return serialController.close();
+}
+connect.addEventListener('pointerdown', () => {
+	if(connect.value == 'Close') {
+		DeviceStop();
+	} else {
+		serialController.init();
+	}
+});
+fwriter.onclick = async function() {
+	fwriter.disabled = true;
+	bunlock.disabled = true;
+	berase.disabled = true;
+	breset.disabled = true;
+	connect.disabled = true;
+	await FlashWrite();
+	connect.disabled = false;
+	bunlock.disabled = false;
+	berase.disabled = false;
+	breset.disabled = false;
+	fwriter.disabled = false;
+};
+bunlock.onclick = async function() {
+	fwriter.disabled = true;
+	bunlock.disabled = true;
+	berase.disabled = true;
+	breset.disabled = true;
+	connect.disabled = true;
+	await Activate(uatime.value);
+   	swrite.innerHTML = 'Unlocked!';
+	log('Flash Erase All (3.5 sec)...');
+	await FlashWriteEnable();
+	await FlashUnlock();
+	await delay(3500);
+	log('Done.');
+	connect.disabled = false;
+	bunlock.disabled = false;
+	berase.disabled = false;
+	breset.disabled = false;
+	if(connect.opened && firmwareArray != null)
+		fwriter.disabled = false;
+};
+berase.onclick = async function() {
+	fwriter.disabled = true;
+	bunlock.disabled = true;
+	berase.disabled = true;
+	breset.disabled = true;
+	connect.disabled = true;
+	await Activate(uatime.value);
+   	swrite.innerHTML = 'Erased!';
+	log('Flash Erase All (3.5 sec)...');
+	await FlashWriteEnable();
+	await FlashEraseAll();
+	await delay(3500);
+	log('Done.');
+	connect.disabled = false;
+	bunlock.disabled = false;
+	berase.disabled = false;
+	breset.disabled = false;
+	if(connect.opened && firmwareArray != null)
+		fwriter.disabled = false;
+};
+breset.onclick = async function() {
+	fwriter.disabled = true;
+	bunlock.disabled = true;
+	berase.disabled = true;
+	breset.disabled = true;
+	connect.disabled = true;
+	await Activate(uatime.value);
+	log('Soft Reset MCU');
+   	swrite.innerHTML = '';
+	await SoftResetMSU();
+	log('Done.');
+	connect.disabled = false;
+	bunlock.disabled = false;
+	berase.disabled = false;
+	breset.disabled = false;
+	if(connect.opened && firmwareArray != null)
+		fwriter.disabled = false;
+};
+ufile.onclick = function(){ 
+  ufile.value = ""; 
+};
+window.onload = function() {
+    document.querySelector("#uf_file").addEventListener("change", function() {
+        var reader = new FileReader();
+        reader.onload = function() {
+            firmwareArray = this.result;
+            log("File was selected, size: " + firmwareArray.byteLength + " bytes");
+            if(firmwareArray.byteLength < 16 || (new Uint32Array(firmwareArray.slice(8,12)))[0] != 0x544C4E4B){
+				log("Select file is no telink firmware .bin");
+				alert("Select file is no telink firmware .bin");
+				firmwareArray = null;
+				return;
+			}
+			if(connect.opened) {
+				fwriter.disabled = false;
+				swrite.innerHTML = '';
+			}
+        }
+        if (this.files[0] != null)
+            reader.readAsArrayBuffer(this.files[0]);
+        else
+            log("No file selected");
+    }, false);
+}
+//---------------------------------
+class SerialController {
+	async init(init_cb) {
+		if ('serial' in navigator) {
+			try {
+				connect.disabled = true;
+				this.port = await navigator.serial.requestPort();
+				await this.port.open({baudRate: ubaud.value, baudrate: ubaud.value,
+				bufferSize: 240, buffersize: 240}); // % 10, 60..n <= USB-COM Chip fifo
+				this.writer = this.port.writable.getWriter();
+				console.log('DTR, RTS on.');
+				await this.port.setSignals({dataTerminalReady: false, requestToSend: false});
+				connect.value = 'Close';
+				log('USB-COM opened.');
+				connect.opened = true;
+				berase.disabled = false;
+				bunlock.disabled = false;
+				breset.disabled = false;
+				if(firmwareArray != null) {
+					fwriter.disabled = false;
+					swrite.innerHTML = '';
+				}
+				if (typeof init_cb == 'function') await init_cb(this.port);
+			}
+			catch (err) {
+				log('There was an error opening the serial port: ' + err);
+				berase.disabled = true;
+				bunlock.disabled = true;
+				breset.disabled = true;
+				fwriter.disabled = true;
+			}
+			connect.disabled = false;
+		}
+		else {
+			log('Web serial doesn\'t seem to be enabled in your browser. Try enabling it by visiting:');
+			log('chrome://flags/#enable-experimental-web-platform-features');
+			log('opera://flags/#enable-experimental-web-platform-features');
+			log('edge://flags/#enable-experimental-web-platform-features');
+			alert('Web serial doesn\'t seem to be enabled in your browser. Try enabling it by visiting:\r\nchrome://flags/#enable-experimental-web-platform-features\r\nopera://flags/#enable-experimental-web-platform-features\r\nedge://flags/#enable-experimental-web-platform-features');
+			connect.disabled = false;
+			connect.opened = false;
+			bunlock.disabled = true;
+			berase.disabled = true;
+			breset.disabled = true;
+			fwriter.disabled = true;
+		}
+	}
+	async write_raw(data) {
+		return await this.writer.write(data);
+	}
+	async reset(t_ms) {
+		console.log('DTR, RTS off.');
+		await this.port.setSignals({dataTerminalReady: true, requestToSend: true});
+		await delay(t_ms);
+		console.log('DTR, RTS on.');
+		return await this.port.setSignals({dataTerminalReady: false, requestToSend: false});
+	}
+	async close() {
+		fwriter.disabled = true;
+		swrite.innerHTML = '';
+		await this.writer.close();
+		await this.port.close();
+		connect.value = 'Open';
+		connect.opened = false;
+		fwriter.disabled = true;
+		bunlock.disabled = true;
+		berase.disabled = true;
+		breset.disabled = true;
+		log('USB-COM closed.');
+		connect.disabled = false;
+	}
+}
+var serialController = new SerialController();
+})();
+</script>
 </body>
 </html>
