@@ -1096,7 +1096,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪（自包含版，工具函数已内嵌）');
+			addLog('页面就绪 · 控制台 build v26（稳健OTA版，工具函数已内嵌）');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1750,15 +1750,17 @@ async function otaSend(cmd) {
 		addLog('⚠ OTA服务不可用：设备未链接或固件不含OTA升级服务，命令未发送');
 		throw new Error('OTA服务不可用');
 	}
-	// FIX(v25): 设备处于台历刷新循环时单次写入可能超时，放宽到 8s 并重试 2 次
-	for (var attempt = 1; attempt <= 3; attempt++) {
+	// FIX(v26): 4s 超时 + 最多 1 次重试，且重试前检查链路；
+	// 总耗时远小于 BLE supervision timeout(20s)，便于在断连前给出明确错误
+	for (var attempt = 1; attempt <= 2; attempt++) {
 		try {
-			await withTimeout(otaCharacteristic.writeValue(cmd), 8000, 'OTA写入');
+			await withTimeout(otaCharacteristic.writeValue(cmd), 4000, 'OTA写入');
 			return;
 		} catch (e) {
-			if (attempt === 3) throw e;
-			addLog('⚠ OTA写入超时，重试 ' + attempt + '/2 …');
-			await delay(300);
+			if (!bleDevice || !bleDevice.gatt || !bleDevice.gatt.connected) throw new Error('BLE 链路已断开');
+			if (attempt === 2) throw e;
+			addLog('⚠ OTA写入超时，重试 1/1 …');
+			await delay(500);
 		}
 	}
 }
@@ -1809,6 +1811,8 @@ async function eraseFwArea() {
 		await otaSend(hexToBytes("01" + hex_address));
 		fwCurAddress += 0x1000;
 		if (++sector % 8 === 0) addLog('  擦除进度 ' + sector + '/32 扇区');
+		// FIX(v26): 每扇区间留 60ms 让 BLE 栈把 OTA 通知发完，避免 7.5ms 连接间隔下拥塞
+		await delay(60);
 	}
 	addLog('✓ 固件区擦除完成');
 }
@@ -1836,18 +1840,35 @@ function calculateCRC(localData) {
 }
 
 async function sendFile(address, data) {
-	// FIX(v25): 若设备卡在台历模式的持续全刷循环，擦除阶段 BLE 会断连。
-	// 先切到图片模式（case 0 不做任何刷新）停掉循环，等当前刷新窗口走完再开始 OTA。
+	// FIX(v26): 20s 断连的根因链——固件 ble.c 的 otaWritePre 在「第一包 OTA 写入」时
+	// 调 ble_set_connection_speed(6) 把连接间隔从 250ms 压到 7.5ms，
+	// 并带 supervision timeout=2000(=20s)。若此刻设备仍处于 18s 三色全刷窗口
+	// （epd_update_state=1、禁止睡眠、主循环持续跑），参数切换极易失败，
+	// 之后 20s 无有效数据包即断连。故把「停刷新 / 参数切换 / 擦除」三件事彻底解耦。
 	try {
 		if (rxtxCharacteristic) {
-			addLog('OTA 前置：先切到图片模式，停止屏幕刷新循环…');
+			addLog('OTA 前置 1/4：切图片模式，停止屏幕刷新循环…');
 			await withTimeout(rxtxCharacteristic.writeValue(hexToBytes('e100')), 5000, '停止刷新');
-			await delay(2500);
-			addLog('✓ 已停止屏幕刷新循环，开始 OTA');
 		}
 	} catch (e) {
 		addLog('⚠ 停止刷新命令未确认（仍继续尝试 OTA）：' + (e && e.message ? e.message : e));
 	}
+	// 2/4 等满一个完整全刷周期(18s)+余量，确保 epd_update_state 回到 0
+	addLog('OTA 前置 2/4：等待 20 秒让当前全刷窗口彻底结束（请勿断开）…');
+	for (var w = 5; w <= 20; w += 5) { await delay(5000); addLog('  已等待 ' + w + '/20 秒'); }
+	// 3/4 无害预热：case 1 但 address=0 < OTA_BANK_START，固件不会真擦除，
+	// 只回一条通知；目的是提前触发 otaWritePre 的连接参数切换
+	try {
+		addLog('OTA 前置 3/4：预热 OTA 通道，提前完成连接参数切换…');
+		await otaSend(hexToBytes('0100000000'));
+		addLog('✓ OTA 通道已预热（连接间隔已切高速）');
+	} catch (e) {
+		addLog('⚠ 预热未确认（仍继续尝试 OTA）：' + (e && e.message ? e.message : e));
+	}
+	// 4/4 给参数更新流程留稳定时间
+	addLog('OTA 前置 4/4：等待 5 秒让链路稳定…');
+	await delay(5000);
+	addLog('✓ 前置完成，开始擦除固件区');
 	startTime = new Date().getTime();
 	var part_len = 0x200;
 	var addressOffset = 0;
