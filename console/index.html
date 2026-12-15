@@ -645,7 +645,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v25.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v28.bin';
 
 		function delay(delayInms) {
 		  return new Promise(resolve => {
@@ -921,7 +921,84 @@ function intToHex(intIn, bytes=4) {
 			const b = hexToBytes(hex);
 			const t = (b[2] | (b[3] << 8) | (b[4] << 16) | (b[5] << 24)) >>> 0;
 			const signed = v => v > 127 ? v - 256 : v;
-			return `时间快照=${b[1] ? '已启用' : '未校时'} unix=${t} 跨天=${b[6] ? `${String(b[7]).padStart(2,'0')}:${String(b[8]).padStart(2,'0')}` : '关闭'} 课表=${b[9] && b[10] === b[11] ? '有效' : '无效/待重发'} 天气=${b[12] ? `${signed(b[13])}~${signed(b[14])}°C` : '空'} 场景=${b[15]}`;
+			// v28: D9 回包由 16B 扩到 18B，[16]=月历字库状态(0未下发/1有效/2损坏) [17]=版本
+			const cf = b.length >= 18 ? b[16] : -1;
+			if (typeof updateCalFontBadge === 'function') updateCalFontBadge(cf);
+			const cfTxt = cf === 1 ? `有效 v${b[17]}` : cf === 2 ? '损坏/需重发' : cf === 0 ? '未下发' : '未知(旧固件)';
+			return `时间快照=${b[1] ? '已启用' : '未校时'} unix=${t} 跨天=${b[6] ? `${String(b[7]).padStart(2,'0')}:${String(b[8]).padStart(2,'0')}` : '关闭'} 课表=${b[9] && b[10] === b[11] ? '有效' : '无效/待重发'} 天气=${b[12] ? `${signed(b[13])}~${signed(b[14])}°C` : '空'} 场景=${b[15]} 月历字库=${cfTxt}`;
+		}
+
+		// ==================== v28 月历字库（Flash 扇区 0x7D000） ====================
+		// 3100B 完整镜像：头 16B(CFC3 v1 + len + CRC32 + 头XOR) + 数据 3084B
+		// (16x16 中文 57x32 / 24x40 窄体数字 10x120 / 6x6 圈内白字 10x6)
+		// 控制台只下发数据区；DA 分块写(首块擦一次)、DB 提交时固件自造有效头。
+		const CALF_B64 = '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DDgOcAfgAAAAAAfADuAMMBwwHDAcMAxwD/ADsAAwADAAYA/gB8AAAAAAAAAAAAB+AAP/wAf/4A//8A//8B//+B//+B/D+B/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+D/D+B/D+B/D+B//+B//+A//8A//8Af/4AP/gAB+AAAAAAAAAAAAAAA/gAD/gAP/gA//gA//gA//gA//gA//gA5/gAh/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAB/gAAAAAAAAAB+AAH/wAf/8A//8A//+B///B///D/j/D/B/D/B/D+B/D+B/D+D/D+D/AAD/AAH+AAP+AAP8AAf4AA/4AA/wAB/gAD/gAD/AAH+AAH+AAP8AAf4AAf4AA/wAB/gAB/gAD//+D//+D//+D//+D//+D//+AAAAAAAAAD/AAP/wAf/8A//+B//+B///D/j/D/D/D/B/D/B/D/B/D/B/D+B/AAD/AAD+AAH+AB/8AB/4AB/4AB/8AB/+AAH+AAD/AAD/AAB/D/B/D/B/D/B/D/B/D/D/D/D/B/3/B//+B//+A//8Af/4AP/wAD/AAAAAAAAAAAAAAA/8AA/8AA/8AB/8AB/8AD/8AD/8AD/8AH/8AH/8APv8APv8Afv8AfP8AfP8A/P8A+P8B+P8B+P8B8P8D8P8D4P8H///n///n///n///n///n///gAP8AAP8AAP8AAP8AAP8AAP8AAP8AAP8AAAAAAAAAAAAB//+B//+B//+B//+B//+B//+B/AAB+AAB+AAB+AAB+AAB+AAB+PgB+/4B//8B//8B//+B//+B/j/B/D/B/B/B+B/AAB/AAB/AAB/AAB/B/B/D/B/D/B/D/B/B/B/B/j/B//+B//+A//8Af/8AP/wAD/AAAAAAAAAAAAAAD/gAP/4Af/8A//8A//+B/3+B/j+B/D+B/D+B/B+B/AAB/AAB/AAB/GAB/fwB//8B//8B//+B//+B/j/B/D/B/B/B/B/B/B/B/B/B/B/B/B/B/B/B/D/B/j+A/3+A//+Af/8Af/4AH/wAD/gAAAAAAAAB//8D//+D//+D//+D//+D//+B//+AAH+AAH8AAP8AAP8AAP8AAP4AAf4AAf4AAf4AA/wAA/wAA/wAA/wAB/gAB/gAB/gAB/gAD/AAD/AAD/AAD/AAH+AAH+AAH+AAH+AAP8AAP8AAP8AAP8AAf4AAf4AAf4AAAAAAAAAAB+AAP/wAf/4A//8A//8B//+B/n+B/D+B/D+B/D+B/D+B/D+B/D+B/D+B/n+A//8Af/4AP/wAf/4A//8B//+B/n+B/D/D/D/D/D/D/B/D/B/D/B/D/D/D/D/D/D/B/j+B//+B//+A//8Af/4AP/wAB+AAAAAAAAAAAAAAD/AAP/wAf/4A//8B//8B/n+B/D+D/D+D/D+D/D+D/D/D/D/D/D/D/D/D/D/D/D/B/n/B///B///A///Af//AP7/ABj/AAD/AAD/AAD/AAD+B/D+B/D+B/D+B/v+B//8A//8Af/4AP/wAH/AAAAAAAAABAoCEgIMBAwEBAQODAYCBAwODAYEBgIMBAQMFgYADAgMAgIMBAgMCgIMDgYEBAwABAoIDgIMDAISDgIMA==';
+		const CALF_HEAD = 16, CALF_DATA = 3084, CALF_BLOCKS = 193;
+		let calfSending = false;
+		function calfBytes() {
+			const str = atob(CALF_B64), a = new Uint8Array(str.length);
+			for (let i = 0; i < str.length; i++) a[i] = str.charCodeAt(i);
+			return a;
+		}
+		function calfCrc(a) {
+			let c = 0xFFFFFFFF;
+			for (let i = 0; i < a.length; i++) {
+				c ^= a[i];
+				for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+			}
+			return (c ^ 0xFFFFFFFF) >>> 0;
+		}
+		function updateCalFontBadge(st) {
+			const el = document.getElementById('calf-state');
+			if (!el) return;
+			el.textContent = st === 1 ? '已下发 · 字库生效' : st === 2 ? '损坏 · 请重新下发'
+				: st === 0 ? '未下发 · 屏幕回退内置 12×12' : '未查询（连接后自动检测）';
+			el.style.color = st === 1 ? 'var(--ok)' : st === 2 ? '#c0392b' : '#b26a00';
+		}
+		async function queryCalFontState() {
+			if (!rxtxCharacteristic) { addLog('请先点击右上角「连接设备」'); return; }
+			lastAckTime = 0;
+			await rxTxSendCommand(hexToBytes('d9'));
+		}
+		async function sendCalFont() {
+			if (calfSending) { addLog('月历字库正在下发中，请稍候…'); return; }
+			if (!rxtxCharacteristic) { addLog('请先点击右上角「连接设备」'); return; }
+			const img = calfBytes(), data = img.slice(CALF_HEAD, CALF_HEAD + CALF_DATA);
+			const crc = calfCrc(data);
+			const hdrCrc = (img[8] | (img[9] << 8) | (img[10] << 16) | (img[11] << 24)) >>> 0;
+			if (img[0] !== 0x43 || img[1] !== 0x46 || img[2] !== 0x43 || img[3] !== 0x33 || hdrCrc !== crc) {
+				addLog('⚠ 内置字库数据校验失败，已停止下发'); return;
+			}
+			calfSending = true;
+			try {
+				addLog(`开始下发月历字库：${CALF_BLOCKS} 块 × 16B，数据 ${CALF_DATA}B，CRC32=0x${crc.toString(16).padStart(8,'0')}`);
+				lastAckTime = 0;
+				for (let blk = 0; blk < CALF_BLOCKS; blk++) {
+					const part = new Uint8Array(16);
+					part.set(data.slice(blk * 16, blk * 16 + 16));
+					const cmd = new Uint8Array(18);
+					cmd[0] = 0xDA; cmd[1] = blk; cmd.set(part, 2);
+					await rxTxSendCommand(cmd);
+					if (blk === 0 && !(await waitForAck(4000))) {
+						addLog('⚠ 首块 DA 未收到 ACK：固件可能仍是 v27 或更早（不支持 DA/DB），已停止。请先线刷 v28');
+						return;
+					}
+					if (blk % 32 === 0) { await delay(15); addLog(`  下发进度 ${blk + 1}/${CALF_BLOCKS}`); }
+				}
+				await delay(150);
+				const db = new Uint8Array(6);
+				db[0] = 0xDB; db[1] = 0;
+				db[2] = crc & 0xff; db[3] = (crc >>> 8) & 0xff;
+				db[4] = (crc >>> 16) & 0xff; db[5] = (crc >>> 24) & 0xff;
+				lastAckTime = 0;
+				await rxTxSendCommand(db);
+				if (!(await waitForAck(4000))) addLog('⚠ DB 提交未收到 ACK，请点「查询状态」确认');
+				await delay(400);
+				await queryCalFontState();
+				addLog('✓ 月历字库下发完成；当前若是月历模式会自动重绘（三色全刷约 18 秒），否则切「月历模式1」查看');
+			} catch (e) {
+				addLog('月历字库下发失败: ' + (e && e.message ? e.message : e));
+			} finally { calfSending = false; }
 		}
 
 		function loadRollover() {
@@ -1323,6 +1400,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				await connectRXTX();
 				await connectOTA();
 				await firmwareCheck();
+				await queryCalFontState(); // v28: 连接即查月历字库状态（D9 回包），提示是否需要下发
 			} catch (e) {
 				addLog('⚠ 连接过程出错: ' + (e && e.message ? e.message : e));
 				throw e;
@@ -1671,6 +1749,18 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 		</div>
 
 		<div class="card">
+			<h3>月历字库（v28 固件配套）</h3>
+			<div class="btn-row">
+				<span class="label">当前状态</span>
+				<span id="calf-state" style="font-weight:600">未查询（连接后自动检测）</span>
+				<button type="button" onclick="sendCalFont()">下发字库</button>
+				<button type="button" onclick="queryCalFontState()">查询状态</button>
+			</div>
+			<p class="tip"><b>该不该用：</b>刷入 v28 后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
+			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明设备不是 v28，请先到「固件下载」页取 v28 线刷。</p>
+		</div>
+
+		<div class="card">
 			<h3>上传图片到屏幕</h3>
 			<div class="btn-row">
 				<input type="file" id="image_file" onchange="update_image()" accept=".png,.jpg,.bmp,.webp">
@@ -1842,34 +1932,36 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-firmware" class="view" style="display:none">
 <div class="card">
   <div class="hero">
-    <div class="ver-badge"><span>CURRENT</span><b>v27</b><span>线刷正式版</span></div>
+    <div class="ver-badge"><span>CURRENT</span><b>v28</b><span>月历字库版</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">实机验证通过</span>BLOZI_BWR213_calendar_v27.bin</h4>
-      <p><b>这是什么：</b>2.13 寸黑白红三色墨水屏的当前正式固件，含月历模式1、课表、时钟、图片、天气与持久化。<br>
-      <b>该不该用：</b>新设备或需要完整功能时用这一版；仅支持 SWire 线刷，<b>尚未做蓝牙 OTA 实测</b>。<br>
-      <b>怎么打开：</b>下载 ZIP 解压出 .bin → 用「线刷烧录」页写入 → 断电重接 → 回到「图片与模式」连接使用。</p>
+      <h4><span class="pill">月历字库版</span>BLOZI_BWR213_calendar_v28.bin</h4>
+      <p><b>这是什么：</b>v27 实机验证版之上，新增「月历字库」链路（DA/DB 命令、D9 状态回包、0x7D000 扇区）与版式修复：16×16 中文、24×40 原生大日号、6×6 圈内白字、圆角卡片、隔点虚线、红色收敛；字库由控制台一次下发，未下发自动回退内置字模。<br>
+      <b>该不该用：</b>想改善月历字体显示就用这一版；<b>需线刷一次</b>（v27 的 EPD 修复已保留），刷完在「图片与模式」页点一次「下发字库」。<br>
+      <b>怎么打开：</b>下载 ZIP 解压出 .bin → 用「线刷烧录」页写入 → 断电重接 → 连接设备后点「下发字库」→ 切「月历模式1」。</p>
     </div>
   </div>
   <div class="dl-grid">
-    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v27.zip" download><b>⬇ v27 ZIP 包（推荐）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
-    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v27.bin" download><b>v27 固件 .bin</b><span>130,136 B；点上面没反应时可右键「另存为」</span></a>
-    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v27.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
+    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v28.zip" download><b>⬇ v28 ZIP 包（推荐）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
+    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v28.bin" download><b>v28 固件 .bin</b><span>130,952 B；点上面没反应时可右键「另存为」</span></a>
+    <a class="dl-item" href="../firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
+    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v28.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
   </div>
   <table class="kv" style="margin-top:14px">
-    <tr><th>大小</th><td><code>130,136 B</code>（128KiB 上限余 936 B）</td></tr>
-    <tr><th>MD5</th><td><code>9ceb3c1430ce94b89ced48e4aa1a1166</code></td></tr>
-    <tr><th>CRC32(去尾4)</th><td><code>0x2f3c8b55</code></td></tr>
-    <tr><th>CRC32(全)</th><td><code>0xfe83d72c</code></td></tr>
-    <tr><th>OTA 和校验</th><td><code>8f7d</code></td></tr>
+    <tr><th>大小</th><td><code>130,952 B</code>（128KiB 上限余 120 B）</td></tr>
+    <tr><th>MD5</th><td><code>0971e7d63b605a70618b9b83326449ad</code></td></tr>
+    <tr><th>CRC32(去尾4)</th><td><code>0xf9e60d4d</code></td></tr>
+    <tr><th>CRC32(全)</th><td><code>0x67656422</code></td></tr>
+    <tr><th>OTA 和校验</th><td><code>5c10</code></td></tr>
   </table>
-  <div class="notice info">v27 修复已定案：v23 把全局 <code>-O2</code> 改成 <code>-Os</code> 导致 EPD 写回调异常；v27 只把 <code>epd_ble_service.c</code> 改回 <code>-O2</code>，其余源码、字模、台历数据、BLE 参数未动。</div>
+  <div class="notice info">v28 保留 v27 的定案修复（全局 <code>-Os</code> + <code>epd_ble_service.o</code> 单文件 <code>-O2</code>），新增 <code>DA</code>/<code>DB</code> 字库下发命令、<code>D9</code> 回包扩到 18B、<code>cal_font.c</code> 扇区校验与 <code>epd.c</code> 绘制读取 Flash 字库，并带魔数+CRC32+回退兜底。字库数据在 <code>0x7D000</code>，OTA 擦除范围是 <code>0x00000~0x3FFFF</code>，不会被覆盖。</div>
 </div>
 
 <div class="card">
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
-    <li>线刷工具选择 <code>BLOZI_BWR213_calendar_v27.bin</code> 写入，完成后断电重接。</li>
+    <li>线刷工具选择 <code>BLOZI_BWR213_calendar_v28.bin</code> 写入，完成后断电重接。</li>
     <li>回到本工作台「图片与模式」，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备。</li>
+    <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
     <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
   </ol>
@@ -1878,6 +1970,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="card">
   <h3>历史版本</h3>
   <div class="old-list">
+    <div class="old-item"><b>v27 · 线刷正式版</b><p>130,136 B；EPD 写回调定案修复，实机验证通过。不含月历字库链路，可继续用。</p><a href="../firmware/BLOZI_BWR213_calendar_v27.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v27.zip">.zip</a></div>
     <div class="old-item"><b>v25 · OTA 用</b><p>130,100 B；MD5 07c1aee1… / 和校验 9af4。修复台历持续刷新循环；OTA 路径最后确认可用版。</p><a href="../firmware/BLOZI_BWR213_calendar_v25.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v25.zip">.zip</a></div>
     <div class="old-item"><b>v26 · 线刷专用</b><p>130,100 B；和校验 9cd9。放宽 OTA 连接参数，不可 OTA 刷入。</p><a href="../firmware/BLOZI_BWR213_calendar_v26.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v26.zip">.zip</a></div>
     <div class="old-item"><b>v24 · 字体优化</b><p>130,120 B；台历字体超采样重烤，仍有台历刷新循环 bug。</p><a href="../firmware/BLOZI_BWR213_calendar_v24.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v24.zip">.zip</a></div>
