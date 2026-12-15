@@ -1885,7 +1885,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-ota" class="view" style="display:none">
 		<div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
-			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏。<br><b>当前状态（14:21 实机）：</b>控制台已回退到你 OTA 正常时期的 build v25 流程形态（<code>e100</code> + 2.5 秒 → 直接擦除）、首包放宽 15 秒，但擦除阶段首包仍报 <code>GATT operation failed for unknown reason.</code> 并断连。四次失败（v26 时代、12:59、14:02、14:21）全部是「第一次写 OTA 特征值」，而串口通道 <code>7f</code>/<code>d9</code>/<code>e100</code> 全程 ACK 正常 → <b>卡点在固件侧</b>：v26 起 <code>otaWritePre()</code> 在 ATT 写回调（BLE 中断上下文）里同步发起 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，与 ATT Write Response 同帧冲突。控制台侧已无更多可调项，<b>不要再重试 OTA</b>。<br><b>恢复路径：</b>按「线刷只作救砖」规则，这次属于固件有问题 —— 到「固件下载」页取 <code>BLOZI_BWR213_calendar_v29.bin</code>，用「线刷烧录」页写入一次、断电重接；v29 删掉了上述中断上下文参数切换，<b>之后 OTA 恢复为主线</b>。中止前不会执行 <code>07</code> 最终写入，运行固件完好，断电≥10 秒重接即可恢复。<br><b>执行纪律：</b>线刷 v29 时顺手换一颗新纽扣电池（30 秒排除最后一个变量），并把重试日志留档 —— <b>失败发生在第几包、发出后几秒断连</b>这两个数字是下一轮定案依据。v29 的 OTA 保持 250ms 间隔，按控制台分包（每 256B 需 2 条 <code>03</code> + 1 条 <code>02</code>，共约 1536 次写）估算<b>约 6~8 分钟</b>，属正常，勿误判为卡死。</p>
+			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏。<br><b>✓ v29 已线刷实机验证（12/16 00:27~00:32 日志）：</b>连接后 <code>d9</code> 回包 18B（尾部 <code>020000</code> → 月历字库=未下发）；切月历场景 <code>e104</code>、<code>e2</code> 全 ACK；「下发字库」<code>da00</code>~<code>dac0</code> 共 193 块全部 ACK、<code>db00</code> 提交后回包变 <code>040101</code>（月历字库=有效 v1）；<code>dd</code> 校时 ACK 正常。12/16 实拍月历与逐像素定稿一致（16×16 中文、24×40 大日号、圆角、隔点虚线、红圈白字今日 16）。此前 12/15 四次失败定案仍有效（<code>otaWritePre()</code> 在 ATT 写回调里同步切连接参数），v29 已删掉该调用。<br><b>现在唯一待验证的是 OTA 主线恢复：</b>在这里任选一个 .bin（例如 <code>BLOZI_BWR213_calendar_v29.bin</code>）点「发送固件」走一次。判据：日志出现「<b>✓ 固件区擦除完成</b>」并能继续传输，即说明首包断连已修、以后升级继续走 OTA；若首包仍失败，<b>把失败在第几包、发出后几秒断连这两个数字留档</b>作为下一轮依据（中止前不执行 <code>07</code> 最终写入，固件完好，断电≥10 秒重接可恢复）。v29 的 OTA 保持 250ms 间隔，按控制台分包（每 256B 需 2 条 <code>03</code> + 1 条 <code>02</code>，共约 1536 次写）估算<b>约 6~8 分钟</b>，属正常，勿误判为卡死。</p>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -1935,9 +1935,9 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div class="ver-badge"><span>CURRENT</span><b>v29</b><span>OTA 接收端修复版</span></div>
     <div class="hero-txt">
       <h4><span class="pill">OTA 接收端修复版</span>BLOZI_BWR213_calendar_v29.bin</h4>
-      <p><b>这是什么：</b>v28 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 修复蓝牙 OTA 首包断连：删掉 <code>otaWritePre()</code> 在 ATT 写回调内发起的 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，OTA 期间保持连接建立时的 250ms 间隔 / 60s 超时，代价仅是 OTA 稍慢（约 4~5 分钟）。<br>
-      <b>该不该用：</b>你现在跑的 v27 是 OTA 接收端有缺陷的固件，按「线刷只作救砖」规则本次属于「固件有问题」，<b>线刷一次 v29</b>；刷完 OTA 恢复为主线升级方式。v28 的月历字库功能全保留，刷完点一次「下发字库」。<br>
-      <b>怎么打开：</b>下载 ZIP 解压出 .bin → 「线刷烧录」页写入 → 断电重接 → 连接后点「下发字库」→ 切「月历模式1」；之后升级走 OTA 页即可。</p>
+      <p><b>这是什么：</b>v28 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 修复蓝牙 OTA 首包断连：删掉 <code>otaWritePre()</code> 在 ATT 写回调内发起的 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，OTA 期间保持连接建立时的 250ms 间隔 / 60s 超时，代价是 OTA 较慢（约 6~8 分钟）。<br>
+      <b>该不该用：</b>✅ 已线刷完成并实机验证（12/16 00:27~00:32 日志）：<code>d9</code> 回包 18B、<code>DA</code> 193 块 + <code>DB</code> 全 ACK、字库=有效 v1，月历实拍与定稿一致。按「线刷只作救砖」规则，这次救砖已完成，<b>不需要再线刷</b>；现在只剩「验证 OTA 主线恢复」这一步。<br>
+      <b>怎么打开：</b>已完成线刷与下发字库；现在到「固件升级 OTA」页选本 .bin 点「发送固件」，看日志能否出现「✓ 固件区擦除完成」并继续传输，即 OTA 主线恢复、以后升级都走这里。</p>
     </div>
   </div>
   <div class="dl-grid">
@@ -1960,12 +1960,12 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
     <li>断电≥10 秒重接，确认能连上、<code>7f</code> 探测 ACK 正常（历次中止都未执行 <code>07</code> 最终写入，固件完好，不是砖）。</li>
-    <li>「线刷烧录」页选 <code>BLOZI_BWR213_calendar_v29.bin</code> 写入，完成后断电重接。<b>这是按「固件有问题才线刷」规则的一次救砖</b>：当前 v27 的 OTA 接收端缺陷在固件侧，改控制台救不了，先别再点 OTA 页「发送固件」。</li>
+    <li>✅ <b>已完成</b>：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v29.bin</code>、断电重接。这是按「固件有问题才线刷」规则的一次救砖：v27 的 OTA 接收端缺陷在固件侧，改控制台救不了。</li>
     <li>回到本工作台「图片与模式」，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备。</li>
     <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
     <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
-    <li><b>验证 OTA 主线恢复：</b>在「固件升级 OTA」页再选一次 .bin 点「发送固件」，日志出现「✓ 固件区擦除完成」并能继续传输，即说明首包断连已修、以后升级继续走 OTA。</li>
+    <li><b>⏳ 当前待办：验证 OTA 主线恢复</b>：在「固件升级 OTA」页选一个 .bin 点「发送固件」，日志出现「✓ 固件区擦除完成」并能继续传输（约 6~8 分钟），即说明首包断连已修、以后升级继续走 OTA。若失败请留档「第几包、几秒断连」。</li>
   </ol>
 </div>
 
