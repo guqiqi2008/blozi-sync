@@ -1885,7 +1885,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-ota" class="view" style="display:none">
 		<div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
-			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏，全程约 1~2 分钟。<br><b style="color:var(--red)">⚠ 已实机复现失败（12:59）：旧固件（v27 及更早）作为 OTA 接收端，预热首包 4s 超时并断连。</b>现把首包超时放宽到 <b>15 秒</b>做一次排除性重试：<code>Ctrl+F5</code> 清缓存后重连再试，若 15 秒内首包有响应（日志出现「✓ OTA 通道已预热」）说明只是慢、后面能走完；若仍无响应则是当前固件接收端缺陷，改控制台救不了，请走「线刷烧录」页。原因是 <code>ota.c</code> 仍为全局 <code>-Os</code>，中断上下文的 <code>custom_otaWrite</code> 首包跳 flash <code>memset</code>；v27 只单独修了 <code>epd_ble_service.o</code>。要升 v28 请走「线刷烧录」页。若已在 OTA 页预热失败并断连，<b>断电≥10 秒重接即可恢复</b>（本次中止在预热，未擦除任何扇区，固件完好）。</p>
+			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏，全程约 1~2 分钟。<br><b>OTA 主线修复（已上线）：</b>已移除 build v26 起新增的「20 秒等待 / 无害预热 / 预热失败即中止」，回到你一直正常使用的 <b>build v25 流程形态</b>（<code>e100</code> 停刷新 + 2.5 秒等待 → 直接擦除）；首包 OTA 写自动放宽到 15 秒。<code>Ctrl+F5</code> 清缓存后重连再试。判据：日志出现「✓ 固件区擦除完成」= 首包过关、后面能走完；若首包 15 秒仍失败，说明卡在固件侧连接参数切换/ATT 写响应，控制台侧已无更多可调项，断电≥10 秒重接后重试或按「固件有问题」走线刷。本次中止前不会执行 <code>07</code> 最终写入，运行固件完好。</p>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2143,6 +2143,9 @@ function byteToHex(intIn) {
 }
 
 // OTA通道发送：写 OTA 升级特征值（221f/331f）。与主页面 sendCommand（EPD服务）不同
+// 首包（每次 sendFile 的第一次 OTA 写）自动放宽到 15s：连接参数切换就发生在这一包，
+// 后续包保持 4s。显式传 ms 可覆盖。
+let otaFirstWrite = true;
 async function otaSend(cmd, ms) {
 	if (!otaCharacteristic) {
 		addLog('⚠ OTA服务不可用：设备未链接或固件不含OTA升级服务，命令未发送');
@@ -2150,10 +2153,10 @@ async function otaSend(cmd, ms) {
 	}
 	// FIX(v27): 不做重试。withTimeout 超时后原 writeValue 仍处 pending，
 	// 再发新写会直接报 "GATT operation already in progress" 并加剧队列拥塞。
-	// 单次 4s 等待后明确抛错，由调用方决定中止还是继续。
+	const wait = ms || (otaFirstWrite ? 15000 : 4000);
+	otaFirstWrite = false;
 	try {
-		// 首包可放宽超时：旧固件 OTA 接收端在 -Os 下首包响应可能只是慢，而非彻底失联
-	await withTimeout(otaCharacteristic.writeValue(cmd), ms || 4000, 'OTA写入');
+		await withTimeout(otaCharacteristic.writeValue(cmd), wait, 'OTA写入');
 	} catch (e) {
 		if (!bleDevice || !bleDevice.gatt || !bleDevice.gatt.connected) throw new Error('BLE 链路已断开');
 		throw e;
@@ -2235,42 +2238,22 @@ function calculateCRC(localData) {
 }
 
 async function sendFile(address, data) {
-	// FIX(v26): 20s 断连的根因链——固件 ble.c 的 otaWritePre 在「第一包 OTA 写入」时
-	// 调 ble_set_connection_speed(6) 把连接间隔从 250ms 压到 7.5ms，
-	// 并带 supervision timeout=2000(=20s)。若此刻设备仍处于 18s 三色全刷窗口
-	// （epd_update_state=1、禁止睡眠、主循环持续跑），参数切换极易失败，
-	// 之后 20s 无有效数据包即断连。故把「停刷新 / 参数切换 / 擦除」三件事彻底解耦。
+	// 回退到 build v25 控制台的流程形态（用户 OTA 一直正常的时期）：
+	// 只有 e100 停刷新 + 2.5 秒等待，直接进擦除。
+	// build v26 起新增的「20 秒等待 / 无害预热 0100000000 / 预热失败即中止」已移除：
+	// v26 时代、12:59、14:02 三次 OTA 失败日志全部死在预热这一步，而老流程没有它。
+	otaFirstWrite = true;
 	try {
 		if (rxtxCharacteristic) {
-			addLog('OTA 前置 1/4：切图片模式，停止屏幕刷新循环…');
+			addLog('OTA 前置：切图片模式，停止屏幕刷新循环…');
 			await withTimeout(rxtxCharacteristic.writeValue(hexToBytes('e100')), 5000, '停止刷新');
 		}
 	} catch (e) {
 		addLog('⚠ 停止刷新命令未确认（仍继续尝试 OTA）：' + (e && e.message ? e.message : e));
 	}
-	// 2/4 等满一个完整全刷周期(18s)+余量，确保 epd_update_state 回到 0
-	addLog('OTA 前置 2/4：等待 20 秒让当前全刷窗口彻底结束（请勿断开）…');
-	for (var w = 5; w <= 20; w += 5) { await delay(5000); addLog('  已等待 ' + w + '/20 秒'); }
-	// 3/4 无害预热：case 1 但 address=0 < OTA_BANK_START，固件不会真擦除，
-	// 只回一条通知；目的是提前触发 otaWritePre 的连接参数切换
-	try {
-		addLog('OTA 前置 3/4：预热 OTA 通道，提前完成连接参数切换（首包超时放宽到 15 秒）…');
-		await otaSend(hexToBytes('0100000000'), 15000);
-		addLog('✓ OTA 通道已预热（连接间隔已切高速）');
-	} catch (e) {
-		// 首包 OTA 写入无响应 = 固件 ble_set_connection_speed(6) 把间隔压到 7.5ms 后链路失效，
-		// 继续擦除必然在同一条死链路上重复失败（已由实机日志证实），故直接中止。
-		addLog('✘ 预热失败：首包 OTA 写入无响应（' + (e && e.message ? e.message : e) + '），链路已不可用，已中止本次升级。');
-		addLog('  处理① 断开电池≥10 秒再重接（本次中止在预热，未擦除任何扇区，固件完好），重新连接后 Ctrl+F5 清缓存再试一次；');
-		addLog('  处理② 若换供电/缩短距离后仍复现，说明是当前固件的 OTA 接收端缺陷（改控制台救不了），请到「固件下载」页取 BLOZI_BWR213_calendar_v28.bin 走「线刷烧录」页；');
-		addLog('  处理③ 已下发过的月历字库在 0x7D000，线刷/OTA 都不会覆盖，无需重发。');
-		setStatus('✘ 已中止：首包 OTA 写入无响应');
-		return;
-	}
-	// 4/4 给参数更新流程留稳定时间
-	addLog('OTA 前置 4/4：等待 5 秒让链路稳定…');
-	await delay(5000);
-	addLog('✓ 前置完成，开始擦除固件区');
+	addLog('OTA 前置：等待 2.5 秒让当前刷新窗口结束…');
+	await delay(2500);
+	addLog('✓ 前置完成，开始擦除固件区（首包写入放宽到 15 秒）');
 	startTime = new Date().getTime();
 	var part_len = 0x200;
 	var addressOffset = 0;
@@ -2279,7 +2262,14 @@ async function sendFile(address, data) {
 	fwSizeComplete = data.length;
 	fwBytesTransmited = 0;
 	setStatus('开始升级：擦除固件区…');
-	await eraseFwArea();
+	try {
+		await eraseFwArea();
+	} catch (e) {
+		addLog('✘ 擦除阶段失败：' + (e && e.message ? e.message : e) + '（本次未执行 07 最终写入，运行固件完好）');
+		addLog('  若首包即失败，说明卡点在固件侧连接参数切换/ATT 写响应，控制台侧已无更多可调项；断电≥10 秒重接后可重试，或按「固件有问题」走线刷。');
+		setStatus('✘ 升级中止：擦除阶段写入失败');
+		return;
+	}
 	addLog('开始传输固件数据…');
 	while (data.length) {
 		var cur_part_len = part_len;
