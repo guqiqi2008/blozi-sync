@@ -28,7 +28,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <a class="dl" href="BLOZI_BWR213_calendar_v28.bin" download><b>v28 固件 .bin（130,952 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="月历字库_v28.bin" download><b>月历字库 .bin（3,100 B，备查）</b><span>控制台已内置同一份数据，一般无需下载；用于自行校验或二次下发</span></a>
 <a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v28.bin"><b>v28 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>v28 可用蓝牙 OTA 升级，也可 SWire 线刷；OTA 路径尚未实机实测，线刷更稳妥。</b>OTA 做法：打开 <a href="../console/">工作台</a> → 连接设备 → 左侧「固件升级 OTA」→ 选 <code>BLOZI_BWR213_calendar_v28.bin</code>（<b>选 .bin，不要选 .zip</b>）→ 点「发送固件」，全程约 1~2 分钟，页面保持前台勿锁屏；设备会自动重启进入 v28。v28 为 130,952 B &lt; 128KiB OTA 上限，文件头 <code>KNLT</code> 合规，控制台日志里「固件文件CRC」应为 <code>d5d1</code>。当前设备若已是 v27，其 OTA 接收端已放宽连接参数（30ms / 60s 超时）并修复 EPD 写回调，是历次 OTA 条件最好的起点。新增 <code>DA</code>/<code>DB</code> 字库下发命令、<code>D9</code> 回包扩到 18B、<code>cal_font.c</code> 扇区校验（魔数 + CRC32 + 头 XOR + 回退），字库存在空闲扇区 <code>0x7D000</code>，OTA 擦除范围 <code>0x00000~0x3FFFF</code> 不会覆盖。全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变，星期列计算公式未动。</div>
+<div class="warn"><b>⚠ 不要用蓝牙 OTA 刷 v28：已实机复现首包失败并断连（2026-12-15 12:59），必须 SWire 线刷一次。</b>v28 镜像本身合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），问题在<b>旧固件作为 OTA 接收端</b>：<code>ota.c</code> 仍是全局 <code>-Os</code>，BLE 中断上下文的 <code>custom_otaWrite</code> 首包会跳到 flash 中的 <code>memset</code> 清 256B 缓冲，与 v27 修掉的 EPD 回调是同一个坑，而 v27 只给 <code>epd_ble_service.o</code> 单独恢复了 <code>-O2</code>。改新固件救不了旧接收端，<b>重试 OTA 必然复现</b>。线刷进 v28 后再考虑是否专门修 OTA 接收端。新增 <code>DA</code>/<code>DB</code> 字库下发命令、<code>D9</code> 回包扩到 18B、<code>cal_font.c</code> 扇区校验（魔数 + CRC32 + 头 XOR + 回退），字库存在空闲扇区 <code>0x7D000</code>，OTA 擦除范围 <code>0x00000~0x3FFFF</code> 不会覆盖。全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变，星期列计算公式未动。</div>
 
 <h2>校验值（v28）</h2>
 <table>
@@ -42,7 +42,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 
 <h2>线刷与使用方法</h2>
 <ol>
-<li><b>线刷</b>：「线刷烧录」页选 <code>BLOZI_BWR213_calendar_v28.bin</code> 写入，完成后断电重接；或 <b>蓝牙 OTA</b>：工作台「固件升级 OTA」页选同一个 .bin 点「发送固件」，等待自动重启。</li>
+<li><b>线刷（唯一可用路径）</b>：「线刷烧录」页选 <code>BLOZI_BWR213_calendar_v28.bin</code> 写入，完成后断电重接。蓝牙 OTA 已实测失败，请勿重试。</li>
 <li>电脑 Chrome/Edge 打开 <a href="../console/">统一主链接工作台</a>，连接 <code>BLZ_</code> 开头设备。</li>
 <li>看「月历字库」卡片状态，显示「未下发」时点「下发字库」（193 块，约 10~20 秒），等状态变「已下发」。</li>
 <li>切「月历模式1」看 16×16 中文、24×40 原生大日号、圆角卡片与隔点虚线；三色全刷约 18 秒。</li>
