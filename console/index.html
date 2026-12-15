@@ -1757,7 +1757,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<button type="button" onclick="queryCalFontState()">查询状态</button>
 			</div>
 			<p class="tip"><b>该不该用：</b>刷入 v28 后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
-			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明设备还不是 v28，请先到「固件下载」页取 v28 线刷或走「固件升级 OTA」页升级。</p>
+			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明设备还不是 v28，请先到「固件下载」页取 v28 线刷（不要用 OTA）。</p>
 		</div>
 
 		<div class="card">
@@ -1885,7 +1885,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-ota" class="view" style="display:none">
 		<div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
-			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏，全程约 1~2 分钟。<br><b>v28 可以直接 OTA：</b>到「固件下载」页取 <code>BLOZI_BWR213_calendar_v28.bin</code>（<b>.bin，不要 .zip</b>），这里选它再点「发送固件」即可；日志里「固件文件CRC = d5d1」表示选对了文件。前置会自动停刷新并等待 20 秒，属正常现象。字库在 <code>0x7D000</code>，OTA 擦除只到 <code>0x3FFFF</code>，已下发过的字库不会丢。</p>
+			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏，全程约 1~2 分钟。<br><b style="color:var(--red)">⚠ 已实机复现失败（12:59）：旧固件（v27 及更早）作为 OTA 接收端，预热首包必然 4s 超时并断连，请勿再点「发送固件」。</b>原因是 <code>ota.c</code> 仍为全局 <code>-Os</code>，中断上下文的 <code>custom_otaWrite</code> 首包跳 flash <code>memset</code>；v27 只单独修了 <code>epd_ble_service.o</code>。要升 v28 请走「线刷烧录」页。若已在 OTA 页预热失败并断连，<b>断电≥10 秒重接即可恢复</b>（本次中止在预热，未擦除任何扇区，固件完好）。</p>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -1936,9 +1936,8 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div class="hero-txt">
       <h4><span class="pill">月历字库版</span>BLOZI_BWR213_calendar_v28.bin</h4>
       <p><b>这是什么：</b>v27 实机验证版之上，新增「月历字库」链路（DA/DB 命令、D9 状态回包、0x7D000 扇区）与版式修复：16×16 中文、24×40 原生大日号、6×6 圈内白字、圆角卡片、隔点虚线、红色收敛；字库由控制台一次下发，未下发自动回退内置字模。<br>
-      <b>该不该用：</b>想改善月历字体显示就用这一版；<b>蓝牙 OTA 或线刷都可以</b>（v27 的 EPD 修复已保留），刷完在「图片与模式」页点一次「下发字库」。<br>
-      <b>怎么打开（OTA）：</b>下载 .bin → 「固件升级 OTA」页选它点「发送固件」→ 等待设备自动重启 → 连接后点「下发字库」→ 切「月历模式1」。<br>
-      <b>怎么打开（线刷）：</b>下载 ZIP 解压出 .bin → 用「线刷烧录」页写入 → 断电重接，后续同上。</p>
+      <b>该不该用：</b>想改善月历字体显示就用这一版；<b>只能线刷</b>（蓝牙 OTA 已实测首包失败，旧固件接收端有缺陷），v27 的 EPD 修复已保留，刷完在「图片与模式」页点一次「下发字库」。<br>
+      <b>怎么打开：</b>下载 ZIP 解压出 .bin → 用「线刷烧录」页写入 → 断电重接 → 连接设备后点「下发字库」→ 切「月历模式1」。</p>
     </div>
   </div>
   <div class="dl-grid">
@@ -1958,9 +1957,9 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 </div>
 
 <div class="card">
-  <h3>线刷 / OTA 升级与验证步骤</h3>
+  <h3>线刷与验证步骤</h3>
   <ol class="steps">
-    <li><b>二选一：</b>「固件升级 OTA」页选 <code>BLOZI_BWR213_calendar_v28.bin</code> 点「发送固件」，等设备自动重启；或「线刷烧录」页写入同一个 .bin 后断电重接。OTA 前置会自动停刷新并等 20 秒，页面保持前台勿锁屏。</li>
+    <li>「线刷烧录」页选 <code>BLOZI_BWR213_calendar_v28.bin</code> 写入，完成后断电重接。<b>不要用 OTA 页「发送固件」</b>：已实测首包 4s 超时断连；若已失败，断电≥10 秒重接即可恢复（中止在预热，未擦除扇区）。</li>
     <li>回到本工作台「图片与模式」，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备。</li>
     <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
