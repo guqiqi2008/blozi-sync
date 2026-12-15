@@ -645,7 +645,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v28.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v29.bin';
 
 		function delay(delayInms) {
 		  return new Promise(resolve => {
@@ -980,7 +980,7 @@ function intToHex(intIn, bytes=4) {
 					cmd[0] = 0xDA; cmd[1] = blk; cmd.set(part, 2);
 					await rxTxSendCommand(cmd);
 					if (blk === 0 && !(await waitForAck(4000))) {
-						addLog('⚠ 首块 DA 未收到 ACK：固件可能仍是 v27 或更早（不支持 DA/DB），已停止。请先线刷 v28');
+						addLog('⚠ 首块 DA 未收到 ACK：固件可能仍是 v27 或更早（不支持 DA/DB），已停止。请先线刷 v29');
 						return;
 					}
 					if (blk % 32 === 0) { await delay(15); addLog(`  下发进度 ${blk + 1}/${CALF_BLOCKS}`); }
@@ -1749,15 +1749,15 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 		</div>
 
 		<div class="card">
-			<h3>月历字库（v28 固件配套）</h3>
+			<h3>月历字库（v28 / v29 固件配套）</h3>
 			<div class="btn-row">
 				<span class="label">当前状态</span>
 				<span id="calf-state" style="font-weight:600">未查询（连接后自动检测）</span>
 				<button type="button" onclick="sendCalFont()">下发字库</button>
 				<button type="button" onclick="queryCalFontState()">查询状态</button>
 			</div>
-			<p class="tip"><b>该不该用：</b>刷入 v28 后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
-			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明设备还不是 v28，请先到「固件下载」页取 v28 线刷（不要用 OTA）。</p>
+			<p class="tip"><b>该不该用：</b>刷入 v28 / v29 后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
+			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明设备还不是 v28/v29，请先到「固件下载」页取 v29 线刷（当前 v27 的 OTA 接收端有缺陷，别用 OTA）。</p>
 		</div>
 
 		<div class="card">
@@ -1885,7 +1885,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-ota" class="view" style="display:none">
 		<div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
-			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏，全程约 1~2 分钟。<br><b>OTA 主线修复（已上线）：</b>已移除 build v26 起新增的「20 秒等待 / 无害预热 / 预热失败即中止」，回到你一直正常使用的 <b>build v25 流程形态</b>（<code>e100</code> 停刷新 + 2.5 秒等待 → 直接擦除）；首包 OTA 写自动放宽到 15 秒。<code>Ctrl+F5</code> 清缓存后重连再试。判据：日志出现「✓ 固件区擦除完成」= 首包过关、后面能走完；若首包 15 秒仍失败，说明卡在固件侧连接参数切换/ATT 写响应，控制台侧已无更多可调项，断电≥10 秒重接后重试或按「固件有问题」走线刷。本次中止前不会执行 <code>07</code> 最终写入，运行固件完好。</p>
+			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏。<br><b>当前状态（14:21 实机）：</b>控制台已回退到你 OTA 正常时期的 build v25 流程形态（<code>e100</code> + 2.5 秒 → 直接擦除）、首包放宽 15 秒，但擦除阶段首包仍报 <code>GATT operation failed for unknown reason.</code> 并断连。四次失败（v26 时代、12:59、14:02、14:21）全部是「第一次写 OTA 特征值」，而串口通道 <code>7f</code>/<code>d9</code>/<code>e100</code> 全程 ACK 正常 → <b>卡点在固件侧</b>：v26 起 <code>otaWritePre()</code> 在 ATT 写回调（BLE 中断上下文）里同步发起 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，与 ATT Write Response 同帧冲突。控制台侧已无更多可调项，<b>不要再重试 OTA</b>。<br><b>恢复路径：</b>按「线刷只作救砖」规则，这次属于固件有问题 —— 到「固件下载」页取 <code>BLOZI_BWR213_calendar_v29.bin</code>，用「线刷烧录」页写入一次、断电重接；v29 删掉了上述中断上下文参数切换，<b>之后 OTA 恢复为主线</b>。中止前不会执行 <code>07</code> 最终写入，运行固件完好，断电≥10 秒重接即可恢复。</p>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -1932,44 +1932,47 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-firmware" class="view" style="display:none">
 <div class="card">
   <div class="hero">
-    <div class="ver-badge"><span>CURRENT</span><b>v28</b><span>月历字库版</span></div>
+    <div class="ver-badge"><span>CURRENT</span><b>v29</b><span>OTA 接收端修复版</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">月历字库版</span>BLOZI_BWR213_calendar_v28.bin</h4>
-      <p><b>这是什么：</b>v27 实机验证版之上，新增「月历字库」链路（DA/DB 命令、D9 状态回包、0x7D000 扇区）与版式修复：16×16 中文、24×40 原生大日号、6×6 圈内白字、圆角卡片、隔点虚线、红色收敛；字库由控制台一次下发，未下发自动回退内置字模。<br>
-      <b>该不该用：</b>想改善月历字体显示就用这一版；<b>只能线刷</b>（蓝牙 OTA 已实测首包失败，旧固件接收端有缺陷），v27 的 EPD 修复已保留，刷完在「图片与模式」页点一次「下发字库」。<br>
-      <b>怎么打开：</b>下载 ZIP 解压出 .bin → 用「线刷烧录」页写入 → 断电重接 → 连接设备后点「下发字库」→ 切「月历模式1」。</p>
+      <h4><span class="pill">OTA 接收端修复版</span>BLOZI_BWR213_calendar_v29.bin</h4>
+      <p><b>这是什么：</b>v28 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 修复蓝牙 OTA 首包断连：删掉 <code>otaWritePre()</code> 在 ATT 写回调内发起的 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，OTA 期间保持连接建立时的 250ms 间隔 / 60s 超时，代价仅是 OTA 稍慢（约 4~5 分钟）。<br>
+      <b>该不该用：</b>你现在跑的 v27 是 OTA 接收端有缺陷的固件，按「线刷只作救砖」规则本次属于「固件有问题」，<b>线刷一次 v29</b>；刷完 OTA 恢复为主线升级方式。v28 的月历字库功能全保留，刷完点一次「下发字库」。<br>
+      <b>怎么打开：</b>下载 ZIP 解压出 .bin → 「线刷烧录」页写入 → 断电重接 → 连接后点「下发字库」→ 切「月历模式1」；之后升级走 OTA 页即可。</p>
     </div>
   </div>
   <div class="dl-grid">
-    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v28.zip" download><b>⬇ v28 ZIP 包（推荐）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
-    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v28.bin" download><b>v28 固件 .bin</b><span>130,952 B；点上面没反应时可右键「另存为」</span></a>
+    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v29.zip" download><b>⬇ v29 ZIP 包（推荐）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
+    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v29.bin" download><b>v29 固件 .bin</b><span>130,952 B；线刷用，也可拿来验证 OTA 主线</span></a>
     <a class="dl-item" href="../firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
-    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v28.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
+    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v29.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
   </div>
   <table class="kv" style="margin-top:14px">
     <tr><th>大小</th><td><code>130,952 B</code>（128KiB 上限余 120 B）</td></tr>
-    <tr><th>MD5</th><td><code>0971e7d63b605a70618b9b83326449ad</code></td></tr>
-    <tr><th>CRC32(去尾4)</th><td><code>0xf9e60d4d</code></td></tr>
-    <tr><th>CRC32(全)</th><td><code>0x67656422</code></td></tr>
-    <tr><th>OTA 和校验</th><td><code>5c10</code></td></tr>
+    <tr><th>MD5</th><td><code>c809459bd2ffcf65e68e51de3dbbd6a2</code></td></tr>
+    <tr><th>CRC32(去尾4)</th><td><code>0xd4a92bd3</code></td></tr>
+    <tr><th>CRC32(全)</th><td><code>0xc9f34721</code></td></tr>
+    <tr><th>OTA 和校验</th><td><code>4647</code>；控制台日志「固件文件CRC」应为 <code>c04a</code></td></tr>
   </table>
-  <div class="notice info">v28 保留 v27 的定案修复（全局 <code>-Os</code> + <code>epd_ble_service.o</code> 单文件 <code>-O2</code>），新增 <code>DA</code>/<code>DB</code> 字库下发命令、<code>D9</code> 回包扩到 18B、<code>cal_font.c</code> 扇区校验与 <code>epd.c</code> 绘制读取 Flash 字库，并带魔数+CRC32+回退兜底。字库数据在 <code>0x7D000</code>，OTA 擦除范围是 <code>0x00000~0x3FFFF</code>，不会被覆盖。</div>
+  <div class="notice info">v29 只在 <code>src/ble.c</code> 的 <code>otaWritePre()</code> 删掉一行 <code>ble_set_connection_speed(24)</code>；<code>makefile</code> 全局 <code>-Os</code>、<code>epd_ble_service.o</code> 单文件 <code>-O2</code>、<code>DA</code>/<code>DB</code>、<code>cal_font.c</code>、<code>epd.c</code> 全部一字未动。字库在 <code>0x7D000</code>，OTA/线刷擦除范围 <code>0x00000~0x3FFFF</code> 不覆盖，已下发过的无需重发。</div>
 </div>
 
 <div class="card">
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
-    <li>「线刷烧录」页选 <code>BLOZI_BWR213_calendar_v28.bin</code> 写入，完成后断电重接。<b>不要用 OTA 页「发送固件」</b>：已实测首包 4s 超时断连；若已失败，断电≥10 秒重接即可恢复（中止在预热，未擦除扇区）。</li>
+    <li>断电≥10 秒重接，确认能连上、<code>7f</code> 探测 ACK 正常（历次中止都未执行 <code>07</code> 最终写入，固件完好，不是砖）。</li>
+    <li>「线刷烧录」页选 <code>BLOZI_BWR213_calendar_v29.bin</code> 写入，完成后断电重接。<b>这是按「固件有问题才线刷」规则的一次救砖</b>：当前 v27 的 OTA 接收端缺陷在固件侧，改控制台救不了，先别再点 OTA 页「发送固件」。</li>
     <li>回到本工作台「图片与模式」，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备。</li>
     <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
     <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li><b>验证 OTA 主线恢复：</b>在「固件升级 OTA」页再选一次 .bin 点「发送固件」，日志出现「✓ 固件区擦除完成」并能继续传输，即说明首包断连已修、以后升级继续走 OTA。</li>
   </ol>
 </div>
 
 <div class="card">
   <h3>历史版本</h3>
   <div class="old-list">
+    <div class="old-item"><b>v28 · 月历字库版</b><p>130,952 B；MD5 0971e7d6… / 固件文件CRC d5d1。v29 之前的版本，OTA 接收端未修，仅作对比。</p><a href="../firmware/BLOZI_BWR213_calendar_v28.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v28.zip">.zip</a></div>
     <div class="old-item"><b>v27 · 线刷正式版</b><p>130,136 B；EPD 写回调定案修复，实机验证通过。不含月历字库链路，可继续用。</p><a href="../firmware/BLOZI_BWR213_calendar_v27.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v27.zip">.zip</a></div>
     <div class="old-item"><b>v25 · OTA 用</b><p>130,100 B；MD5 07c1aee1… / 和校验 9af4。修复台历持续刷新循环；OTA 路径最后确认可用版。</p><a href="../firmware/BLOZI_BWR213_calendar_v25.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v25.zip">.zip</a></div>
     <div class="old-item"><b>v26 · 线刷专用</b><p>130,100 B；和校验 9cd9。放宽 OTA 连接参数，不可 OTA 刷入。</p><a href="../firmware/BLOZI_BWR213_calendar_v26.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v26.zip">.zip</a></div>
