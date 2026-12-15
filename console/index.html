@@ -1885,7 +1885,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-ota" class="view" style="display:none">
 		<div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
-			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏。<br><b>当前状态（14:21 实机）：</b>控制台已回退到你 OTA 正常时期的 build v25 流程形态（<code>e100</code> + 2.5 秒 → 直接擦除）、首包放宽 15 秒，但擦除阶段首包仍报 <code>GATT operation failed for unknown reason.</code> 并断连。四次失败（v26 时代、12:59、14:02、14:21）全部是「第一次写 OTA 特征值」，而串口通道 <code>7f</code>/<code>d9</code>/<code>e100</code> 全程 ACK 正常 → <b>卡点在固件侧</b>：v26 起 <code>otaWritePre()</code> 在 ATT 写回调（BLE 中断上下文）里同步发起 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，与 ATT Write Response 同帧冲突。控制台侧已无更多可调项，<b>不要再重试 OTA</b>。<br><b>恢复路径：</b>按「线刷只作救砖」规则，这次属于固件有问题 —— 到「固件下载」页取 <code>BLOZI_BWR213_calendar_v29.bin</code>，用「线刷烧录」页写入一次、断电重接；v29 删掉了上述中断上下文参数切换，<b>之后 OTA 恢复为主线</b>。中止前不会执行 <code>07</code> 最终写入，运行固件完好，断电≥10 秒重接即可恢复。</p>
+			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏。<br><b>当前状态（14:21 实机）：</b>控制台已回退到你 OTA 正常时期的 build v25 流程形态（<code>e100</code> + 2.5 秒 → 直接擦除）、首包放宽 15 秒，但擦除阶段首包仍报 <code>GATT operation failed for unknown reason.</code> 并断连。四次失败（v26 时代、12:59、14:02、14:21）全部是「第一次写 OTA 特征值」，而串口通道 <code>7f</code>/<code>d9</code>/<code>e100</code> 全程 ACK 正常 → <b>卡点在固件侧</b>：v26 起 <code>otaWritePre()</code> 在 ATT 写回调（BLE 中断上下文）里同步发起 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，与 ATT Write Response 同帧冲突。控制台侧已无更多可调项，<b>不要再重试 OTA</b>。<br><b>恢复路径：</b>按「线刷只作救砖」规则，这次属于固件有问题 —— 到「固件下载」页取 <code>BLOZI_BWR213_calendar_v29.bin</code>，用「线刷烧录」页写入一次、断电重接；v29 删掉了上述中断上下文参数切换，<b>之后 OTA 恢复为主线</b>。中止前不会执行 <code>07</code> 最终写入，运行固件完好，断电≥10 秒重接即可恢复。<br><b>执行纪律：</b>线刷 v29 时顺手换一颗新纽扣电池（30 秒排除最后一个变量），并把重试日志留档 —— <b>失败发生在第几包、发出后几秒断连</b>这两个数字是下一轮定案依据。v29 的 OTA 保持 250ms 间隔，按控制台分包（每 256B 需 2 条 <code>03</code> + 1 条 <code>02</code>，共约 1536 次写）估算<b>约 6~8 分钟</b>，属正常，勿误判为卡死。</p>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2243,7 +2243,9 @@ function calculateCRC(localData) {
 async function sendFile(address, data) {
 	// 回退到 build v25 控制台的流程形态（用户 OTA 一直正常的时期）：
 	// 只有 e100 停刷新 + 2.5 秒等待，直接进擦除。
-	// build v26 起新增的「20 秒等待 / 无害预热 0100000000 / 预热失败即中止」已移除：
+	// build v26 起新增的「20 秒等待 / 预热 0100000000 / 预热失败即中止」已移除。
+	// 注意：该预热包并非无害热身包，它是 01+0x00000000 擦除命令（指向运行区而非 OTA 区），
+	// 只是被 ota.c case 1 的 address>=OTA_BANK_START 范围检查挡住没真擦；仍有 memset(256B) 与 notify 副作用。
 	// v26 时代、12:59、14:02 三次 OTA 失败日志全部死在预热这一步，而老流程没有它。
 	otaFirstWrite = true;
 	try {
