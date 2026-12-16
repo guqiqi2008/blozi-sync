@@ -1885,7 +1885,13 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <div id="view-ota" class="view" style="display:none">
 		<div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
-			<p class="tip">选择 Telink 固件 .bin 文件（文件头需为 KNLT / 4b4e4c54，选择后自动校验），链接设备后点「发送固件」。上传完成后设备自动做 CRC 校验并写入、重启进入新固件。升级过程请保持设备在附近、页面在前台，切勿锁屏。<br><b>✓ v29 已线刷实机验证（12/16 00:27~00:32 日志）：</b>连接后 <code>d9</code> 回包 18B（尾部 <code>020000</code> → 月历字库=未下发）；切月历场景 <code>e104</code>、<code>e2</code> 全 ACK；「下发字库」<code>da00</code>~<code>dac0</code> 共 193 块全部 ACK、<code>db00</code> 提交后回包变 <code>040101</code>（月历字库=有效 v1）；<code>dd</code> 校时 ACK 正常。12/16 实拍月历与逐像素定稿一致（16×16 中文、24×40 大日号、圆角、隔点虚线、红圈白字今日 16）。此前 12/15 四次失败定案仍有效（<code>otaWritePre()</code> 在 ATT 写回调里同步切连接参数），v29 已删掉该调用。<br><b>✘ 09:09 实机验证未通过（12/16）：</b>选 <code>BLOZI_BWR213_calendar_v29.bin</code>（日志 <code>固件文件CRC = c04a</code>）点「发送固件」后，<code>7f</code> / <code>d9</code> 18B（场景=0、字库=有效 v1）/ <code>e100</code> 全 ACK，但擦除阶段<b>第 1 包 <code>01</code>+<code>00020000</code> 发出后 10 秒</b>报 <code>GATT operation failed for unknown reason.</code> 并断连，未出现「✓ 固件区擦除完成」。即 v29 删掉 <code>otaWritePre()</code> 首包切连接参数后 <b>OTA 主线仍未恢复</b>，撤销「首包切参数是根因」的定案；控制台侧（15s 首包、<code>e100</code>+2.5s、回退 build v25 形态）已无更多可调项。<br><b>设备没坏</b>：中止前未执行 <code>07</code> 最终写入，运行固件完好，断电≥10 秒重接即可恢复，月历、传图、字库一切正常。<br><b>✘ 09:37~09:38 原版控制台实测：同样死在首包</b>：<a href="控制台.html">控制台.html</a>（裸 <code>writeValue</code>、无 <code>e100</code> 前置 / 无 15s 超时包装 / 无扇区间 60ms delay、先订阅 OTA 服务再连串口）选 <code>c04a</code> 的 v29.bin 直接发送 → <code>09:38:05</code> 进擦除、<code>09:38:15</code> 链接已断开（<b>第 1 包、10.0 秒</b>；10.0s 已三次：14:21 / 09:09 / 09:38）。<b>「控制台代码库」变量排除，固件侧定案加牢。</b>原版完全无超时包装，10s 只能来自浏览器 ATT 事务超时，坐实固件不回 ATT Write Response；原版 <code>handleNotify()</code> 会打印「收到数据:」，本次<b>一条都没有</b>，而 <code>ota.c</code> case 1 本应 <code>bls_att_pushNotifyData()</code> → 回调在进 case 1 后、pushNotifyData 之前即卡死/复位。未执行 <code>07</code>，固件完好，断电≥10 秒重接即恢复。<br><b>✅ 10:04 判别已做、走第二分支（12/16）</b>：在本页「底层调试工具（OTA 通道直发）」正确发 <code>0100000000</code>（日志首行「发送OTA指令: ...」），<code>10:04:19</code> 发出 → <code>10:04:29</code> <b>发送失败: GATT operation failed for unknown reason.</b> 并断连，<b>又是 10.0 秒、无任何 OTA notify 回包</b>（10.0s 已四次：14:21 / 09:09 / 09:38 / 10:04）。该命令 case 1 + address=0 被范围检查挡住<b>不擦扇区</b>，仍有 <code>memset(256B)</code> + notify，故<b>排除「<code>flash_erase_sector(0x20000)</code> 在中断上下文阻塞」分支</b>，卡点收窄到 <code>memset(256B)</code> / notify / 回调入口 → <b>v30 按 12/15 反汇编定案（记录 283/285 行）把清零/拷贝内联进 ram_code，不改擦除架构</b>，固件已编译产出、反汇编验收通过。<br><b>⏳ 当前唯一待办：线刷 v30 一次救砖</b> —— <code>BLOZI_BWR213_calendar_v30.bin</code>（130,952 B、固件文件CRC <code>b681</code>）在「线刷烧录」页写入后断电重接，再到本页选 v30 .bin 点「发送固件」做零风险 OTA 主线验证（约 6~8 分钟）。<b>在此之前不要重复点「发送固件」</b>，也不要点 final flash。<br>注：控制台 build v30 的「EPD 无响应写 + 通知流控」只作用于 EPD/串口服务，OTA 通道仍是有响应写，与本次失败无关。v29 保持 250ms 间隔，完整传输约 6~8 分钟属正常，勿误判为卡死。</p>
+			<table class="kv" style="margin-top:2px">
+				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v30.bin</code></td></tr>
+				<tr><th>版本号</th><td><b>v30</b></td></tr>
+				<tr><th>生产日期</th><td>2026-12-16</td></tr>
+				<tr><th>更新内容</th><td>修复 OTA 接收端：把写回调里的清零/拷贝改为 RAM 内联循环；v29 的月历字库与全部功能保留。</td></tr>
+			</table>
+			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。</p>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -1965,7 +1971,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
     <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
-    <li><b>✅ 排除链已闭环，v30 已产出</b>：09:09 OTA 主线验证未通过（第 1 包、10s 断连）→ 09:37~09:38 原版控制台同样失败（控制台变量排除）→ 09:59 误点串口「指令控制」无效（已留档）→ <b>10:04 正确通道发 <code>0100000000</code> 仍 10.0s 断连且无 notify 回包</b>，排除 <code>flash_erase_sector</code> 阻塞分支，卡点收窄到 <code>memset</code>/notify/回调入口。v30 已按 12/15 反汇编定案内联清零/拷贝并编译、反汇编验收通过。<b>⏳ 当前唯一待办：线刷 v30 一次救砖</b>，完成后到 OTA 页选 v30 .bin 点「发送固件」做零风险主线验证（约 6~8 分钟）；<b>在此之前不要重复点「发送固件」</b>。设备本身运行正常，断电≥10 秒重接即可。</li>
+    <li><b>⏳ 待做</b>：线刷 v30 后到 OTA 页选 v30 .bin 点「发送固件」验证主线（约 6~8 分钟），判据「✓ 固件区擦除完成」并继续传输；失败留档「第几包、几秒断连」。</li>
   </ol>
 </div>
 
