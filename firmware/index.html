@@ -22,41 +22,41 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <h1>固件下载</h1>
 <p class="sub">2.13 寸黑白红三色墨水屏 · 统一主链接 <a href="../console/">console/</a></p>
 
-<h2>当前版本：v29（已线刷实机验证 · OTA 主线待重新定位）</h2>
-<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>v28 全部功能 + 删除 OTA 首包切连接参数</b>：删掉 <code>otaWritePre()</code> 在 ATT 写回调（BLE 中断上下文）里发起的 <code>bls_l2cap_requestConnParamUpdate(24,26,0,6000)</code>，OTA 期间保持连接建立时的 250ms 间隔 / 60s 超时。月历字库链路、版式修复、v27 的 EPD 写回调修复全部保留。⚠ <b>12/16 09:09 实机验证：该改动没能让 OTA 恢复</b>（首包擦除写入 10 秒后 GATT 失败断连），已撤销「首包切参数是根因」的定案；但固件功能一切正常，当前设备运行的就是它。刷完需在 <a href="../console/">工作台</a>「月历字库」卡片点一次「下发字库」；不下发也能用，自动回退内置 12×12 字模。</div>
-<a class="dl primary" href="BLOZI_BWR213_calendar_v29.zip" download><b>⬇ v29 ZIP 包（推荐，77,466 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
-<a class="dl" href="BLOZI_BWR213_calendar_v29.bin" download><b>v29 固件 .bin（130,952 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
+<h2>当前版本：v30（OTA 接收端 RAM 内联修复版 · 待线刷一次救砖）</h2>
+<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>v29 全部功能 + OTA 写回调清零/拷贝内联进 ram_code</b>：<code>custom_otaWrite()</code> 里 4 处 <code>memset</code>/<code>memcpy</code> 改为 <code>_attribute_ram_code_</code> 本地内联循环，消除 BLE 中断上下文里 <code>tjl</code> 跳 .text 段 flash 库函数（12/15 反汇编定案、12/16 10:04 判别实证）。全局 <code>-Os</code>、<code>epd_ble_service.o</code> 单文件 <code>-O2</code>、月历字库链路、版式、v29 的连接参数改动全部保留。⚠ <b>本次需线刷一次救砖</b>：当前设备跑的 v29 接收端有此缺陷，改控制台救不了；刷入并验证 OTA 主线恢复后，以后升级继续走 OTA。字库已在 <code>0x7D000</code>，无需重发；若显示「未下发」可在 <a href="../console/">工作台</a>「月历字库」卡片点一次「下发字库」。</div>
+<a class="dl primary" href="BLOZI_BWR213_calendar_v30.zip" download><b>⬇ v30 ZIP 包（推荐，77,675 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
+<a class="dl" href="BLOZI_BWR213_calendar_v30.bin" download><b>v30 固件 .bin（130,952 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="月历字库_v28.bin" download><b>月历字库 .bin（3,100 B，备查）</b><span>控制台已内置同一份数据，一般无需下载；用于自行校验或二次下发</span></a>
-<a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v29.bin"><b>v29 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>✅ <b>v29 已线刷实机验证通过（12/16 00:27~00:32 日志）：</b><code>d9</code> 回包 18B（<code>DA</code>/<code>DB</code> 字库状态字段生效）；切月历 <code>e104</code> 全 ACK；「下发字库」<code>da00</code>~<code>dac0</code> 共 193 块全部 ACK，<code>db00</code> 提交 CRC32 <code>0xe62b078d</code> 通过后状态变「有效 v1」；12/16 月历实拍与逐像素定稿一致（16×16 中文、24×40 原生大日号、圆角卡片、隔点虚线、红圈白字今日 16、冬月初八、6天后冬至）。<b>已下发过的字库无需重发</b>（在 <code>0x7D000</code>，OTA/线刷擦除范围 <code>0x00000~0x3FFFF</code> 不覆盖）。<br><b>✘ OTA 主线验证已做、未通过（12/16 09:09）</b>：留档「第 1 包 <code>01</code>+<code>00020000</code>、发出后 10 秒断连」；日志 <code>固件文件CRC = c04a</code> 确认选对文件，<code>7f</code> / <code>d9</code> 18B（字库=有效 v1）/ <code>e100</code> 全 ACK，唯独擦除首包报 <code>GATT operation failed for unknown reason.</code> 并断连。即 v29 删掉首包切参数后 OTA 仍未恢复，<b>撤销「首包切参数是根因」的定案</b>；控制台侧（15s 首包、<code>e100</code>+2.5s、回退 build v25 形态）已无更多可调项。中止前不执行 <code>07</code> 最终写入，固件完好，断电≥10 秒重接可恢复，<b>不是砖</b>。<br><b>✘ 09:37~09:38 原版控制台分流已做、未通过</b>：<a href="../console/控制台.html">控制台.html</a>（裸 <code>writeValue</code>、无 <code>e100</code> 前置 / 无 15s 超时包装 / 无扇区间 60ms delay、先订阅 OTA 服务）直接选 <code>c04a</code> 的 v29.bin 发送，<code>09:38:05</code> 进擦除、<code>09:38:15</code> 链接已断开（<b>第 1 包、10.0 秒</b>；10.0s 已三次）。<b>「控制台代码库」这个唯一未隔离变量排除，固件侧定案加牢</b>：原版无超时包装，10s 只能来自浏览器 ATT 事务超时；其 <code>handleNotify()</code> 会打印「收到数据:」，本次一条都没有，而 <code>ota.c</code> case 1 本应 pushNotifyData → 回调在 pushNotifyData 之前即卡死/复位。未执行 <code>07</code>，固件完好，断电≥10 秒重接即恢复。<br><b>⏳ 当前唯一待办（零成本、不用线刷）</b>：工作台 OTA 页「底层调试工具（OTA 通道直发）」卡片的「原始指令」框单独发 <code>0100000000</code>（<b>须点「发送指令(OTA)」、日志首行为「发送OTA指令: ...」</b>；09:59 曾误点「图片与模式」页「指令控制」的「发送指令」走串口服务，未进 OTA 特征值，该次判别无效）（<code>case 1</code> + address=0，被范围检查挡住<b>不真擦扇区</b>，但仍 <code>memset(256B)</code> + notify）—— 有回包则卡点在真擦首包的 <code>flash_erase_sector(0x20000)</code> 于中断上下文阻塞，同样断连则卡点在 memset/notify/回调入口。正式 OTA 前断电重接清掉 <code>crc_out</code>，<b>不要点 final flash</b>。判别后再决定是否 <code>05</code>/<code>04</code> 细分或编 v30 线刷一次救砖，<b>在此之前不要重复点「发送固件」</b>。<br>版本说明：v29 镜像合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
+<a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v30.bin"><b>v30 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
+<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>✅ <b>v29 已线刷实机验证通过（12/16 00:27~00:32 日志）：</b><code>d9</code> 回包 18B（<code>DA</code>/<code>DB</code> 字库状态字段生效）；切月历 <code>e104</code> 全 ACK；「下发字库」<code>da00</code>~<code>dac0</code> 共 193 块全部 ACK，<code>db00</code> 提交 CRC32 <code>0xe62b078d</code> 通过后状态变「有效 v1」；12/16 月历实拍与逐像素定稿一致（16×16 中文、24×40 原生大日号、圆角卡片、隔点虚线、红圈白字今日 16、冬月初八、6天后冬至）。<b>已下发过的字库无需重发</b>（在 <code>0x7D000</code>，OTA/线刷擦除范围 <code>0x00000~0x3FFFF</code> 不覆盖）。<br><b>✘ OTA 主线验证已做、未通过（12/16 09:09）</b>：留档「第 1 包 <code>01</code>+<code>00020000</code>、发出后 10 秒断连」；日志 <code>固件文件CRC = c04a</code> 确认选对文件，<code>7f</code> / <code>d9</code> 18B（字库=有效 v1）/ <code>e100</code> 全 ACK，唯独擦除首包报 <code>GATT operation failed for unknown reason.</code> 并断连。即 v29 删掉首包切参数后 OTA 仍未恢复，<b>撤销「首包切参数是根因」的定案</b>；控制台侧（15s 首包、<code>e100</code>+2.5s、回退 build v25 形态）已无更多可调项。中止前不执行 <code>07</code> 最终写入，固件完好，断电≥10 秒重接可恢复，<b>不是砖</b>。<br><b>✘ 09:37~09:38 原版控制台分流已做、未通过</b>：<a href="../console/控制台.html">控制台.html</a>（裸 <code>writeValue</code>、无 <code>e100</code> 前置 / 无 15s 超时包装 / 无扇区间 60ms delay、先订阅 OTA 服务）直接选 <code>c04a</code> 的 v29.bin 发送，<code>09:38:05</code> 进擦除、<code>09:38:15</code> 链接已断开（<b>第 1 包、10.0 秒</b>；10.0s 已三次）。<b>「控制台代码库」这个唯一未隔离变量排除，固件侧定案加牢</b>：原版无超时包装，10s 只能来自浏览器 ATT 事务超时；其 <code>handleNotify()</code> 会打印「收到数据:」，本次一条都没有，而 <code>ota.c</code> case 1 本应 pushNotifyData → 回调在 pushNotifyData 之前即卡死/复位。未执行 <code>07</code>，固件完好，断电≥10 秒重接即恢复。<br><b>✅ 10:04 判别已做、走第二分支</b>：工作台 OTA 页「底层调试工具（OTA 通道直发）」正确发 <code>0100000000</code>（日志首行「发送OTA指令: ...」），<code>10:04:19</code> 发出 → <code>10:04:29</code> <b>发送失败: GATT operation failed for unknown reason.</b> 并断连，又是 <b>10.0 秒、无任何 OTA notify 回包</b>（10.0s 已四次：14:21 / 09:09 / 09:38 / 10:04）。该命令 case 1 不擦扇区、仍有 memset+notify → <b>排除 <code>flash_erase_sector(0x20000)</code> 阻塞分支</b>，卡点收窄到 memset/notify/回调入口；<b>v30 已按 12/15 反汇编定案（记录 283/285 行）把清零/拷贝内联进 ram_code，编译与反汇编验收通过</b>。<br><b>⏳ 当前唯一待办：线刷 v30 一次救砖</b> —— 在 <a href="../console/">工作台</a>「线刷烧录」页写入 v30 .bin 后断电重接，再到 OTA 页选 v30 .bin 点「发送固件」做零风险主线验证（约 6~8 分钟）。<b>在此之前不要重复点「发送固件」</b>，也不要点 final flash；设备本身运行正常，断电≥10 秒重接即可。<br>版本说明：v30 镜像合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
 
-<h2>校验值（v29）</h2>
+<h2>校验值（v30）</h2>
 <table>
-<tr><th>大小</th><td><code>130,952 B</code>（128KiB 上限余 120 B）</td></tr>
-<tr><th>MD5</th><td><code>c809459bd2ffcf65e68e51de3dbbd6a2</code></td></tr>
-<tr><th>CRC32(去尾4)</th><td><code>0xd4a92bd3</code></td></tr>
-<tr><th>CRC32(全)</th><td><code>0xc9f34721</code></td></tr>
-<tr><th>OTA 和校验</th><td><code>4647</code></td></tr>
-<tr><th>固件文件CRC</th><td><code>c04a</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
+<tr><th>大小</th><td><code>130,952 B</code>（128KiB 上限余 120 B，与 v29 相同）</td></tr>
+<tr><th>MD5</th><td><code>b7f7054e718a59760bfa4c444c6c7bb6</code></td></tr>
+<tr><th>CRC32(去尾4)</th><td><code>0xc6889fdb</code></td></tr>
+<tr><th>CRC32(全)</th><td><code>0xfcdb0de4</code></td></tr>
+<tr><th>固件文件CRC</th><td><code>b681</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
 <tr><th>字库 CRC32</th><td><code>0xe62b078d</code>（数据区 3,084 B）</td></tr>
 </table>
 
 <h2>线刷与使用方法</h2>
 <ol>
 <li>断电≥10 秒重接，确认工作台能连上、<code>7f</code> 探测 ACK 正常（不是砖）。</li>
-<li>✅ <b>已完成</b>：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v29.bin</code>、断电重接（本次救砖，仅此一次）。</li>
+<li><b>⏳ 待做（本次唯一动作）</b>：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v30.bin</code>、断电重接（本次救砖，仅此一次）。此前 v29 那次线刷已完成并实机验证。</li>
 <li>电脑 Chrome/Edge 按 <code>Ctrl+F5</code> 清缓存后打开 <a href="../console/">统一主链接工作台</a>，连接 <code>BLZ_</code> 开头设备。</li>
 <li>看「月历字库」卡片状态，显示「未下发」时点「下发字库」（193 块，约 10~20 秒），等状态变「已下发」。</li>
 <li>切「月历模式1」看 16×16 中文、24×40 原生大日号、圆角卡片与隔点虚线；三色全刷约 18 秒。</li>
 <li>顺带确认传图仍正常：切「图片」→ 点「立即上传到屏幕」，日志走完 1/6~6/6 并出图。</li>
-<li>✘ <b>OTA 主线验证已做、未通过（12/16 09:09）</b>：留档「第 1 包、发出后 10 秒断连」，与 12/15 14:21 形态一致；已撤销「首包切参数是根因」的定案，控制台侧无更多可调项。✅ <b>原版控制台分流已做、未通过（09:37~09:38）</b>：同样首包 10.0s 断连、无任何 notify 回包 → 控制台变量排除、固件侧定案加牢。<b>⏳ 当前唯一待办（零成本、不用线刷）</b>：OTA 页「底层调试工具」的「原始指令」框<b>点「发送指令(OTA)」</b>单独发 <code>0100000000</code>（case 1 但不擦扇区；09:59 误点串口「指令控制」的「发送指令」无效，待办不变），有回包 → 卡点在 <code>flash_erase_sector</code>；同样断连 → 卡点在 memset/notify/回调入口。之后再决定是否 <code>05</code>/<code>04</code> 细分或编 v30 线刷一次。在此之前不要重复点「发送固件」；设备本身运行正常，断电≥10 秒重接即可。</li>
+<li><b>✅ 排除链闭环，v30 已产出</b>：09:09 OTA 主线验证未通过（第 1 包、10s 断连）→ 09:37~09:38 原版控制台同样失败（控制台变量排除）→ 09:59 误点串口「指令控制」无效（已留档）→ <b>10:04 正确通道发 <code>0100000000</code> 仍 10.0s 断连且无 notify 回包</b>，排除 <code>flash_erase_sector</code> 阻塞分支，卡点收窄到 memset/notify/回调入口。<b>⏳ 当前唯一待办：线刷 v30 一次救砖</b>，完成后到 OTA 页选 v30 .bin（固件文件CRC <code>b681</code>）点「发送固件」做零风险主线验证（约 6~8 分钟）；<b>在此之前不要重复点「发送固件」</b>。设备本身运行正常，断电≥10 秒重接即可。</li>
 </ol>
-<div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>/workspace/BLOZI_BWR213_calendar_v29.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
+<div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>/workspace/BLOZI_BWR213_calendar_v30.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
 
 <h2>历史版本</h2>
+<a class="dl" href="BLOZI_BWR213_calendar_v29.bin" download><b>v29 .bin（130,952 B）· 删首包切参数版</b><span>MD5 c809459bd2ffcf65e68e51de3dbbd6a2 / CRC 0xd4a92bd3 / 固件文件CRC c04a；删除 otaWritePre() 首包切参数但实机未修复 OTA，当前设备跑的就是它，功能正常，仅作回退</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v28.bin" download><b>v28 .bin（130,952 B）· 月历字库版</b><span>MD5 0971e7d63b605a70618b9b83326449ad / CRC 0xf9e60d4d / 和校验 5c10；v29 之前的版本，OTA 接收端未修，仅作对比</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v27.bin" download><b>v27 .bin（130,136 B）· 线刷正式版</b><span>MD5 9ceb3c1430ce94b89ced48e4aa1a1166 / CRC 0x2f3c8b55 / 和校验 8f7d；EPD 写回调定案修复，实机验证通过，不含月历字库链路</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v25.bin" download><b>v25 .bin（130,100 B）· OTA 用</b><span>MD5 07c1aee16e70d0ffceaf746e39b8a51d / CRC 0x4887dfa3 / 和校验 9af4；修复台历刷新循环</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v26.bin" download><b>v26 .bin（130,100 B）· 线刷专用</b><span>MD5 4aab81400cea10e81c6667360e8a5312 / CRC 0xccfa0592 / 和校验 9cd9；放宽 OTA 连接参数，不可 OTA</span></a>
-<p class="old">更早版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（有台历刷新循环 bug，仅回退时用）。ZIP 包：<a href="BLOZI_BWR213_calendar_v29.zip">v29</a> · <a href="BLOZI_BWR213_calendar_v28.zip">v28</a> · <a href="BLOZI_BWR213_calendar_v27.zip">v27</a> · <a href="BLOZI_BWR213_calendar_v25.zip">v25</a> · <a href="BLOZI_BWR213_calendar_v26.zip">v26</a></p>
+<p class="old">更早版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（有台历刷新循环 bug，仅回退时用）。ZIP 包：<a href="BLOZI_BWR213_calendar_v30.zip">v30</a> · <a href="BLOZI_BWR213_calendar_v29.zip">v29</a> · <a href="BLOZI_BWR213_calendar_v28.zip">v28</a> · <a href="BLOZI_BWR213_calendar_v27.zip">v27</a> · <a href="BLOZI_BWR213_calendar_v25.zip">v25</a> · <a href="BLOZI_BWR213_calendar_v26.zip">v26</a></p>
 </div></body></html>
