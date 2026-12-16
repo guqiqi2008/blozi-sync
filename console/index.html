@@ -1940,9 +1940,9 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <div class="hero">
     <div class="ver-badge"><span>NEXT</span><b>v30</b><span>OTA 接收端 RAM 内联修复版</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">待线刷一次救砖</span>BLOZI_BWR213_calendar_v30.bin</h4>
-      <p><b>这是什么：</b>v29 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 把 OTA 写回调 <code>custom_otaWrite()</code> 里 4 处 <code>memset</code>/<code>memcpy</code> 改为 <code>_attribute_ram_code_</code> 本地内联循环。12/15 反汇编定案：全局 <code>-Os</code> 下这 4 处会 <code>tjl</code> 跳 .text 段 flash 库函数 <code>memset@0x82f6</code> / <code>memcpy@0x8306</code>，而该回调在 BLE 中断上下文执行，与 v27 修 EPD 写回调同根；交付前反汇编确认 4 次 <code>tjl</code> 全部消失。<br>
-      <b>该不该用：</b>当前设备跑的是线刷进去的 v29，月历/字库/传图一切正常，但 OTA 主线未恢复；按「线刷只作救砖」规则，本次属「固件接收端有缺陷」的救砖，<b>需要线刷一次</b>。刷入并验证 OTA 主线恢复后，以后升级继续走 OTA。<br>
+      <h4><span class="pill">OTA 主线待定位</span>BLOZI_BWR213_calendar_v30.bin</h4>
+      <p><b>这是什么：</b>v29 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 把 OTA 写回调 <code>custom_otaWrite()</code> 里 4 处清零/拷贝改为 RAM 内联循环。<br>
+      <b>该不该用：</b>升级始终以 OTA 为主线，线刷只作救砖；若设备当前接收端存在 OTA 缺陷，需线刷本 .bin 一次。<br>
       <b>怎么打开：</b>在「线刷烧录」页选本 .bin 写入，完成后断电重接；再到 OTA 页选本 v30 .bin（日志「固件文件CRC = b681」）点「发送固件」做零风险路径验证。</p>
     </div>
   </div>
@@ -1966,12 +1966,12 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
     <li>断电≥10 秒重接，确认能连上、<code>7f</code> 探测 ACK 正常（历次中止都未执行 <code>07</code> 最终写入，固件完好，不是砖）。</li>
-    <li><b>⏳ 待做（本次唯一动作）</b>：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v30.bin</code>、断电重接。这是按「固件有问题才线刷」规则的一次救砖：v29 的 OTA 接收端缺陷在固件侧（<code>custom_otaWrite</code> 跳 flash 库函数），改控制台救不了。此前 v29 那次线刷已完成并实机验证。</li>
+    <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v30.bin</code>、断电重接。</li>
     <li>回到本工作台「图片与模式」，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备。</li>
     <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
     <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
-    <li><b>⏳ 待做</b>：线刷 v30 后到 OTA 页选 v30 .bin 点「发送固件」验证主线（约 6~8 分钟），判据「✓ 固件区擦除完成」并继续传输；失败留档「第几包、几秒断连」。</li>
+    <li>OTA 页选 v30 .bin 点「发送固件」验证主线（约 6~8 分钟），判据「✓ 固件区擦除完成」并继续传输；失败留档「第几包、几秒断连」。</li>
   </ol>
 </div>
 
@@ -2000,7 +2000,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice info"><b>当前配套：</b>待线刷固件 <code>BLOZI_BWR213_calendar_v30.bin</code>（130,952 B，线刷）；线刷完成后断电重接，回到「图片与模式」连接蓝牙，用 <code>0xFE</code> 回读版本确认。</div>
+  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v30.bin</code>（130,952 B）；线刷完成后断电重接，回到「图片与模式」连接蓝牙查看持久状态。</div>
 </div>
 
 <div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
