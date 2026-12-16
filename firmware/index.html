@@ -23,12 +23,12 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <p class="sub">2.13 寸黑白红三色墨水屏 · 统一主链接 <a href="../console/">console/</a></p>
 
 <h2>当前版本：v31（OTA 接收端 switch 分发修复版）</h2>
-<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容：</b>把 OTA 写回调 <code>custom_otaWrite()</code> 的 <code>switch</code> 改成 <code>if/else if</code> 链，消除跳转表间接跳转、恢复 OTA 主线；v30 的 RAM 内联修复、月历字库与全部功能保留，全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 不变。字库在 <code>0x7D000</code>，全片擦除后需重新下发，显示「未下发」时可在 <a href="../console/">工作台</a>「月历字库」卡片点一次「下发字库」。</div>
+<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容：</b>把 OTA 写回调 <code>custom_otaWrite()</code> 的 <code>switch</code> 改成 <code>if/else if</code> 链，消除跳转表间接跳转、恢复 OTA 主线（实机验证通过）；v30 的 RAM 内联修复、月历字库与全部功能保留，全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 不变。字库在 <code>0x7D000</code>，全片擦除后需重新下发，显示「未下发」时可在 <a href="../console/">工作台</a>「月历字库」卡片点一次「下发字库」。</div>
 <a class="dl primary" href="BLOZI_BWR213_calendar_v31.zip" download><b>⬇ v31 ZIP 包（推荐，77,811 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v31.bin" download><b>v31 固件 .bin（130,952 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="月历字库_v28.bin" download><b>月历字库 .bin（3,100 B，备查）</b><span>控制台已内置同一份数据，一般无需下载；用于自行校验或二次下发</span></a>
 <a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v31.bin"><b>v31 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>当前最新版本 v31（生产日期 2026-12-16），更新内容：修复 OTA 接收端 switch 跳转表间接跳转，恢复 OTA 主线；v30 的 RAM 内联修复与月历字库等全部功能保留。<b>⏳ 当前待办</b>：线刷 v31 一次（已确认）后用同版 .bin 做 OTA 零风险验证；确认前不要重复点「发送固件」。字库在 <code>0x7D000</code>，全片擦除后需重新下发。<br>版本说明：v31 镜像合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
+<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>当前最新版本 v31（生产日期 2026-12-16），更新内容：修复 OTA 接收端 switch 跳转表间接跳转，恢复 OTA 主线（实机验证通过）；v30 的 RAM 内联修复与月历字库等全部功能保留。<b>⏳ 当前待办</b>：断电重接确认设备已运行 v31；如需月历，先下发字库并校时。字库在 <code>0x7D000</code>，全片擦除后需重新下发。<br>版本说明：v31 镜像合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
 
 <h2>校验值（v31）</h2>
 <table>
@@ -48,7 +48,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <li>看「月历字库」卡片状态，显示「未下发」时点「下发字库」（193 块，约 10~20 秒），等状态变「已下发」。</li>
 <li>切「月历模式1」看 16×16 中文、24×40 原生大日号、圆角卡片与隔点虚线；三色全刷约 18 秒。</li>
 <li>顺带确认传图仍正常：切「图片」→ 点「立即上传到屏幕」，日志走完 1/6~6/6 并出图。</li>
-<li><b>⏳ 当前待办</b>：线刷 v31 一次（已确认）后用同版 .bin 做 OTA 零风险验证；在此之前不要重复点「发送固件」。</li>
+<li><b>⏳ 当前待办</b>：断电重接确认设备已运行 v31；如需月历，先下发字库并校时。</li>
 </ol>
 <div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>/workspace/BLOZI_BWR213_calendar_v31.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
 
