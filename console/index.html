@@ -1889,7 +1889,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v31.bin</code></td></tr>
 				<tr><th>版本号</th><td><b>v31</b></td></tr>
 				<tr><th>生产日期</th><td>2026-12-16</td></tr>
-				<tr><th>更新内容</th><td>修复 OTA 接收端 switch 跳转表间接跳转，恢复 OTA 主线；v30 的 RAM 内联修复与月历字库等全部功能保留。</td></tr>
+				<tr><th>更新内容</th><td>修复 OTA 接收端 switch 跳转表间接跳转，恢复 OTA 主线（实机验证通过）；v30 的 RAM 内联修复与月历字库等全部功能保留。</td></tr>
 			</table>
 			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。</p>
 			<div class="btn-row">
@@ -1940,7 +1940,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <div class="hero">
     <div class="ver-badge"><span>NEXT</span><b>v31</b><span>OTA 接收端 switch 分发修复版</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">OTA 主线修复</span>BLOZI_BWR213_calendar_v31.bin</h4>
+      <h4><span class="pill">OTA 主线已恢复</span>BLOZI_BWR213_calendar_v31.bin</h4>
       <p><b>这是什么：</b>v30 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 把 OTA 写回调 <code>custom_otaWrite()</code> 的 <code>switch</code> 改 <code>if/else</code> 链，消除跳转表间接跳转。<br>
       <b>该不该用：</b>升级始终以 OTA 为主线，线刷只作救砖；本次已确认按救砖例外线刷一次，验证同版 OTA 通过后不再线刷。<br>
       <b>怎么打开：</b>在「线刷烧录」页选本 .bin 写入，完成后断电重接；再到 OTA 页选本 v31 .bin（日志「固件文件CRC = ca03」）点「发送固件」做零风险路径验证。</p>
@@ -1971,7 +1971,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
     <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
-    <li><b>⏳ 当前待办</b>：线刷 v31 一次（已确认）后用同版 .bin 做 OTA 零风险验证；在此之前不要重复点「发送固件」。</li>
+    <li><b>⏳ 当前待办</b>：断电重接确认设备已运行 v31；如需月历，先下发字库并校时。</li>
   </ol>
 </div>
 
