@@ -28,7 +28,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <a class="dl" href="BLOZI_BWR213_calendar_v30.bin" download><b>v30 固件 .bin（130,952 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="月历字库_v28.bin" download><b>月历字库 .bin（3,100 B，备查）</b><span>控制台已内置同一份数据，一般无需下载；用于自行校验或二次下发</span></a>
 <a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v30.bin"><b>v30 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>当前最新版本 v30（生产日期 2026-12-16），更新内容：OTA 接收端 RAM 内联修复（实机验证未通过，主线待定位），v29 的月历字库与全部功能保留。<b>⏳ 当前待办</b>：OTA 通道判别已做完，下一步按工作台 OTA 页说明做一次零成本判别，再按结果决定是否出最小测试固件隔离；确认前不要重复点「发送固件」。字库在 <code>0x7D000</code>，全片擦除后需重新下发。<br>版本说明：v30 镜像合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
+<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>当前最新版本 v30（生产日期 2026-12-16），更新内容：OTA 接收端 RAM 内联修复（实机验证未通过，主线待定位），v29 的月历字库与全部功能保留。<b>⏳ 当前待办</b>：OTA 页「底层调试工具」发 <code>99</code> 测回调入口，再按结果决定下一步；确认前不要重复点「发送固件」。字库在 <code>0x7D000</code>，全片擦除后需重新下发。<br>版本说明：v30 镜像合规（130,952 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
 
 <h2>校验值（v30）</h2>
 <table>
@@ -48,7 +48,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <li>看「月历字库」卡片状态，显示「未下发」时点「下发字库」（193 块，约 10~20 秒），等状态变「已下发」。</li>
 <li>切「月历模式1」看 16×16 中文、24×40 原生大日号、圆角卡片与隔点虚线；三色全刷约 18 秒。</li>
 <li>顺带确认传图仍正常：切「图片」→ 点「立即上传到屏幕」，日志走完 1/6~6/6 并出图。</li>
-<li><b>⏳ 当前待办</b>：OTA 通道判别已做完，下一步做一次零成本判别（回调是否被执行），再按结果决定是否出最小测试固件隔离；在此之前不要重复点「发送固件」。</li>
+<li><b>⏳ 当前待办</b>：OTA 页「底层调试工具」发 <code>99</code>（无害命令）测回调入口，再按结果决定下一步；在此之前不要重复点「发送固件」。</li>
 </ol>
 <div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>/workspace/BLOZI_BWR213_calendar_v30.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
 
