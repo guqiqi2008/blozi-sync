@@ -1852,6 +1852,18 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 		</div>
 
 <div class="card">
+			<h3>课表跨天刷新</h3>
+			<div class="btn-row" style="margin-top:10px;align-items:center;flex-wrap:wrap">
+				<label class="field" style="display:flex;align-items:center;gap:6px">
+					<input type="checkbox" id="rollover-enable" checked style="width:auto"> 课表跨天刷新
+				</label>
+				<span class="field">到 <input type="time" id="rollover-time" value="18:00" style="width:110px"> 后自动显示次日课表</span>
+				<button type="button" onclick="setRollover()">保存刷新时间</button>
+			</div>
+			<p class="tip">开启后，每天到设定时刻整屏（日期/星期/课表/留言）自动切换到第二天；过了午夜画面自然连续，不会重复跳转。关闭则始终显示当天。</p>
+		</div>
+
+<div class="card">
 			<h3>当日天气</h3>
 			<div class="btn-row">
 				<span class="field">城市 <input type="text" id="weather_city" value="深圳" style="width:130px"></span>
@@ -1869,15 +1881,10 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<button id="time-setter" class="primary" onclick="setTime()">设置时间为: </button>
 				<span class="field">偏移+<input type="number" max="24" min="0" id="hour-offset" value="0" style="width:46px">小时</span>
 			</div>
-			<div class="btn-row" style="margin-top:10px;align-items:center;flex-wrap:wrap">
-				<label class="field" style="display:flex;align-items:center;gap:6px">
-					<input type="checkbox" id="rollover-enable" checked style="width:auto"> 课表跨天刷新
-				</label>
-				<span class="field">到 <input type="time" id="rollover-time" value="18:00" style="width:110px"> 后自动显示次日课表</span>
-				<button type="button" onclick="setRollover()">保存刷新时间</button>
+			<div class="btn-row" style="margin-top:10px">
 				<button type="button" onclick="readPersistState()">读取持久状态</button>
 			</div>
-			<p class="tip">开启后，每天到设定时刻整屏（日期/星期/课表/留言）自动切换到第二天；过了午夜画面自然连续，不会重复跳转。关闭则始终显示当天。<br>v21：电池断开重接会从 Flash 恢复最后一次已校时时间、课表、天气和跨天设置；断电较久后请在控制台重新点「设置时间」校正。</p>
+			<p class="tip">v21：电池断开重接会从 Flash 恢复最后一次已校时时间、课表、天气和跨天设置；断电较久后请在控制台重新点「设置时间」校正。</p>
 		</div>
     </div>
 
@@ -2406,7 +2413,7 @@ window.addEventListener('load', function () {
 
 <script>
 // ==================== 工作台导航（纯 UI 层；不触碰任何蓝牙/图片/OTA 功能函数） ====================
-const VIEW_META = {"img": ["1 图片模式", "预制图片 · 自定义上传与裁切 · 三色预览 · 下发静态显示"], "text": ["2 文字模式", "浏览器渲染自定义文字 · 多款风格字体 · 三色预览后下发（下批上线）"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 当日天气"], "settings": ["设备设置", "设置时间 · 跨天刷新 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
+const VIEW_META = {"img": ["1 图片模式", "预制图片 · 自定义上传与裁切 · 三色预览 · 下发静态显示"], "text": ["2 文字模式", "浏览器渲染自定义文字 · 多款风格字体 · 三色预览后下发（下批上线）"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
 const VIEW_IDS = ['img','text','calendar','timetable','settings','ota','firmware','flasher','mobile','advanced'];
 function go(name){
   if(!VIEW_IDS.includes(name)) name = 'img';
