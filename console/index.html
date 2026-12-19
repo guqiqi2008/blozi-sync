@@ -1874,7 +1874,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 					</select>
 				</span>
 				<span class="field">画面
-					<select id="txt_orient" onchange="b32TextRender()">
+					<select id="txt_orient" onchange="b32OrientChange()">
 						<option value="landscape">横屏预览（250×122）</option>
 						<option value="portrait">竖屏预览（122×250 旋转）</option>
 					</select>
@@ -1889,12 +1889,11 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				</span>
 			</div>
 			<div class="btn-row">
-				<span class="field" style="flex:1">标题 <input type="text" id="txt_title" value="今天，也要好好生活" maxlength="40" oninput="b32TextRender()" style="flex:1;min-width:150px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#faf9f6;color:var(--ink)"></span>
-				<span class="field" style="flex:1">底文 / 落款 <input type="text" id="txt_caption" value="我的电子纸" maxlength="65" oninput="b32TextRender()" style="flex:1;min-width:150px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#faf9f6;color:var(--ink)"></span>
+				<span class="field" style="flex:1">标题 <input type="text" id="txt_title" value="至今天的自己" maxlength="40" oninput="b32TextRender()" style="flex:1;min-width:150px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#faf9f6;color:var(--ink)"></span>
+				<span class="field" style="flex:1">底文 / 落款 <input type="text" id="txt_caption" value="我的魔法书" maxlength="65" oninput="b32TextRender()" style="flex:1;min-width:150px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#faf9f6;color:var(--ink)"></span>
 			</div>
 			<div class="btn-row">
-				<textarea id="txt_body" rows="2" placeholder="正文（支持换行）…" oninput="b32TextRender()" style="flex:1;min-width:240px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#faf9f6;color:var(--ink);font-size:14px">让重要的事，一眼就看见。
-留一张便签，记住今天的小目标。</textarea>
+				<textarea id="txt_body" rows="2" placeholder="正文（支持换行）…" oninput="b32TextRender()" style="flex:1;min-width:240px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#faf9f6;color:var(--ink);font-size:14px">最快的脚步不是冲刺，而是坚持。</textarea>
 			</div>
 			<div class="btn-row txt-seg"><b class="txt-seg-name">标题</b>
 				<span class="field">字体 <select id="txt_t_font" onchange="b32TextRender()"></select></span>
@@ -1910,7 +1909,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			</div>
 			<div class="btn-row txt-seg"><b class="txt-seg-name">底文</b>
 				<span class="field">字体 <select id="txt_c_font" onchange="b32TextRender()"></select></span>
-				<span class="field">字号 <input type="range" id="txt_c_size" min="8" max="24" value="12" oninput="b32TextRender()"><output id="txt_c_size_v">12</output> px</span>
+				<span class="field">字号 <input type="range" id="txt_c_size" min="6" max="24" value="12" oninput="b32TextRender()"><output id="txt_c_size_v">12</output> px</span>
 				<span class="field">颜色 <select id="txt_c_color" onchange="b32TextRender()"><option value="black">黑</option><option value="red">朱红</option><option value="white">白</option></select></span>
 				<span class="field">对齐 <select id="txt_c_align" onchange="b32TextRender()"><option value="right">靠右</option><option value="left">靠左</option><option value="center">居中</option></select></span>
 			</div>
@@ -3274,7 +3273,7 @@ function b32Seg(id) {
   var g = function (p) { return document.getElementById('txt_' + id + '_' + p); };
   return {
     font: g('font').value,
-    size: Math.max(8, Math.min(80, parseInt(g('size').value, 10) || 20)),
+    size: Math.max(6, Math.min(80, parseInt(g('size').value, 10) || 20)),
     color: g('color').value,
     align: g('align').value,
     bold: false
@@ -3314,7 +3313,8 @@ function b32Wrap(ctx, text, maxW) {
 function b32DrawSeg(ctx, text, box, sc, W, H) {
   if (!text) return false;
   var x = box.x * W, y = box.y * H, w = box.w * W, h = box.h * H;
-  var size = Math.max(8, Math.min(80, Math.round(sc.size * Math.min(1, W / 250))));
+  // 字号按画布长边（250）归一：横屏 250×122 不变，竖屏 122×250 不再把字号折半（原 W/250 会把底文 8~24 压成 8~12）
+  var size = Math.max(6, Math.min(80, Math.round(sc.size * Math.min(1, Math.max(W, H) / 250))));
   ctx.save();
   ctx.font = b32FontCSS(sc.font, size, sc.bold);
   ctx.fillStyle = B32_COLOR[sc.color] || '#000000';
@@ -3405,15 +3405,34 @@ function b32TextDraw(cv, cfg) {
   var PW = 250, PH = 122;
   var vert = (cfg.deg % 180) === 90;
   var lw = vert ? 122 : 250, lh = vert ? 250 : 122;
+  // 4× 超采样：在 4 倍逻辑尺寸上排版绘制，双线性缩回逻辑尺寸后按「亮度 + 红色覆盖率」阈值化。
+  // 好处：笔画边缘由 1× 硬切改为面积平均后再判定，细笔画不粘连、不断线；输出仍严格黑/白/#ff0000，与既有三色口径一致。
+  var SS = 4;
+  var hi = document.createElement('canvas'); hi.width = lw * SS; hi.height = lh * SS;
+  var hc = hi.getContext('2d');
+  hc.fillStyle = '#ffffff'; hc.fillRect(0, 0, hi.width, hi.height);
+  hc.save(); hc.scale(SS, SS);
+  var clipped = (B32_TPL[cfg.tpl] || B32_TPL.quote)(hc, cfg, lw, lh);
+  hc.restore();
   var off = document.createElement('canvas'); off.width = lw; off.height = lh;
-  var c = off.getContext('2d');
-  c.fillStyle = '#ffffff'; c.fillRect(0, 0, lw, lh);
-  var clipped = (B32_TPL[cfg.tpl] || B32_TPL.quote)(c, cfg, lw, lh);
+  var oc = off.getContext('2d');
+  oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = 'high';
+  oc.drawImage(hi, 0, 0, lw, lh);
+  var img = oc.getImageData(0, 0, lw, lh), d = img.data;
+  for (var i = 0; i < d.length; i += 4) {
+    var r = d[i], g = d[i + 1], b = d[i + 2];
+    var isRed = (r > 70) && ((r - Math.max(g, b)) > 90);
+    if (isRed) { d[i] = 255; d[i + 1] = 0; d[i + 2] = 0; }
+    else { var lum = 0.299 * r + 0.587 * g + 0.114 * b; var w2 = lum >= 125; d[i] = d[i + 1] = d[i + 2] = w2 ? 255 : 0; }
+    d[i + 3] = 255;
+  }
+  oc.putImageData(img, 0, 0);
   var p = cv.getContext('2d');
   p.fillStyle = '#ffffff'; p.fillRect(0, 0, PW, PH);
   p.save();
   p.translate(PW / 2, PH / 2);
   p.rotate(cfg.deg * Math.PI / 180);
+  p.imageSmoothingEnabled = false;
   p.drawImage(off, -lw / 2, -lh / 2);
   p.restore();
   b32Triple(cv);
@@ -3454,9 +3473,36 @@ var B32_TPL_PRESET = {
   vertical: { b: { size: 20, color: 'black', align: 'right' } },
   big:      { b: { size: 48, color: 'black', align: 'center' } }
 };
+// 竖屏（122×250）字号不再折半后，notice/quote 的 26px 标题在窄画布上会折成 2 行、超出标题区 1 行：
+// notice 标题框 107px → 竖屏预设 22；quote 标题框 98px → 竖屏预设 20（仍可手动调回去，联动只在这两个默认值之间）
+var B32_TPL_PRESET_PORTRAIT = {
+  notice: { t: { size: 22 } },
+  quote:  { t: { size: 20 } }
+};
+function b32OrientChange() {
+  var orient = document.getElementById('txt_orient').value;
+  var tpl = document.getElementById('txt_tpl').value;
+  var ts = document.getElementById('txt_t_size');
+  var base = B32_TPL_PRESET[tpl], port = B32_TPL_PRESET_PORTRAIT[tpl];
+  if (ts && base && base.t && port && port.t) {
+    var lv = String(base.t.size), pv = String(port.t.size);
+    if (orient === 'portrait' && ts.value === lv) ts.value = pv;
+    else if (orient === 'landscape' && ts.value === pv) ts.value = lv;
+  }
+  b32TextRender();
+}
 function b32TplChange() {
-  var p = B32_TPL_PRESET[document.getElementById('txt_tpl').value];
+  var tpl = document.getElementById('txt_tpl').value;
+  var p = B32_TPL_PRESET[tpl];
   if (p) {
+    if (document.getElementById('txt_orient').value === 'portrait' && B32_TPL_PRESET_PORTRAIT[tpl]) {
+      // 竖屏下套用竖屏预设：先复制基础预设，再按段覆盖竖屏字号
+      var q = {}; ['t', 'b', 'c'].forEach(function (k) { if (p[k]) q[k] = Object.assign({}, p[k]); });
+      Object.keys(B32_TPL_PRESET_PORTRAIT[tpl]).forEach(function (k) {
+        q[k] = Object.assign(q[k] || {}, B32_TPL_PRESET_PORTRAIT[tpl][k]);
+      });
+      p = q;
+    }
     ['t', 'b', 'c'].forEach(function (k) {
       if (!p[k]) return;
       Object.keys(p[k]).forEach(function (a) {
