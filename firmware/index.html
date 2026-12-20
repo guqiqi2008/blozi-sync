@@ -20,7 +20,7 @@ th{color:#777;font-weight:normal;width:150px}
 ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 </style></head><body><div class="wrap">
 <h1>固件下载</h1>
-<p class="sub">2.13 寸黑白红三色墨水屏 · 统一主链接 <a href="../console/">console/</a></p>
+<p class="sub">2.13 寸黑白红三色墨水屏 · 统一主链接 <a href="../">console/</a></p>
 
 <h2>当前版本：v33（P0 资源包协议版 · 候选待实机验证）</h2>
 <div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容：</b>新增 <code>BFP1</code> 资源包协议：<code>0xD3</code> 分块写（19 B：<code>[D3][slot][blk][16B]</code>）、<code>0xDC</code> 校验提交（12 B）、<code>0xCE</code> 槽清单（14 页 × 20 B，每页 4 槽）；资源区 <code>0x40000~0x75FFF</code> 共 54 槽 × 4 KB，资源包与字库/图像无关、OTA 不擦除。为腾出空间，移除仅诊断用的 <code>0xD4 / 0xD5</code> 回传与探针、统计代码（新增 <code>0xD3/0xDC/0xCE</code> 三个命令，总量 130,904 B，比 v32 少 48 B）；v32 的 OTA 写回范围修复、v31 的 switch 分发修复、月历字库与全部功能保留；<code>ota.c</code>、<code>cal_font</code>、<code>DA/DB</code>、<code>D9</code> 与 <code>0x7D000</code> 字库均未动。全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 不变。<b>本版为候选版，尚未实机验证</b>；v32 可直接 OTA 到 v33。字库仍在 <code>0x7D000</code>，全片擦除后需重新下发。</div>
@@ -44,7 +44,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <ol>
 <li>断电≥10 秒重接，确认工作台能连上、<code>7f</code> 探测 ACK 正常（不是砖）。</li>
 <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v33.bin</code>、断电重接。</li>
-<li>电脑 Chrome/Edge 按 <code>Ctrl+F5</code> 清缓存后打开 <a href="../console/">统一主链接工作台</a>，连接 <code>BLZ_</code> 开头设备。</li>
+<li>电脑 Chrome/Edge 按 <code>Ctrl+F5</code> 清缓存后打开 <a href="../">统一主链接工作台</a>，连接 <code>BLZ_</code> 开头设备。</li>
 <li>看「月历字库」卡片状态，显示「未下发」时点「下发字库」（193 块，约 10~20 秒），等状态变「已下发」。</li>
 <li>看「月历周历 → 表盘资源包」卡片：v33 应显示「已查询 · 54 槽，已安装 0 个」，并列出在线清单里的表盘；v32 及更早只回 2 B ACK，会显示「固件不支持（需 v33 及以上）」。首个资源包写入前建议先做 <code>0x40000~0x75FFF</code> 读回确认全 <code>0xFF</code>。</li>
 <li>切「月历模式1」看 16×16 中文、24×40 原生大日号、圆角卡片与隔点虚线；三色全刷约 18 秒。</li>
