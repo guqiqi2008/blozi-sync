@@ -731,7 +731,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v32.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v33.bin';
 
 		function delay(delayInms) {
 		  return new Promise(resolve => {
@@ -1086,6 +1086,203 @@ function intToHex(intIn, bytes=4) {
 			} finally { calfSending = false; }
 		}
 
+		// ==================== v33 资源包协议（BFP1 槽位 · 0xD3/0xDC/0xCE） ====================
+		// 资源区 0x40000~0x75FFF：54 槽 × 4KB（表盘体系-存储与下发规划.md §3）；OTA/线刷不触及，仅全片擦除会清。
+		// 数据驱动：faces/manifest.json 列出「表盘 → 资源包(槽位/文件/版本)」；发送走通用
+		// sendFacePack()：0xD3 分块写(19B/块) → 0xDC 提交(12B, 固件重算 CRC 才写头) → 0xCE 清单(14 页×20B)。
+		const FACE_SLOTS = 54;
+		const FACE_FW_VER = 33;
+		let faceManifest = null;
+		let faceSlotInfo = {};
+		let faceListPages = 0;
+		let facePackSending = false;
+
+		function faceEsc(s) {
+			return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+				return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+			});
+		}
+
+		function faceCrc32(a) { // 与固件 cal_font.c / face_pack.c 相同的 CRC32（反射 0xEDB88320）
+			let c = 0xFFFFFFFF;
+			for (let i = 0; i < a.length; i++) {
+				c ^= a[i];
+				for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+			}
+			return (c ^ 0xFFFFFFFF) >>> 0;
+		}
+
+		function setFaceSlotState(txt) {
+			const el = document.getElementById('face-slot-state');
+			if (!el) return;
+			el.textContent = txt;
+			el.style.color = txt.indexOf('已查询') >= 0 ? 'var(--ok)'
+				: (txt.indexOf('不支持') >= 0 || txt.indexOf('未响应') >= 0 || txt.indexOf('不完整') >= 0) ? '#b26a00' : '#475467';
+		}
+
+		function faceStatusBadge(slot, pack) {
+			const info = faceSlotInfo[slot];
+			if (!info) return { txt: '未查询', color: '#667085' };
+			if (info.status === 0) return { txt: '未安装', color: '#b26a00' };
+			if (info.status !== 1) return { txt: '损坏 · 需重发', color: '#c0392b' };
+			const want = Number(pack.ver) || 0;
+			if (want && info.ver !== want) return { txt: '已装 v' + info.ver + ' → 可更新 v' + want, color: '#1d4ed8' };
+			return { txt: '已安装 · 有效（v' + info.ver + '）', color: 'var(--ok)' };
+		}
+
+		function renderFaceCards() {
+			const box = document.getElementById('face-res-list');
+			if (!box) return;
+			const faces = (faceManifest && Array.isArray(faceManifest.faces)) ? faceManifest.faces : [];
+			if (!faces.length) { box.innerHTML = '<span style="font-size:12px;color:#667085">清单为空</span>'; return; }
+			let html = '';
+			faces.forEach(function (f, fi) {
+				const packs = Array.isArray(f.packs) ? f.packs : [];
+				html += '<div style="padding:6px 0;border-top:1px dashed var(--border)">';
+				html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>' + faceEsc(f.name || ('表盘 ' + f.scene)) + '</b>';
+				html += '<span style="font-size:12px;color:#667085">scene=' + faceEsc(f.scene) + '</span>';
+				if (f.preview) html += '<img src="' + faceEsc(f.preview) + '" alt="" style="height:24px;border-radius:4px;border:1px solid var(--border)" onerror="this.style.display=\'none\'">';
+				html += '</div>';
+				if (f.legacy) html += '<div style="font-size:12px;color:#667085;margin-top:2px">遗留槽 <code>' + faceEsc(f.legacy) + '</code>' + (f.legacy_note ? '：' + faceEsc(f.legacy_note) : '') + '</div>';
+				packs.forEach(function (p, pi) {
+					const slot = Number(p.slot);
+					const badge = (slot >= 0 && slot < FACE_SLOTS) ? faceStatusBadge(slot, p)
+						: { txt: '清单槽位非法', color: '#c0392b' };
+					html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:13px">';
+					html += '<span>槽 <b>' + faceEsc(p.slot) + '</b></span>';
+					html += '<span>' + faceEsc(p.name || p.file || '资源包') + '</span>';
+					html += '<span>v' + faceEsc(p.ver || 1) + '</span>';
+					html += '<span style="font-weight:600;color:' + badge.color + '">' + badge.txt + '</span>';
+					html += '<button type="button" onclick="sendFacePackAt(' + fi + ',' + pi + ')">安装 / 更新</button>';
+					html += '</div>';
+				});
+				if (!packs.length && !f.legacy) html += '<div style="font-size:12px;color:#667085">该表盘暂无资源包</div>';
+				html += '</div>';
+			});
+			box.innerHTML = html;
+		}
+
+		async function loadFaceManifest() {
+			try {
+				const r = await fetch('faces/manifest.json', { cache: 'no-cache' });
+				if (!r.ok) throw new Error('HTTP ' + r.status);
+				faceManifest = await r.json();
+				renderFaceCards();
+			} catch (e) {
+				const box = document.getElementById('face-res-list');
+				if (box) box.innerHTML = '<span style="font-size:12px;color:#b26a00">在线清单读取失败（' + faceEsc(e && e.message ? e.message : e) + '）；表盘资源管理仅在线版可用</span>';
+			}
+		}
+
+		function handleFaceListPage(b) {
+			for (let k = 0; k < 4; k++) {
+				const o = k * 5;
+				const slot = b[o];
+				if (slot === 0xFF || slot >= FACE_SLOTS) continue;
+				faceSlotInfo[slot] = { face: b[o + 1], type: b[o + 2], ver: b[o + 3], status: b[o + 4] };
+			}
+			faceListPages++;
+			if (faceListPages * 4 >= FACE_SLOTS) {
+				const keys = Object.keys(faceSlotInfo);
+				const installed = keys.filter(function (s) { return faceSlotInfo[s].status === 1; }).length;
+				const damaged = keys.filter(function (s) { return faceSlotInfo[s].status === 2; }).length;
+				const txt = '已查询 · ' + FACE_SLOTS + ' 槽，已安装 ' + installed + ' 个' + (damaged ? '，损坏 ' + damaged + ' 个' : '');
+				setFaceSlotState(txt);
+				addLog('> 资源槽清单：' + txt);
+				renderFaceCards();
+			} else {
+				setFaceSlotState('读取槽清单 ' + faceListPages + '/14 …');
+			}
+		}
+
+		async function queryFacePacks(silent) {
+			if (!rxtxCharacteristic) { if (!silent) addLog('请先点击右上角「连接设备」'); return; }
+			faceSlotInfo = {};
+			faceListPages = 0;
+			setFaceSlotState('查询中…');
+			lastAckTime = 0;
+			await rxTxSendCommand(hexToBytes('ce'));
+			if (!(await waitForAck(2500))) {
+				setFaceSlotState('未响应：固件低于 v33（不支持 0xCE 槽清单）');
+				if (!silent) addLog('⚠ 资源槽清单无响应：请先 OTA 升级到 v33');
+				return;
+			}
+			const deadline = Date.now() + 1500;
+			while (faceListPages * 4 < FACE_SLOTS && Date.now() < deadline) await delay(100);
+			if (faceListPages === 0) {
+				setFaceSlotState('固件不支持（仅回 ACK，无槽清单页；需 v33 及以上）');
+				if (!silent) addLog('⚠ 固件不支持资源包协议（0xCE 只回 2B ACK，未返回 20B 槽清单页）。请先到「固件更新 OTA」页升级到 v33');
+			} else if (faceListPages * 4 < FACE_SLOTS) {
+				setFaceSlotState('槽清单不完整（' + faceListPages + '/14 页），请重试');
+			}
+		}
+
+		async function sendFacePackAt(fi, pi) {
+			if (facePackSending) { addLog('资源包正在下发中，请稍候…'); return; }
+			if (!rxtxCharacteristic) { addLog('请先点击右上角「连接设备」'); return; }
+			const f = faceManifest && faceManifest.faces && faceManifest.faces[fi];
+			const p = f && f.packs && f.packs[pi];
+			if (!p) return;
+			const slot = Number(p.slot);
+			if (!(slot >= 0 && slot < FACE_SLOTS)) { addLog('⚠ 清单槽位非法: ' + p.slot); return; }
+			facePackSending = true;
+			try {
+				addLog('读取资源包 ' + p.file + ' …');
+				const r = await fetch(p.file, { cache: 'no-cache' });
+				if (!r.ok) throw new Error('HTTP ' + r.status);
+				const bytes = new Uint8Array(await r.arrayBuffer());
+				const ok = await sendFacePack(slot, bytes, p);
+				if (ok) addLog('✓ 资源包已写入槽 ' + slot + '（' + (p.name || p.file) + '）');
+			} catch (e) {
+				addLog('资源包下发失败: ' + (e && e.message ? e.message : e));
+			} finally { facePackSending = false; }
+		}
+
+		async function sendFacePack(slot, bytes, pack) {
+			// 包 = 槽内完整镜像：16B BFP1 头 + 数据区（≤4080B），头/CRC 在本机先校验一遍
+			const hx = bytesToHex(bytes.slice(0, 16));
+			if (bytes.length < 17 || hx.slice(0, 8) !== '42465031') { addLog('⚠ 资源包魔数不是 BFP1（' + hx.slice(0, 8) + '）'); return 0; }
+			const faceId = bytes[4], ptype = bytes[5];
+			const len = bytes[6] | (bytes[7] << 8);
+			const crc = (bytes[8] | (bytes[9] << 8) | (bytes[10] << 16) | (bytes[11] << 24)) >>> 0;
+			const resVer = bytes[12], minFw = bytes[13];
+			let x = 0; for (let i = 0; i < 14; i++) x ^= bytes[i];
+			if (bytes[14] !== x) { addLog('⚠ 资源包头 XOR 校验失败，已停止'); return 0; }
+			if (!(len >= 1 && len <= 4080) || bytes.length < 16 + len) { addLog('⚠ 资源包长度非法: len=' + len + ' / 文件 ' + bytes.length + ' B'); return 0; }
+			const data = bytes.slice(16, 16 + len);
+			const calc = faceCrc32(data);
+			if (calc !== crc) { addLog('⚠ 资源包数据 CRC32 不匹配（头内 0x' + crc.toString(16) + ' / 实算 0x' + calc.toString(16) + '），已停止'); return 0; }
+			if (pack && pack.crc && String(pack.crc).toLowerCase().replace(/^0x/, '') !== calc.toString(16).padStart(8, '0'))
+				addLog('⚠ 清单登记的 crc 与文件不一致（以文件实算为准）: ' + pack.crc);
+			if (minFw > FACE_FW_VER) addLog('⚠ 该包要求固件 ≥ v' + minFw + '，固件可能拒绝提交（min_fw=' + minFw + '）');
+			const blocks = Math.ceil(len / 16);
+			addLog('开始下发资源包 → 槽 ' + slot + '：' + len + 'B / ' + blocks + ' 块，face=' + faceId + ' type=' + ptype + ' v' + resVer + ' CRC32=0x' + calc.toString(16).padStart(8, '0'));
+			lastAckTime = 0;
+			for (let blk = 0; blk < blocks; blk++) {
+				const cmd = new Uint8Array(19);
+				cmd[0] = 0xD3; cmd[1] = slot; cmd[2] = blk;
+				for (let i = 0; i < 16; i++) cmd[3 + i] = (blk * 16 + i < len) ? data[blk * 16 + i] : 0xFF;
+				await rxTxSendCommand(cmd);
+				if (blk === 0 && !(await waitForAck(4000))) {
+					addLog('⚠ 首块 0xD3 未收到 ACK：固件可能低于 v33（不支持资源包协议），已停止。请先到「固件更新 OTA」页升级到 v33');
+					return 0;
+				}
+				if (blk % 32 === 0) { await delay(15); addLog('  下发进度 ' + (blk + 1) + '/' + blocks); }
+			}
+			await delay(150);
+			lastAckTime = 0;
+			const dc = new Uint8Array(12);
+			dc[0] = 0xDC; dc[1] = slot;
+			dc[2] = crc & 0xff; dc[3] = (crc >>> 8) & 0xff; dc[4] = (crc >>> 16) & 0xff; dc[5] = (crc >>> 24) & 0xff;
+			dc[6] = len & 0xff; dc[7] = (len >> 8) & 0xff;
+			dc[8] = faceId; dc[9] = ptype; dc[10] = resVer; dc[11] = minFw;
+			await rxTxSendCommand(dc);
+			if (!(await waitForAck(4000))) addLog('⚠ 0xDC 提交未收到 ACK，请点「查询槽清单」确认');
+			await delay(400);
+			await queryFacePacks(true);
+			return 1;
+		}
+
 		function loadRollover() {
 			try {
 				const o = JSON.parse(localStorage.getItem('blozi_rollover') || 'null');
@@ -1371,7 +1568,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 38（OTA 警告范围更正 · 过期文案清理 · 0xFE 误读修正） · 固件 v32');
+			addLog('页面就绪 · 控制台 build 39（P0 资源包协议 · BFP1 槽位 · 控制台数据驱动） · 固件 v33');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1476,6 +1673,8 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 					const ackHex = bytesToHex(event.target.value.buffer);
 					console.log('epd ret', ackHex);
 					lastAckTime = Date.now(); // 记录 ACK 到达时间
+					// v33: 0xCE 槽清单页固定 20B（40 个 hex 字符），按长度区分于 2B ACK 与 18B D9 回包
+					if (ackHex.length === 40) { handleFaceListPage(hexToBytes(ackHex)); return; }
 					addLog(`> [来自屏幕]: 收到ACK [${ackHex}]（命令回执已到达固件）`);
 					const persist = describePersistState(ackHex);
 					if (persist) addLog(`> 持久状态: ${persist}`);
@@ -1486,6 +1685,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				await connectOTA();
 				await firmwareCheck();
 				await queryCalFontState(); // v28: 连接即查月历字库状态（D9 回包），提示是否需要下发
+				await queryFacePacks(false); // v33: 连接即查资源槽清单（0xCE）；v32 及更早只回 ACK，会提示升级
 			} catch (e) {
 				addLog('⚠ 连接过程出错: ' + (e && e.message ? e.message : e));
 				throw e;
@@ -1751,7 +1951,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 38 · 固件 v32</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 39 · 固件 v33</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2002,7 +2202,20 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<button type="button" onclick="queryCalFontState()">查询状态</button>
 			</div>
 			<p class="tip"><b>该不该用：</b>刷入 v28 及以上固件后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
-			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明固件版本过旧，请先到「固件升级 OTA」页升级到 v32。</p>
+			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明固件版本过旧，请先到「固件升级 OTA」页升级到 v33。</p>
+		</div>
+
+		<div class="card">
+			<h3>表盘资源包（v33 起 · BFP1 槽位）</h3>
+			<div class="btn-row">
+				<span class="label">槽位清单</span>
+				<span id="face-slot-state" style="font-weight:600">未查询（连接后自动检测）</span>
+				<button type="button" onclick="queryFacePacks()">查询槽清单</button>
+			</div>
+			<div id="face-res-list" style="margin-top:6px"></div>
+			<p class="tip"><b>该不该用：</b>从 v33 固件起，表盘资源（字模 / 词条 / 版式参数 / 整屏位图 / 历法表）统一用 <code>BFP1</code> 资源包存进设备空闲 Flash 的槽位区 <code>0x40000~0x75FFF</code>（54 槽 × 4 KB，OTA/断电都不丢，<b>仅全片擦除会清</b>），按 <code>faces/manifest.json</code> 清单数据驱动显示：以后新增表盘只需加一条清单 + 一个资源包 + 一张预览图，不再改固件命令和控制台脚本。<br>
+			<b>怎么用：</b>连接设备（v33 自动查 54 槽清单）→ 点「安装 / 更新」→ 控制台拉取对应 <code>.bin</code>，走 <code>0xD3</code> 分块写 + <code>0xDC</code> 校验提交（固件重算 CRC32 通过才写头，失败不写）→ 自动刷新徽标（未查询 / 未安装 / 已安装 / 需更新 / 损坏）。<b>v32 及更早固件</b>只回 2B ACK、不返回 20B 槽清单页，状态会提示「固件不支持」，请先到「固件更新 OTA」页升级到 v33。<br>
+			<b>说明：</b>月历字库仍走遗留槽 <code>0x7D000</code>（见上方「月历字库」卡片），不受本区影响；当前清单里的「月历（台历）」暂无 BFP1 资源包，从 P1 老黄历起接入。</p>
 		</div>
     </div>
 
@@ -2068,13 +2281,13 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
 			<table class="kv" style="margin-top:2px">
-				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v32.bin</code></td></tr>
-				<tr><th>版本号</th><td><b>v32</b></td></tr>
-				<tr><th>生产日期</th><td>2026-12-16</td></tr>
-				<tr><th>更新内容</th><td>修复 OTA 写回镜像缺最后 136 字节（实机验证通过，OTA 主线恢复）；v31 的 switch 分发修复与全部功能保留。</td></tr>
+				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v33.bin</code></td></tr>
+				<tr><th>版本号</th><td><b>v33</b>（P0 资源包协议 · 候选待实机验证）</td></tr>
+				<tr><th>生产日期</th><td>2026-12-20</td></tr>
+				<tr><th>更新内容</th><td>P0 协议泛化：新增 <code>BFP1</code> 资源包协议（<code>0xD3</code> 分块写 / <code>0xDC</code> 校验提交 / <code>0xCE</code> 槽清单，资源区 <code>0x40000~0x75FFF</code> 54 槽）；移除仅诊断用的 <code>0xD4</code>/<code>0xD5</code> 腾空间，镜像 130,904 B（比 v32 少 48 B）；v32 的 OTA 写回修复与全部功能保留。</td></tr>
 			</table>
-			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。</p>
-			<div class="notice warn"><b>⚠ v32 之前的任何固件（v31 及更早）都不能直接 OTA 到 v32，必须先线刷一次 v32：</b>v32 之前的 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v32 镜像 130,952 B 的最后一块 136 B 落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部 136 B，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常，是因为当时的镜像 ≤130,136 B、最后一块地址 ≤0x3FC00，没踩到上限。<br><b>判断方法：</b>固件没有版本查询命令。<code>d9</code> 回包只有 32 个十六进制字符（16 B）→ 必是 v27 及更早；回 18 B（36 个字符）只说明 ≥v28，仍可能是 v28~v31（同样会丢末块）。<b>拿不准就别点「发送固件」——先线刷一次 v32 最稳</b>（常规线刷只擦运行区 <code>0x00000~0x1FFFF</code>，不丢设置、课表、月历字库）。<br><b>正确路径：</b>用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code> → 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B → 需要月历再下发字库并校时。v32 起接收端已修，之后 OTA 主线可正常使用（v32 同版 OTA 已实机验证通过）。</div>
+			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。v32 → v33 可直接 OTA（同主线）；v32 之前的固件请先看下方红框提示。</p>
+			<div class="notice warn"><b>⚠ v32 之前的任何固件（v31 及更早）都不能直接 OTA 到 v33，必须先线刷一次 v32 或 v33：</b>v32 之前的 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v33 镜像 130,904 B 共 512 块，最后一块 88 B 落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部数据，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常，是因为当时的镜像 ≤130,136 B、最后一块地址 ≤0x3FC00，没踩到上限。<br><b>判断方法：</b>固件没有版本查询命令。<code>d9</code> 回包只有 32 个十六进制字符（16 B）→ 必是 v27 及更早；回 18 B（36 个字符）只说明 ≥v28，仍可能是 v28~v31（同样会丢末块）。<b>拿不准就别点「发送固件」——先线刷一次 v32 或 v33 最稳</b>（常规线刷只擦运行区 <code>0x00000~0x1FFFF</code>，不丢设置、课表、月历字库与资源槽）。<br><b>正确路径：</b>用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code>（或直接 v33）→ 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B → 需要月历再下发字库并校时。v32 起接收端已修，之后 OTA 主线可正常使用（v32 → v33 为同主线升级）。</div>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2088,46 +2301,47 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 
 <div class="card">
   <div class="hero">
-    <div class="ver-badge"><span>NEXT</span><b>v32</b><span>OTA 写回范围修复版</span></div>
+    <div class="ver-badge"><span>NEW</span><b>v33</b><span>P0 资源包协议版</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">OTA 写回修复</span>BLOZI_BWR213_calendar_v32.bin</h4>
-      <p><b>这是什么：</b>v31 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线）+ 修正 OTA 写回范围检查，让 130952 B 镜像的最后 136 字节能完整写入暂存区。<br>
-      <b>该不该用：</b>升级始终以 OTA 为主线，线刷只作救砖；v32 同版 OTA 已实机验证通过，日常升级直接走 OTA。<br>
-      <b>怎么打开：</b>在「线刷烧录」页选本 .bin 写入，完成后断电重接；再到 OTA 页选本 v32 .bin（日志「固件文件CRC = c8da」）点「发送固件」做零风险路径验证。</p>
+      <h4><span class="pill">协议泛化 · 待实机验证</span>BLOZI_BWR213_calendar_v33.bin</h4>
+      <p><b>这是什么：</b>v32 全部功能（月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18B、16×16 中文、24×40 大日号、圆角卡片、隔点虚线、OTA 写回修复）+ 新增 <code>BFP1</code> 资源包协议：<code>0xD3</code> 分块写（19 B）/ <code>0xDC</code> 校验提交（12 B）/ <code>0xCE</code> 槽清单（14 页 × 20 B），资源区 <code>0x40000~0x75FFF</code> 54 槽 × 4 KB；为腾空间移除仅诊断用的 <code>0xD4</code>/<code>0xD5</code> 回传与探针，镜像 130,904 B（比 v32 少 48 B）。<br>
+      <b>该不该用：</b>这是 P0 候选版，<b>尚未实机验证</b>（尤其 19 B 的 <code>0xD3</code> 命令与 <code>0xCE</code> 清单需实机跑一次）。从 v32 可直接 OTA 验证；验证通过前保留 v32 作为回退落点。<br>
+      <b>怎么打开：</b>OTA 页选本 v33 .bin（日志「固件文件CRC = d200」）点「发送固件」；线刷则在线刷页写入本 .bin。</p>
     </div>
   </div>
   <div class="dl-grid">
-    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v32.zip" download><b>⬇ v32 ZIP 包（推荐）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
-    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v32.bin" download><b>v32 固件 .bin</b><span>130,952 B；线刷用，也用于验证 OTA 主线</span></a>
+    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v33.zip" download><b>⬇ v33 ZIP 包</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
+    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v33.bin" download><b>v33 固件 .bin</b><span>130,904 B；OTA 与线刷均可用</span></a>
     <a class="dl-item" href="../firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
-    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v32.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
+    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v33.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
   </div>
   <table class="kv" style="margin-top:14px">
-    <tr><th>大小</th><td><code>130,952 B</code>（128KiB 上限余 120 B，与 v31 相同）</td></tr>
-    <tr><th>MD5</th><td><code>79eeefcc487b0402d7dba704602aa75f</code></td></tr>
-    <tr><th>CRC32(去尾4)</th><td><code>0x7bd20138</code></td></tr>
-    <tr><th>CRC32(全)</th><td><code>0x62ea2550</code></td></tr>
-    <tr><th>固件文件CRC</th><td><code>c8da</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
+    <tr><th>大小</th><td><code>130,904 B</code>（128KiB 上限余 168 B，比 v32 少 48 B）</td></tr>
+    <tr><th>MD5</th><td><code>b856020a38c79ca9e14b053b00189a22</code></td></tr>
+    <tr><th>CRC32(去尾4)</th><td><code>0xf56daf3c</code></td></tr>
+    <tr><th>CRC32(全)</th><td><code>0xa35ef366</code></td></tr>
+    <tr><th>固件文件CRC</th><td><code>d200</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
   </table>
-  <div class="notice info">v32 只改 <code>src/ota.c</code>：case 1/2 范围检查上限去掉 <code>-0x100</code>（<code>0x3FF00</code> → <code>0x40000</code>），与 v31 二进制仅差 5 字节；v31 的 <code>if/else if</code> 链、全局 <code>-Os</code>、<code>epd_ble_service.o</code> 单文件 <code>-O2</code>、<code>DA</code>/<code>DB</code>、<code>cal_font.c</code>、<code>epd.c</code>、<code>ble.c</code> 一字未动。字库在 <code>0x7D000</code>；当前设备做过全片擦除，显示「未下发」时需重新下发字库并校时。</div>
+  <div class="notice info">v33 改动：新增 <code>src/face_pack.c/.h</code> 与 <code>cmd_parser.c</code> 的 <code>0xD3</code>/<code>0xDC</code>/<code>0xCE</code> 三分支；移除仅诊断用的 <code>0xD4</code>/<code>0xD5</code>、<code>epd_diag_render_probe</code> 与留言诊断统计；<code>ota.c</code>、<code>cal_font.c</code>、<code>DA</code>/<code>DB</code>、<code>D9</code> 18 B、<code>0x7D000</code> 字库、全局 <code>-Os</code>、<code>epd_ble_service.o</code> 单文件 <code>-O2</code> 一字未动。⚠ 本机为 TC32 1.3 工具链（官方 1.5），二进制与 1.5 产物不会逐字节相同；区 <code>0x40000~0x75FFF</code> 空闲性来自静态核查，首个资源包写入前建议先读回确认全 <code>0xFF</code>。资源包与字库均不受 OTA/线刷影响，仅全片擦除会清。</div>
 </div>
 
 <div class="card">
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
     <li>断电≥10 秒重接，确认能连上、<code>7f</code> 探测 ACK 正常（历次中止都未执行 <code>07</code> 最终写入，固件完好，不是砖）。</li>
-    <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v32.bin</code>、断电重接。</li>
+    <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v33.bin</code>（或先用 v32）、断电重接。</li>
     <li>回到本工作台，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备（在任意页面都可以连接）。</li>
-    <li>在「月历周历」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
+    <li>在「月历周历」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」；同一页「表盘资源包」卡片会显示 54 槽清单（v33 起，未装槽显示 status=0）。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；图片模式在「自定义图片上传」工作区点「立即上传到屏幕」，文字模式与壁纸库可直接下发。</li>
-    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 38</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
-    <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常，日常升级走 OTA。</li>
+    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 39</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常；<b>v33（P0 资源包协议）待实机验证</b>——从 v32 直接 OTA 到 v33，验证 <code>7f</code> ACK、<code>d9</code> 18B、<code>0xCE</code> 14 页清单、场景全刷与月历字库仍在。</li>
   </ol>
 </div>
 
 <div class="card">
   <h3>历史版本</h3>
   <div class="old-list">
+    <div class="old-item"><b>v32 · OTA 写回范围修复版</b><p>130,952 B；MD5 79eeefcc… / 固件文件CRC c8da。实机验证通过、OTA 主线恢复；v33 验证前的回退落点。</p><a href="../firmware/BLOZI_BWR213_calendar_v32.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v32.zip">.zip</a></div>
     <div class="old-item"><b>v31 · OTA 接收端 switch 分发修复版</b><p>130,952 B；MD5 3a38c99e… / 固件文件CRC ca03。已实机验证传输全流程，但写回镜像缺最后 136 字节，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v31.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v31.zip">.zip</a></div>
     <div class="old-item"><b>v30 · OTA 接收端 RAM 内联修复版</b><p>130,952 B；MD5 b7f7054e… / 固件文件CRC b681。实机证伪，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v30.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v30.zip">.zip</a></div>
     <div class="old-item"><b>v29 · OTA 首包切参数删除版</b><p>130,952 B；MD5 c809459b… / 固件文件CRC c04a。删 <code>otaWritePre()</code> 首包切参数但实机未修复 OTA（写回仍缺末块 136 B），仅作回退；当前设备已跑 v32。</p><a href="../firmware/BLOZI_BWR213_calendar_v29.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v29.zip">.zip</a></div>
@@ -3996,6 +4210,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ]).then(render).catch(render);
   } else render();
   if (typeof b33Init === 'function') b33Init();
+  if (typeof loadFaceManifest === 'function') loadFaceManifest(); // v33: 表盘资源清单（faces/manifest.json）
   if (typeof b35Dither === 'function') b35Dither();
 });
 </script>

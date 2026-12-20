@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "res_base": "0x40000",
+  "slot_count": 54,
+  "note": "v33 P0 资源包清单：每个 pack 对应一个 4KB 槽（BFP1 头 + 数据区）；file 为相对 console/ 的路径，指向槽内完整镜像（.bin）；ver 用于「需更新」提示，crc 为数据区 CRC32（小写 8 位十六进制，可省略）。",
+  "faces": [
+    {
+      "scene": 4,
+      "name": "月历（台历）",
+      "preview": "faces/calendar.png",
+      "legacy": "0x7D000",
+      "legacy_note": "月历字库保持遗留槽 CFC3（走「月历字库」卡片 DA/DB），不占 BFP1 槽",
+      "packs": []
+    }
+  ]
+}
