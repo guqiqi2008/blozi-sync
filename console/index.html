@@ -306,6 +306,42 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 .txt-seg select{max-width:190px}
 .txt-seg input[type=range]{width:96px;vertical-align:middle}
 .txt-seg output{display:inline-block;min-width:20px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* build33: 预制图片库（SVG 按层换色 · 预设配色 · 严格三色预览） */
+.b33-count{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--muted)}
+.b33-note{margin-top:10px;padding:10px 12px;font-size:12px;line-height:1.75;color:#3a5f80;
+  background:#eff4f9;border:1px solid #d5e2ef;border-radius:8px}
+.b33-split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin-top:12px}
+.b33-grid{flex:1 1 300px;min-width:280px;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.b33-thumb{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px;border:1px solid var(--line);
+  border-radius:10px;background:#fff;text-align:left;transition:border-color .15s,box-shadow .15s,background .15s}
+.b33-thumb img,.b33-thumb canvas{display:block;width:100%;height:auto;aspect-ratio:250/122;object-fit:contain;background:#fff;
+  border:1px solid #d9d5cc;border-radius:5px}
+.b33-thumb canvas{image-rendering:pixelated}
+.b33-thumb .b33-name{display:block;font-size:12px;line-height:1.4;color:var(--ink);text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b33-thumb:hover{border-color:var(--red);box-shadow:0 4px 12px rgba(184,64,47,.10)}
+.b33-thumb:hover .b33-name{color:var(--red)}
+.b33-thumb.on{border-color:var(--red);background:var(--red-soft);box-shadow:0 0 0 1px var(--red)}
+.b33-thumb.on .b33-name{color:var(--red);font-weight:600}
+.b33-side{flex:none;width:252px;display:flex;flex-direction:column;gap:8px}
+#preset_preview{display:block;width:250px;height:122px;border:1px solid #333;border-radius:3px;
+  image-rendering:pixelated;background:#fff}
+.b33-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.b33-line b{font-size:13.5px;letter-spacing:.2px}
+.b33-line span{font-size:11.5px;color:var(--muted)}
+.b33-pals{display:flex;flex-wrap:wrap;gap:6px}
+.b33-pal{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;font-size:12px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);line-height:1.5}
+.b33-pal:hover{border-color:var(--red);color:var(--red)}
+.b33-pal.on{background:var(--red-soft);border-color:var(--red);color:var(--red);font-weight:600}
+.b33-sw{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.28);flex:none}
+.b33-warn{display:none;font-size:11.5px;line-height:1.65;color:#8a5a20;background:#fff8e9;
+  border:1px solid #f0dfb8;border-radius:7px;padding:6px 9px}
+.b33-warn.on{display:block}
+.b33-side button:disabled{opacity:.45;cursor:not-allowed}
+.b33-side button:disabled:hover{border-color:var(--line);color:var(--ink)}
+.b33-side button.primary:disabled:hover{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <script>
 const bwrPalette = [
@@ -1311,7 +1347,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 32（文字模式优化） · 固件 v32');
+			addLog('页面就绪 · 控制台 build 33（预制图片库） · 固件 v32');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1723,7 +1759,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="mobile" onclick="go('mobile')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>手机版入口</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 32 · 固件 v32</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 33 · 固件 v32</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -1733,7 +1769,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <main class="stage">
     <div class="stage-head">
       <h2 id="stage-title">1 图片模式</h2>
-      <p id="stage-desc">预制图片 · 自定义上传与裁切 · 三色预览 · 下发静态显示</p>
+      <p id="stage-desc">预制图片库（SVG 按层换色）· 自定义上传与裁切 · 三色预览 · 下发静态显示</p>
       <div class="stage-note" id="stage-note">连接弹窗会列出附近所有蓝牙设备，<b>自行选择</b>要控制的那块屏即可（支持多块 2.13 寸切换控制）。顶部徽章显示当前连接的设备名；发送命令时主板红灯会闪一下作为确认，若屏幕无反应请看右侧日志中的 ACK 提示。</div>
     </div>
 
@@ -1745,6 +1781,27 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 					<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAB6CAIAAAAZPtmyAAADw0lEQVR4nO3d0ZHbMAxFUTs1SP0XqCJ2P5TxKI5NUSJIAnj3VGACdxAlP3kuy/IANPyZ/QOAccgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQsgdQtLmvm3b7J8Ad3LmvrdO8XiTMPdj5RSPo2em/0b4W9zrug7+JfApz3UvHHJuPHZJcj8NmuLxyJF7ZcoUj9jf7jcK5jteWeDrfu9ac+OVRc29pVqKlxUy9/ZeKV5TsG9320z5jlcT6bqbn2RuvJowuXdKk+KlxMidKGHC+7f7mND5iBfh+roPO+oif3qIPLPA73Ufv5vcN/44z9wvLXB63afcocTH7+1piV9a5u66T99EvstXGGm+x5b5yn1667tMEdSMNNN7yxzl7qT1XY4CLo00x5PLvHy7u2r94e/33HD1CQmefGr+dfc85bgHr2WqcV99anLunlvfRdy9yVQjPvzUzI8Z/60/gvzII6sfHO7hNaZd91jTDHHqOo00xNsrTcg9Vugvzrfee6rOn19pdO5BW9+5XfmwqbqdQKWh3+6hW394/f0jf5XPCdQbd92jT+rF1YWbNVVXQ6g3KPc0re+cLHv6VJ3MoV733KevpJPpm/Yz2OmjqNf3293PSszNfZqrwbr6MWUdr3ugKdw25bC5Haz/M98rd7crMTd4x/4H6zl6+9z978PcsAVHma3b4o1zj7IPcwMWHG62DqO3zD3cPmx13W7c2bqK3iz3uPsw1Gm1CWbrJHqD3BMsw5D5XtOM10Pxrf/unmYZPmUa77Zt05/TdN2n/3qfrM5Y4vHOuvT3r3viZTQymUzu8c563Z3rnnsTVloOmM6EB5/5y7nrbKLdjV1qjndY9Ndy11xGi0uLFB/vgOgvfLuLL+Oe+qEx3gETqLrubKLR6d1iwkf9zvx57mzCRGGFTPijHtGffMywCSvfJsmEv+kxmdJ1ZxPm3i4WE65heOY/584a+nktjyFfYhL9h9xZQ2/rujLkexqjf8+dNcC5luL/yZ3WEcW96P/mTuiI6Gr0z2VZaB2h1Uf//Pn56fpTgAEqiyd35HEaPbkjm0L0Xv6jScBK4e+iXHek9f+ZJ3ckd4ye3CFhj55vd0jYP+i57hDCdYcQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcocQcoeQXyjajWgLfE91AAAAAElFTkSuQmCC" width="112" height="55" alt="模式预览">
 					<span>图片模式</span>
 				</button>
+			</div>
+		</div>
+
+		<div class="card" id="b33_card">
+			<h3>预制图片库<span class="b33-count" id="b33_count">加载中…</span></h3>
+			<p class="tip">在线预制库，不用再自己找图：点选缩略图，直接切换<b>纸色 / 主色 / 强调色</b>配色预设，右侧 250×122 预览就是下发效果。严格三色位图，不会出现抗锯齿灰边或死格。预制图只读取在线库，不会改动你的自定义上传与裁切。</p>
+			<div class="b33-note" id="b33_note" style="display:none"></div>
+			<div class="b33-split" id="b33_box">
+				<div class="b33-grid" id="b33_grid"></div>
+				<div class="b33-side" id="b33_side">
+					<div class="b33-line"><b id="b33_name">—</b><span id="b33_layers"></span></div>
+					<div class="b32-preview-wrap">
+						<div class="b32-preview-label">三色预览（250×122，所见即所发）</div>
+						<canvas id="preset_preview" width="250" height="122"></canvas>
+					</div>
+					<div class="b33-pals" id="b33_pals"></div>
+					<div class="b33-warn" id="b33_warn"></div>
+					<div class="btn-row">
+						<button type="button" class="primary" id="b33_upload" onclick="b33Upload()">下发预制图到屏幕</button>
+					</div>
+				</div>
 			</div>
 		</div>
 
@@ -2543,7 +2600,7 @@ window.addEventListener('load', function () {
 
 <script>
 // ==================== 工作台导航（纯 UI 层；不触碰任何蓝牙/图片/OTA 功能函数） ====================
-const VIEW_META = {"img": ["1 图片模式", "预制图片 · 自定义上传与裁切 · 三色预览 · 下发静态显示"], "text": ["2 文字模式", "标题+正文+底文六款版式 · 七款开源字体 · 横竖屏预览与旋转 · 三色预览后下发"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
+const VIEW_META = {"img": ["1 图片模式", "预制图片库（SVG 按层换色）· 自定义上传与裁切 · 三色预览 · 下发静态显示"], "text": ["2 文字模式", "标题+正文+底文六款版式 · 七款开源字体 · 横竖屏预览与旋转 · 三色预览后下发"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
 const VIEW_IDS = ['img','text','calendar','timetable','settings','ota','firmware','flasher','mobile','advanced'];
 function go(name){
   if(!VIEW_IDS.includes(name)) name = 'img';
@@ -3047,7 +3104,7 @@ function go(name){
 
 </script>
 <script>
-/* ==================== console build 32（文字模式优化）====================
+/* ==================== console build 32（文字模式优化） / build 33（预制图片库）====================
    图片裁切工具 + 文字模式 + 统一三色预览 + 场景检查 + 保存 PNG。
    约束：不改任何现有命令链路函数（upload_image / sendBufferData / setScene /
    canvas2bytes / dithering* / describePersistState 等）；裁切与文字的最终位图
@@ -3551,6 +3608,349 @@ function b32TextUpload() {
   b32Upload('txt_preview');
 }
 
+// ==================== 预制图片库（build 33）====================
+// 在线读取 presets/manifest.json 与 presets/*.svg；SVG 按「原黑 / 原红 / 原白」三层拆分
+// （ink / accent / knock），在 4× 分辨率逐层栅格化成 250×122 掩码，再按配色预设
+// （paper + 各层颜色）合成为严格三色位图。预览与下发共用同一份像素：先写入
+// #preset_preview，再走 b32Upload()（场景检查 + 现有 6/6 管线）。
+const B33 = {
+  W: 250, H: 122, SS: 4,
+  CSSC: { white: '#ffffff', black: '#000000', red: '#ff0000' },
+  CMAP: { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] },
+  CLABEL: { white: '白', black: '黑', red: '红' },
+  LNAME: { ink: '主色', accent: '强调色', knock: '反白' },
+  ver: 1, items: [], byId: {}, curId: '', picks: {}, masks: {}, loading: {}
+};
+
+function b33SetCount(t) {
+  const el = document.getElementById('b33_count');
+  if (el) el.textContent = t;
+}
+
+// 解析 SVG：把每个图形元素按原稿颜色标注为 ink（原黑，缺省）/ accent（原红）/ knock（原白反白）/ skip（不绘）
+function b33ParseSvg(svgText) {
+  const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+  if (!doc || !doc.documentElement || doc.getElementsByTagName('parsererror').length) {
+    throw new Error('SVG 解析失败');
+  }
+  const cls = {};
+  const st = doc.querySelector('style');
+  if (st) {
+    const re = /\.([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g;
+    let m;
+    while ((m = re.exec(st.textContent || ''))) {
+      const fm = /fill\s*:\s*([^;!]+)/.exec(m[2]);
+      if (fm) cls[m[1]] = fm[1].trim();
+    }
+  }
+  const RED = { red: 1, '#f00': 1, '#ff0000': 1, 'rgb(255,0,0)': 1 };
+  const WHITE = { white: 1, '#fff': 1, '#ffffff': 1, 'rgb(255,255,255)': 1 };
+  const els = doc.querySelectorAll('path,polygon,rect,circle,ellipse,line,polyline');
+  for (let i = 0; i < els.length; i++) {
+    const el = els[i];
+    const c = (el.getAttribute('class') || '').trim().split(/\s+/)[0];
+    let f = (c && cls[c] !== undefined) ? cls[c] : (el.getAttribute('fill') || 'black');
+    f = String(f).toLowerCase().replace(/\s+/g, '');
+    let role = 'ink';
+    if (f === 'none' || f === 'transparent') role = 'skip';
+    else if (RED[f]) role = 'accent';
+    else if (WHITE[f]) role = 'knock';
+    el.setAttribute('data-b33', role);
+  }
+  return doc;
+}
+
+// 单层栅格化：只留该层元素、统一填黑，按 4× 放大渲染后 4×4 覆盖率 > 0.5 视为覆盖 → 250×122 掩码
+async function b33MaskOf(doc, role) {
+  const d = doc.cloneNode(true);
+  const all = d.querySelectorAll('path,polygon,rect,circle,ellipse,line,polyline');
+  for (let i = 0; i < all.length; i++) {
+    const el = all[i];
+    if (el.getAttribute('data-b33') !== role) { el.parentNode.removeChild(el); continue; }
+    el.removeAttribute('class'); el.removeAttribute('style'); el.removeAttribute('data-b33');
+    el.setAttribute('fill', '#000');
+  }
+  const root = d.documentElement;
+  root.setAttribute('width', '1000'); root.setAttribute('height', '488');
+  const s = new XMLSerializer().serializeToString(d);
+  const img = await new Promise(function (res, rej) {
+    const im = new Image();
+    im.onload = function () { res(im); };
+    im.onerror = function () { rej(new Error('SVG 层渲染失败')); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+  });
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 488;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1000, 488);
+  const data = g.getImageData(0, 0, 1000, 488).data;
+  const out = new Uint8Array(250 * 122);
+  for (let y = 0; y < 122; y++) for (let x = 0; x < 250; x++) {
+    let sum = 0;
+    for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) {
+      sum += data[((y * 4 + dy) * 1000 + (x * 4 + dx)) * 4 + 3];
+    }
+    out[y * 250 + x] = sum / (16 * 255) > 0.5 ? 1 : 0;
+  }
+  return out;
+}
+
+async function b33BuildMasks(svgText) {
+  const doc = b33ParseSvg(svgText);
+  const masks = {};
+  for (const role of ['ink', 'accent', 'knock']) {
+    if (!doc.querySelector('[data-b33="' + role + '"]')) continue;
+    masks[role] = await b33MaskOf(doc, role);
+  }
+  return masks;
+}
+
+function b33FetchMasks(item) {
+  if (B33.masks[item.id]) return Promise.resolve(B33.masks[item.id]);
+  if (!B33.loading[item.id]) {
+    B33.loading[item.id] = (async function () {
+      const r = await fetch('presets/' + item.file + '?v=' + B33.ver, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const txt = await r.text();
+      const masks = await b33BuildMasks(txt);
+      if (!masks.ink && !masks.accent && !masks.knock) throw new Error('SVG 未解析出图形');
+      B33.masks[item.id] = masks;
+      return masks;
+    })();
+    B33.loading[item.id].catch(function () { delete B33.loading[item.id]; });
+  }
+  return B33.loading[item.id];
+}
+
+// 合成：纸色铺底 → ink → accent → knock，逐像素取纯三色之一（严格三色，无中间色）
+function b33Compose(masks, pal, canvas) {
+  const W = B33.W, H = B33.H;
+  const paper = B33.CMAP[pal.paper] || B33.CMAP.white;
+  const c = canvas || document.createElement('canvas');
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = c.getContext('2d');
+  const im = g.createImageData(W, H), d = im.data;
+  const order = [['ink', pal.ink], ['accent', pal.accent], ['knock', pal.knock]];
+  for (let i = 0; i < W * H; i++) {
+    let col = paper;
+    for (let k = 0; k < order.length; k++) {
+      const m = masks[order[k][0]];
+      if (m && m[i] && B33.CMAP[order[k][1]]) col = B33.CMAP[order[k][1]];
+    }
+    d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+
+// 撞色检测：主色 / 强调色与纸色相同 → 该层与底融为一体看不见。
+// 反白层（knock）是叠在其它层上的镂空 / 高光，颜色等于纸色时正是原稿效果（纸色透出），不算撞色。
+function b33Conflicts(item, pal) {
+  const out = [];
+  const ly = item.layers || {};
+  ['ink', 'accent'].forEach(function (k) {
+    if (!ly[k] || !pal[k]) return;
+    if (pal[k] === pal.paper) {
+      out.push(B33.LNAME[k] + '与底色同为' + (B33.CLABEL[pal[k]] || pal[k]) + '，' + B33.LNAME[k] + '层将不可见');
+    }
+  });
+  return out;
+}
+
+function b33CurItem() { return B33.byId[B33.curId] || null; }
+function b33CurPal(item) {
+  const list = (item && item.presets) || [];
+  return list[B33.picks[item.id] || 0] || list[0] || { name: '默认', paper: 'white' };
+}
+
+function b33LayerText(item) {
+  const ly = item.layers || {};
+  const parts = [];
+  if (ly.ink) parts.push('主色 ' + ly.ink);
+  if (ly.accent) parts.push('强调 ' + ly.accent);
+  if (ly.knock) parts.push('反白 ' + ly.knock);
+  return parts.length ? '图层：' + parts.join(' · ') : '';
+}
+
+function b33Dots(item, pal) {
+  const out = [B33.CSSC[pal.paper] || '#ffffff'];
+  const ly = item.layers || {};
+  ['ink', 'accent', 'knock'].forEach(function (k) {
+    const c = ly[k] && pal[k] ? B33.CSSC[pal[k]] : '';
+    if (c && out.indexOf(c) < 0) out.push(c);
+  });
+  return out;
+}
+
+function b33UpdateWarn(item) {
+  const w = document.getElementById('b33_warn');
+  const btn = document.getElementById('b33_upload');
+  const conf = b33Conflicts(item, b33CurPal(item));
+  if (conf.length) {
+    w.textContent = '撞色提示：' + conf.join('；') + '。请换一个配色预设（当前禁止下发）。';
+    w.classList.add('on');
+    if (btn) btn.disabled = true;
+  } else {
+    w.textContent = '';
+    w.classList.remove('on');
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function b33RenderPreview() {
+  const item = b33CurItem();
+  if (!item) return;
+  const cv = document.getElementById('preset_preview');
+  try {
+    const masks = await b33FetchMasks(item);
+    if (B33.curId !== item.id) return;
+    b33Compose(masks, b33CurPal(item), cv);
+  } catch (e) {
+    addLog('预制图渲染失败：' + item.name + '（' + (e && e.message ? e.message : e) + '）');
+  }
+}
+
+function b33BuildChips(item) {
+  const box = document.getElementById('b33_pals');
+  box.innerHTML = '';
+  (item.presets || []).forEach(function (pal, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'b33-pal' + (i === B33.palIdx ? ' on' : '');
+    b.title = '切换配色：' + (pal.name || ('配色 ' + (i + 1)));
+    b33Dots(item, pal).forEach(function (c) {
+      const s = document.createElement('span');
+      s.className = 'b33-sw'; s.style.background = c;
+      b.appendChild(s);
+    });
+    const t = document.createElement('span');
+    t.textContent = pal.name || ('配色 ' + (i + 1));
+    b.appendChild(t);
+    b.onclick = function () { b33PickPreset(i); };
+    box.appendChild(b);
+  });
+}
+
+function b33PickPreset(i) {
+  const item = b33CurItem();
+  if (!item) return;
+  const list = item.presets || [];
+  if (!list[i]) return;
+  B33.palIdx = i;
+  B33.picks[item.id] = i;
+  document.querySelectorAll('#b33_pals .b33-pal').forEach(function (b, k) {
+    b.classList.toggle('on', k === i);
+  });
+  b33UpdateWarn(item);
+  b33RenderPreview();
+  const th = document.querySelector('#b33_grid .b33-thumb[data-id="' + item.id + '"] canvas');
+  if (th && B33.masks[item.id]) b33Compose(B33.masks[item.id], b33CurPal(item), th);
+}
+
+function b33Select(id) {
+  const item = B33.byId[id];
+  if (!item) return;
+  B33.curId = id;
+  if (B33.picks[id] === undefined) B33.picks[id] = 0;
+  B33.palIdx = B33.picks[id];
+  document.querySelectorAll('#b33_grid .b33-thumb').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-id') === id);
+  });
+  document.getElementById('b33_name').textContent = item.name;
+  document.getElementById('b33_layers').textContent = b33LayerText(item);
+  b33BuildChips(item);
+  b33UpdateWarn(item);
+  b33RenderPreview();
+}
+
+async function b33Upload() {
+  const item = b33CurItem();
+  if (!item) { addLog('请先选择一张预制图'); return; }
+  const pal = b33CurPal(item);
+  const conf = b33Conflicts(item, pal);
+  if (conf.length) {
+    b33UpdateWarn(item);
+    addLog('撞色拦截：' + conf.join('；'));
+    return;
+  }
+  try {
+    const masks = await b33FetchMasks(item);
+    b33Compose(masks, pal, document.getElementById('preset_preview'));
+  } catch (e) {
+    addLog('预制图渲染失败，已取消下发：' + (e && e.message ? e.message : e));
+    return;
+  }
+  addLog('下发预制图：' + item.name + '（' + pal.name + '）');
+  await b32Upload('preset_preview');
+}
+
+function b33Degrade(msg) {
+  const box = document.getElementById('b33_box');
+  const note = document.getElementById('b33_note');
+  if (box) box.style.display = 'none';
+  if (note) { note.textContent = msg; note.style.display = ''; }
+  b33SetCount('未加载');
+  const btn = document.getElementById('b33_upload');
+  if (btn) btn.disabled = true;
+}
+
+async function b33Load() {
+  let mf;
+  try {
+    const r = await fetch('presets/manifest.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    mf = await r.json();
+  } catch (e) {
+    b33Degrade('预制库仅在线版可用：当前无法读取在线清单（' + (e && e.message ? e.message : e) + '）。下方「上传图片」「裁切上传」不受影响。');
+    return;
+  }
+  const items = (mf && Array.isArray(mf.items)) ? mf.items.filter(function (it) {
+    return it && it.id && it.name && it.file && Array.isArray(it.presets) && it.presets.length;
+  }) : [];
+  if (!items.length) {
+    b33Degrade('预制库仅在线版可用：在线清单为空，请稍后再试。下方「上传图片」「裁切上传」不受影响。');
+    return;
+  }
+  B33.ver = mf.ver || 1;
+  B33.items = items;
+  B33.byId = {};
+  items.forEach(function (it) { B33.byId[it.id] = it; B33.picks[it.id] = 0; });
+  const grid = document.getElementById('b33_grid');
+  grid.innerHTML = '';
+  items.forEach(function (it) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'b33-thumb'; b.setAttribute('data-id', it.id);
+    b.title = it.name + '（点击预览与换色）';
+    const cv = document.createElement('canvas'); cv.width = 250; cv.height = 122;
+    const sp = document.createElement('span'); sp.className = 'b33-name'; sp.textContent = it.name;
+    b.appendChild(cv); b.appendChild(sp);
+    b.onclick = function () { b33Select(it.id); };
+    grid.appendChild(b);
+  });
+  b33SetCount('正在渲染 0/' + items.length + '…');
+  let done = 0;
+  for (const it of items) {
+    try {
+      const masks = await b33FetchMasks(it);
+      const cv = grid.querySelector('.b33-thumb[data-id="' + it.id + '"] canvas');
+      if (cv) b33Compose(masks, it.presets[0], cv);
+    } catch (e) {
+      addLog('预制图载入失败：' + it.name + '（' + (e && e.message ? e.message : e) + '）');
+    }
+    done++;
+    b33SetCount('正在渲染 ' + done + '/' + items.length + '…');
+    await new Promise(function (r) { setTimeout(r, 0); });
+  }
+  b33SetCount(items.length + ' 张 · 预制库 v' + B33.ver);
+  if (!B33.curId) b33Select(items[0].id);
+}
+
+function b33Init() {
+  if (location.protocol === 'file:') {
+    b33Degrade('预制库仅在线版可用：本地 file:// 打开时浏览器不允许读取 presets/ 资源。请改用在线控制台，或直接用下方「上传图片」「裁切上传」。');
+    return;
+  }
+  b33Load();
+}
+
 // 初始化：裁切舞台空白 + 填充字体下拉 + 首屏渲染（字体就绪后 b32EnsureFonts 自动重绘）
 document.addEventListener('DOMContentLoaded', function () {
   b32CropRender();
@@ -3562,6 +3962,7 @@ document.addEventListener('DOMContentLoaded', function () {
       document.fonts.load('24px "BZHarmony"', '中文Aa测试')
     ]).then(render).catch(render);
   } else render();
+  if (typeof b33Init === 'function') b33Init();
 });
 </script>
 
