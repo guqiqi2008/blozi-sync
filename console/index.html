@@ -1065,7 +1065,7 @@ function intToHex(intIn, bytes=4) {
 					cmd[0] = 0xDA; cmd[1] = blk; cmd.set(part, 2);
 					await rxTxSendCommand(cmd);
 					if (blk === 0 && !(await waitForAck(4000))) {
-						addLog('⚠ 首块 DA 未收到 ACK：固件可能仍是 v27 或更早（不支持 DA/DB），已停止。请先线刷 v29');
+						addLog('⚠ 首块 DA 未收到 ACK：固件可能仍是 v27 或更早（不支持 DA/DB），已停止。请先线刷 v32');
 						return;
 					}
 					if (blk % 32 === 0) { await delay(15); addLog(`  下发进度 ${blk + 1}/${CALF_BLOCKS}`); }
@@ -1371,7 +1371,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 37（OTA 旧固件提示 · 侧栏去编号 · 移除手机版入口） · 固件 v32');
+			addLog('页面就绪 · 控制台 build 38（OTA 警告范围更正 · 过期文案清理 · 0xFE 误读修正） · 固件 v32');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1751,7 +1751,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 37 · 固件 v32</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 38 · 固件 v32</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2074,7 +2074,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<tr><th>更新内容</th><td>修复 OTA 写回镜像缺最后 136 字节（实机验证通过，OTA 主线恢复）；v31 的 switch 分发修复与全部功能保留。</td></tr>
 			</table>
 			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。</p>
-			<div class="notice warn"><b>⚠ 旧固件（v27 及更早）不能直接 OTA 到 v32，必须线刷一次：</b>旧版 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v32 镜像 130,952 B 的最后一块 136 B 落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部 136 B，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常是因为旧镜像 ≤130,136 B，最后一块地址 ≤0x3FC00，没踩到上限。<br><b>判断方法：</b>连接后点「读取持久状态」，<code>d9</code> 回包只有 32 个十六进制字符（16 B）且日志显示「月历字库=未知(旧固件)」→ 即 ≤v27 旧固件，<b>不要</b>点「发送固件」。<br><b>正确路径：</b>先用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code> → 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B → 需要月历再下发字库并校时。之后 v29~v32 接收端已修，OTA 主线可正常使用。</div>
+			<div class="notice warn"><b>⚠ v32 之前的任何固件（v31 及更早）都不能直接 OTA 到 v32，必须先线刷一次 v32：</b>v32 之前的 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v32 镜像 130,952 B 的最后一块 136 B 落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部 136 B，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常，是因为当时的镜像 ≤130,136 B、最后一块地址 ≤0x3FC00，没踩到上限。<br><b>判断方法：</b>固件没有版本查询命令。<code>d9</code> 回包只有 32 个十六进制字符（16 B）→ 必是 v27 及更早；回 18 B（36 个字符）只说明 ≥v28，仍可能是 v28~v31（同样会丢末块）。<b>拿不准就别点「发送固件」——先线刷一次 v32 最稳</b>（常规线刷只擦运行区 <code>0x00000~0x1FFFF</code>，不丢设置、课表、月历字库）。<br><b>正确路径：</b>用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code> → 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B → 需要月历再下发字库并校时。v32 起接收端已修，之后 OTA 主线可正常使用（v32 同版 OTA 已实机验证通过）。</div>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2117,10 +2117,10 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <ol class="steps">
     <li>断电≥10 秒重接，确认能连上、<code>7f</code> 探测 ACK 正常（历次中止都未执行 <code>07</code> 最终写入，固件完好，不是砖）。</li>
     <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v32.bin</code>、断电重接。</li>
-    <li>回到本工作台「图片与模式」，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备。</li>
-    <li>在「图片与模式」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
-    <li>校时、天气、课表、模式切换（含月历）均可正常使用；传图时切「图片」模式再点「立即上传到屏幕」。</li>
-    <li>右侧日志会走完 1/6~6/6 并出图；控制台首行显示 <code>build v30</code> 即为当前版本，异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li>回到本工作台，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备（在任意页面都可以连接）。</li>
+    <li>在「月历周历」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」。</li>
+    <li>校时、天气、课表、模式切换（含月历）均可正常使用；图片模式在「自定义图片上传」工作区点「立即上传到屏幕」，文字模式与壁纸库可直接下发。</li>
+    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 38</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
     <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常，日常升级走 OTA。</li>
   </ol>
 </div>
@@ -2130,7 +2130,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <div class="old-list">
     <div class="old-item"><b>v31 · OTA 接收端 switch 分发修复版</b><p>130,952 B；MD5 3a38c99e… / 固件文件CRC ca03。已实机验证传输全流程，但写回镜像缺最后 136 字节，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v31.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v31.zip">.zip</a></div>
     <div class="old-item"><b>v30 · OTA 接收端 RAM 内联修复版</b><p>130,952 B；MD5 b7f7054e… / 固件文件CRC b681。实机证伪，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v30.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v30.zip">.zip</a></div>
-    <div class="old-item"><b>v29 · OTA 首包切参数删除版</b><p>130,952 B；MD5 c809459b… / 固件文件CRC c04a。删 <code>otaWritePre()</code> 首包切参数但实机未修复 OTA，当前设备跑的就是它；功能正常，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v29.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v29.zip">.zip</a></div>
+    <div class="old-item"><b>v29 · OTA 首包切参数删除版</b><p>130,952 B；MD5 c809459b… / 固件文件CRC c04a。删 <code>otaWritePre()</code> 首包切参数但实机未修复 OTA（写回仍缺末块 136 B），仅作回退；当前设备已跑 v32。</p><a href="../firmware/BLOZI_BWR213_calendar_v29.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v29.zip">.zip</a></div>
     <div class="old-item"><b>v28 · 月历字库版</b><p>130,952 B；MD5 0971e7d6… / 固件文件CRC d5d1。v29 之前的版本，OTA 接收端未修，仅作对比。</p><a href="../firmware/BLOZI_BWR213_calendar_v28.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v28.zip">.zip</a></div>
     <div class="old-item"><b>v27 · 线刷正式版</b><p>130,136 B；EPD 写回调定案修复，实机验证通过。不含月历字库链路，可继续用。</p><a href="../firmware/BLOZI_BWR213_calendar_v27.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v27.zip">.zip</a></div>
     <div class="old-item"><b>v25 · OTA 用</b><p>130,100 B；MD5 07c1aee1… / 和校验 9af4。修复台历持续刷新循环；OTA 路径最后确认可用版。</p><a href="../firmware/BLOZI_BWR213_calendar_v25.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v25.zip">.zip</a></div>
@@ -2153,7 +2153,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v32.bin</code>（130,952 B）；线刷完成后断电重接，回到「图片与模式」连接蓝牙查看持久状态。</div>
+  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v32.bin</code>（130,952 B）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
 </div>
 
 <div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
@@ -2236,7 +2236,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>按上表接好线，点「打开串口」并在系统弹窗里选对应的 USB-TTL；状态变为「串口已连接」。</li>
     <li>在「固件镜像」选择 <code>.bin</code>，确认文件名、字节数与 CRC32 与编译输出一致（信息框变绿）。</li>
     <li>点「写入固件到 Flash」；日志出现「保持 CPU 停止以进入 SWS」后，<b>若 RTS 没接 NRST，趁这几秒把 3V3 断开再接通一次</b>。</li>
-    <li>进度到 100%、日志出现「已发送软复位」后断电重接，回到「图片与模式」连蓝牙，用 <code>0xFE</code> 回读版本确认。</li>
+    <li>进度到 100%、日志出现「已发送软复位」后断电重接，重新连接蓝牙：确认 <code>7f</code> 探测 ACK、<code>d9</code> 回 18 B 即正常。<b>固件没有版本查询命令</b>——<code>0xFE</code> 是设置广播间隔，不能回读版本。</li>
   </ol>
   <div class="notice warn"><b>关于「全片擦除」：</b>会一并抹掉 <code>0x76000</code> 的 MAC、<code>0x77000</code> 的射频校准与 <code>0x78100</code> 的设置记录，重烧后需重新配置；日常升级优先用「固件升级 OTA」，只有写保护 / 救砖时才用「解锁 Flash」与「全片擦除」。点击全片擦除会先弹确认框。</div>
 </div>
@@ -2316,7 +2316,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<button type="button" onclick="writeFW(0x20000,'1212123234321234');">Write FW</button>
 				<button type="button" onclick="sendimg(document.getElementById(&quot;cmdIMAGE&quot;).value);">旧版图片通道(调试)</button>
 			</div>
-			<p class="tip">以上命令走 OTA 升级服务（221f/331f）直发，与「图片与模式」页的指令控制（串口服务 1f10）相互独立。<b>final flash / Write FW 仅为底层调试按钮，正常升级时请勿点击。</b></p>
+			<p class="tip">以上命令走 OTA 升级服务（221f/331f）直发，与「其他表盘与高级调试」页的原始指令（串口服务 1f10）相互独立。<b>final flash / Write FW 仅为底层调试按钮，正常升级时请勿点击。</b></p>
 		</div>
     </div>
   </main>
@@ -2923,7 +2923,7 @@ function go(name){
 		this.log('写入完成（' + secs + ' 秒），镜像 CRC32 0x' + hex(this.imageCrc, 8) +
 			'。TX-SWS 没有回读通道，无法在线校验。', 'ok');
 		await this.softReset();
-		this.log('已发送软复位；等设备重新广播后，用 BLE 0xFE 回读版本确认。', 'ok');
+		this.log('已发送软复位；等设备重新广播后重新连接，确认 7f 探测 ACK 正常（固件无版本查询命令）。', 'ok');
 	};
 
 	SWSFlasher.prototype.unlockFlash = async function () {
