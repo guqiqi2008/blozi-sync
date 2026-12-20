@@ -1379,7 +1379,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 35（统一图片工作区 · 壁纸库 · 自定义图片上传） · 固件 v32');
+			addLog('页面就绪 · 控制台 build 36（壁纸库加载提速 · 统一图片工作区 · 自定义图片上传） · 固件 v32');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1760,7 +1760,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="mobile" onclick="go('mobile')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>手机版入口</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 35 · 固件 v32</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 36 · 固件 v32</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -3763,7 +3763,8 @@ function b33FetchMasks(item) {
   if (B33.masks[item.id]) return Promise.resolve(B33.masks[item.id]);
   if (!B33.loading[item.id]) {
     B33.loading[item.id] = (async function () {
-      const r = await fetch('presets/' + item.file + '?v=' + B33.ver, { cache: 'no-store' });
+      // 缓存：?v=<ver> 在壁纸库版本号变更时自动换 URL；不要再 no-store，允许命中浏览器缓存/ETag 304
+      const r = await fetch('presets/' + item.file + '?v=' + B33.ver);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const txt = await r.text();
       const masks = await b33BuildMasks(txt);
@@ -3951,7 +3952,8 @@ function b33Degrade(msg) {
 async function b33Load() {
   let mf;
   try {
-    const r = await fetch('presets/manifest.json', { cache: 'no-store' });
+    // 清单每次校验一次（ETag 命中 304 时复用本地副本），这样 ver 变更能第一时间发现
+    const r = await fetch('presets/manifest.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     mf = await r.json();
   } catch (e) {
@@ -3983,18 +3985,27 @@ async function b33Load() {
   });
   b33SetCount('正在渲染 0/' + items.length + '…');
   let done = 0;
-  for (const it of items) {
-    try {
-      const masks = await b33FetchMasks(it);
-      const cv = grid.querySelector('.b33-thumb[data-id="' + it.id + '"] canvas');
-      if (cv) b33Compose(masks, it.presets[0], cv);
-    } catch (e) {
-      addLog('壁纸载入失败：' + it.name + '（' + (e && e.message ? e.message : e) + '）');
+  // 并发拉取：最多 6 路同时下载/解析，避免 20 个串行把慢线路拖成十几秒
+  const queue = items.slice();
+  const B33_POOL = 6;
+  async function loadOne() {
+    for (;;) {
+      const it = queue.shift();
+      if (!it) return;
+      try {
+        const masks = await b33FetchMasks(it);
+        const cv = grid.querySelector('.b33-thumb[data-id="' + it.id + '"] canvas');
+        if (cv) b33Compose(masks, it.presets[0], cv);
+      } catch (e) {
+        addLog('壁纸载入失败：' + it.name + '（' + (e && e.message ? e.message : e) + '）');
+      }
+      done++;
+      b33SetCount('正在渲染 ' + done + '/' + items.length + '…');
     }
-    done++;
-    b33SetCount('正在渲染 ' + done + '/' + items.length + '…');
-    await new Promise(function (r) { setTimeout(r, 0); });
   }
+  const pool = [];
+  for (let i = 0; i < Math.min(B33_POOL, items.length); i++) pool.push(loadOne());
+  await Promise.all(pool);
   b33SetCount(items.length + ' 张 · 壁纸库 v' + B33.ver);
   if (!B33.curId) b33Select(items[0].id);
 }
