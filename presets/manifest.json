@@ -1,5 +1,5 @@
 {
- "ver": 1,
+ "ver": 2,
  "updated": "2026-12-20",
  "items": [
   {
@@ -421,7 +421,7 @@
    "layers": {
     "ink": 17,
     "accent": 0,
-    "knock": 5
+    "knock": 4
    },
    "presets": [
     {
@@ -537,7 +537,7 @@
   },
   {
    "id": "huaban4",
-   "name": "画板 4",
+   "name": "追光而遇",
    "file": "huaban4.svg",
    "layers": {
     "ink": 24,
