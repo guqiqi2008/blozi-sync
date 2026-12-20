@@ -342,7 +342,7 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 .b33-side button:disabled{opacity:.45;cursor:not-allowed}
 .b33-side button:disabled:hover{border-color:var(--line);color:var(--ink)}
 .b33-side button.primary:disabled:hover{background:var(--red);border-color:var(--red);color:#fff}
-/* build34: 自定义图片上传（整图快传 + 裁切排版 合并，按工具类型做视觉区分） */
+/* build35: 自定义图片上传（统一工作区：裁切/旋转/缩放 + 抖动算法 + 画笔微调，一次选图全部可用） */
 .b34-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-top:12px;
   border:1px dashed #d5cfc2;border-radius:10px;background:#faf9f6}
 .b34-pick .b34-ico{width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;
@@ -351,31 +351,30 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 .b34-file{margin-left:auto;font-size:12px;color:var(--muted);max-width:100%;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .b34-file.on{color:var(--ink);font-weight:600}
-.b34-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 8px}
-.b34-tab{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);
-  border-radius:10px;background:#fff;text-align:left;color:var(--ink)}
-.b34-tab:hover{border-color:#c9c2b4;color:var(--ink)}
-.b34-tab .b34-tico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;
-  background:#f0eee8;color:var(--muted);transition:background .15s,color .15s}
-.b34-tab b{display:block;font-size:13px;line-height:1.35;letter-spacing:.2px}
-.b34-tab small{display:block;font-size:11px;color:var(--muted);line-height:1.45;margin-top:2px;font-weight:400;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.b34-tab.on[data-tool="fast"]{border-color:var(--red);background:var(--red-soft);box-shadow:0 0 0 1px var(--red)}
-.b34-tab.on[data-tool="fast"] .b34-tico{background:var(--red);color:#fff}
-.b34-tab.on[data-tool="crop"]{border-color:#3a5f80;background:#eff4f9;box-shadow:0 0 0 1px #3a5f80}
-.b34-tab.on[data-tool="crop"] .b34-tico{background:#3a5f80;color:#fff}
-.b34-panel{margin-top:8px;padding:12px 14px 8px;border:1px solid var(--line);border-top:3px solid var(--red);
+.b35-panel{margin-top:10px;padding:12px 14px 10px;border:1px solid var(--line);border-top:3px solid var(--red);
   border-radius:10px;background:#fff}
-#b34_panel_crop{border-top-color:#3a5f80}
-.b34-phead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;
+.b35-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px;
   color:var(--muted);line-height:1.6}
-.b34-phead b{font-size:13px;color:var(--ink);letter-spacing:.2px}
-.b34-tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.4px}
-#b34_panel_fast .b34-tag{background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
-#b34_panel_crop .b34-tag{background:#e3edf5;color:#3a5f80;border:1px solid #c5d8e8}
-.b34-empty{margin:2px 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;
+.b35-head b{font-size:13px;color:var(--ink);letter-spacing:.2px}
+.b35-tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.4px;
+  background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
+.b35-empty{margin:2px 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;
   background:#faf9f6;font-size:12px;color:var(--muted);line-height:1.6}
-@media (max-width:1100px){.b34-tabs{grid-template-columns:1fr}}
+.b35-sec{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;
+  border:1px solid #ece8df;border-radius:8px;background:#fbfaf7}
+.b35-sec-title{flex:none;min-width:34px;font-size:11.5px;font-weight:700;color:var(--ink);letter-spacing:.3px}
+.b35-sec .field{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted)}
+.b35-sec button{padding:5px 11px;font-size:12.5px}
+.b35-flow{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;margin-top:10px}
+.b35-stagewrap{flex:1 1 360px;min-width:300px;max-width:500px}
+.b35-stagewrap .b32-stage{width:100%;max-width:500px}
+.b35-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.b35-side{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.b35-side .b32-preview-wrap{width:250px;flex:none}
+.b35-side #canvas{display:block;flex:none;width:250px;height:122px;cursor:crosshair}
+.b35-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.b35-actions .b35-actions-tag{margin-right:auto;font-size:11.5px;color:var(--muted)}
+@media (max-width:1100px){.b35-side{flex:1 1 100%}}
 </style>
 <script>
 const bwrPalette = [
@@ -705,7 +704,6 @@ function ditheringCanvasSolidAA(srcCanvas, dstCanvas, threshold, ss) {
   dctx.putImageData(out, 0, 0);
 }
 
-let solidSrcHi = null, solidSS = 1, solidFit = 'contain';
 	</script>
 <script>
 function hexToBytes(hex) {
@@ -1381,7 +1379,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 34（界面整理 · 壁纸库 · 自定义图片上传） · 固件 v32');
+			addLog('页面就绪 · 控制台 build 35（统一图片工作区 · 壁纸库 · 自定义图片上传） · 固件 v32');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1528,50 +1526,11 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			return {unixNow, localeTimeString, year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), week: date.getDay() || 7}
 		}
 
-		async function update_image () {
-			const image_file = document.getElementById('image_file');
-			if (image_file.files.length > 0) {
-				const file = image_file.files[0];
-
-				const canvas = document.getElementById("canvas");
-				const ctx = canvas.getContext("2d");
-
-				const image = new Image();
-				image.src = URL.createObjectURL(file);
-				image.onload = function(event) {
-					URL.revokeObjectURL(this.src);
-					solidFit = document.getElementById('solid_fit').value;
-					solidSS  = parseInt(document.getElementById('solid_ss').value, 10) || 1;
-					ctx.imageSmoothingEnabled = true;
-					ctx.imageSmoothingQuality = 'high';
-					ctx.fillStyle = '#ffffff';
-					ctx.fillRect(0, 0, canvas.width, canvas.height);
-					drawFitted(ctx, image, canvas.width, canvas.height, solidFit);
-
-					// 高分辨率源图：供「纯色吸附」做超采样区域抗锯齿
-					solidSrcHi = null;
-					if (solidSS > 1) {
-						const hi = document.createElement('canvas');
-						hi.width = canvas.width * solidSS;
-						hi.height = canvas.height * solidSS;
-						const hctx = hi.getContext('2d');
-						hctx.imageSmoothingEnabled = true;
-						hctx.imageSmoothingQuality = 'high';
-						hctx.fillStyle = '#ffffff';
-						hctx.fillRect(0, 0, hi.width, hi.height);
-						drawFitted(hctx, image, hi.width, hi.height, solidFit);
-						solidSrcHi = hi;
-					}
-					convert_dithering()
-				}
-			}
-		}
-
 		function get_position(canvas, x, y){
 			let rect = canvas.getBoundingClientRect()
 			return {
-				x: x - rect.left * (canvas.width/rect.width),
-				y: y - rect.top * (canvas.height/rect.height)
+				x: (x - rect.left) * (canvas.width/rect.width),
+				y: (y - rect.top) * (canvas.height/rect.height)
 			}
 		}
 
@@ -1584,19 +1543,25 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			}
 		}
 
-		function convert_dithering() {
+		// build35: 画笔/文字微调后把抗锯齿杂色吸附回黑/白/红三色（下发位图必须严格三色）
+		function b35Snap() {
 			const canvas = document.getElementById('canvas');
-			const ctx = canvas.getContext("2d");
-			const mode = document.getElementById('dithering').value;
-			if (mode === 'bwr_solid') {
-				const t = parseInt(document.getElementById('threshold').value);
-				if (solidSrcHi && solidSS > 1) ditheringCanvasSolidAA(solidSrcHi, canvas, t, solidSS);
-				else ditheringCanvasSolid(canvas, t);
-			} else if (mode.startsWith('bwr')) {
-				ditheringCanvasByPalette(canvas, bwrPalette, mode);
-			} else {
-				dithering(ctx, canvas.width, canvas.height, parseInt(document.getElementById('threshold').value), mode);
+			if (!canvas) return;
+			const ctx = canvas.getContext('2d');
+			const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+			const d = img.data;
+			for (let i = 0; i < d.length; i += 4) {
+				const r = d[i], g = d[i+1], b = d[i+2];
+				if ((r === 255 && g === 255 && b === 255) || (r === 0 && g === 0 && b === 0) || (r === 255 && g === 0 && b === 0)) continue;
+				const dw = (255-r)*(255-r) + (255-g)*(255-g) + (255-b)*(255-b);
+				const dk = r*r + g*g + b*b;
+				const dr = (255-r)*(255-r) + g*g + b*b;
+				if (dr <= dw && dr <= dk && dr < 60000) { d[i] = 255; d[i+1] = 0; d[i+2] = 0; }
+				else if (dk <= dw) { d[i] = 0; d[i+1] = 0; d[i+2] = 0; }
+				else { d[i] = 255; d[i+1] = 255; d[i+2] = 255; }
+				d[i+3] = 255;
 			}
+			ctx.putImageData(img, 0, 0);
 		}
 
 		document.body.onload = () => {
@@ -1618,7 +1583,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			const paint_color = document.getElementById('paint-color');
 			const editor = document.getElementById('edit-font');
 			const font = document.getElementById('font');
-			document.getElementById('dithering').value = 'bwr_solid';
+			/* 抖动算法默认值由 HTML 的 selected 决定（黑白红·纯色吸附） */
 			image_mode.value = 'paint';
 			paint_color.value = 'black';
 			font.value = '黑体';
@@ -1661,6 +1626,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				const {x, y} = get_position(canvas, parseInt(editor.style.left), parseInt(editor.style.top) + paint_size.value * 10);
 
 				ctx.fillText(editor.value, x, y);
+				if (typeof b35Snap === 'function') b35Snap();
 			}
 
 			image_mode.onchange = function (e) {
@@ -1745,6 +1711,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				switch (image_mode.value) {
 					case 'paint':
 						is_allow_drawing = false;
+						if (typeof b35Snap === 'function') b35Snap();
 						break;
 
 					case 'font':
@@ -1793,7 +1760,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="mobile" onclick="go('mobile')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>手机版入口</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 34 · 固件 v32</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 35 · 固件 v32</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -1803,7 +1770,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <main class="stage">
     <div class="stage-head">
       <h2 id="stage-title">1 图片模式</h2>
-      <p id="stage-desc">壁纸库（SVG 按层换色）· 自定义图片上传（整图快传 / 裁切排版）· 三色预览 · 下发静态显示</p>
+      <p id="stage-desc">壁纸库（SVG 按层换色）· 自定义图片上传（裁切/旋转/缩放 + 抖动算法 + 画笔微调）· 三色预览 · 下发静态显示</p>
       <div class="stage-note" id="stage-note">连接弹窗会列出附近所有蓝牙设备，<b>自行选择</b>要控制的那块屏即可（支持多块 2.13 寸切换控制）。顶部徽章显示当前连接的设备名；发送命令时主板红灯会闪一下作为确认，若屏幕无反应请看右侧日志中的 ACK 提示。</div>
     </div>
 
@@ -1841,29 +1808,35 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 
 <div class="card" id="b34_card">
 			<h3>自定义图片上传</h3>
-			<p class="tip">只需在上方选一次图片，再挑一种处理方式：默认<b>整图快传</b>，整张图直接转换（抖动算法 / 缩放方式 / 边缘平滑），还能用画笔或输入文字微调；要精确构图就切到<b>裁切排版</b>，可拖动定位、缩放、旋转、铺满或留白。两种方式右侧预览都是 250×122 三色「所见即所发」，下发前会检查屏幕模式，大图自动降采样保证流畅。</p>
+			<p class="tip">选一张图片，<b>裁切 / 旋转 / 缩放 / 抖动算法 / 画笔文字微调</b>都在同一个工作区里完成：在舞台上拖动定位，右侧 250×122 三色预览「所见即所发」，确认后统一下发到屏幕或保存 PNG。大图自动降采样保证流畅，下发前会检查屏幕模式。</p>
 			<div class="b34-pick">
 				<span class="b34-ico" title="选择图片"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg></span>
-				<input type="file" id="image_file" onchange="b34PickFile()" accept=".png,.jpg,.jpeg,.bmp,.webp">
+				<input type="file" id="image_file" onchange="b35PickFile()" accept=".png,.jpg,.jpeg,.bmp,.webp">
 				<span class="b34-file" id="b34_file">未选择图片</span>
 			</div>
-			<input type="file" id="crop_file" onchange="b32CropLoad()" accept=".png,.jpg,.jpeg,.webp,.bmp" style="display:none">
-			<div class="b34-tabs">
-				<button type="button" class="b34-tab on" id="b34_tab_fast" data-tool="fast" onclick="b34Tool('fast')">
-					<span class="b34-tico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
-					<span><b>整图快传</b><small>整张转换 · 抖动 / 缩放 / 边缘平滑 · 可画笔微调</small></span>
-				</button>
-				<button type="button" class="b34-tab" id="b34_tab_crop" data-tool="crop" onclick="b34Tool('crop')">
-					<span class="b34-tico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg></span>
-					<span><b>裁切排版</b><small>拖动定位 · 缩放 10%~300% · 旋转 90° · 铺满 / 留白</small></span>
-				</button>
-			</div>
 
-			<div class="b34-panel" id="b34_panel_fast">
-				<div class="b34-phead"><span class="b34-tag">整图快传</span><b>整张图片 → 屏幕</b><span>直接在整图上调算法与缩放；下方还能画笔 / 输入文字再下发</span></div>
-				<div class="btn-row">
+			<div class="b35-panel" id="b35_panel">
+				<div class="b35-head"><span class="b35-tag">统一工作区</span><b>裁切 · 旋转 · 缩放 · 抖动算法 → 屏幕</b><span>先拖动定位，再调算法与画笔，右侧三色预览所见即所发</span></div>
+				<div class="b35-empty" id="b35_empty">还没有可用图片：在上方选择图片后，这里会出现可拖动的裁切舞台与三色预览。</div>
+
+				<div class="b35-sec">
+					<span class="b35-sec-title">构图</span>
+					<span class="field">缩放 <input type="range" id="crop_zoom" min="10" max="300" value="100" step="5" oninput="b32CropZoom()" style="width:130px"> <b id="crop_zoom_val">100%</b></span>
+					<span class="field">适配
+						<select id="crop_fit" onchange="b35Dither()">
+							<option value="cover" selected>铺满裁剪（推荐）</option>
+							<option value="contain">完整显示留白</option>
+							<option value="stretch">拉伸填满</option>
+						</select>
+					</span>
+					<button type="button" onclick="b32CropRotate()">旋转 90°</button>
+					<button type="button" onclick="b32CropCenter()">居中重置</button>
+				</div>
+
+				<div class="b35-sec">
+					<span class="b35-sec-title">算法</span>
 					<span class="field">抖动算法
-						<select id="dithering" title="抖动算法">
+						<select id="dithering" title="抖动算法" onchange="b35Dither()">
 							<optgroup label="黑白">
 								<option value="none">二值化</option>
 								<option value="bayer">bayer</option>
@@ -1871,24 +1844,15 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 								<option value="Atkinson">Atkinson</option>
 							</optgroup>
 							<optgroup label="黑白红多色">
-								<option value="bwr_solid">黑白红·纯色吸附（不出黑点，推荐）</option>
+								<option value="bwr_solid" selected>黑白红·纯色吸附（不出黑点，推荐）</option>
 								<option value="bwr_floydsteinberg">黑白红floydsteinberg</option>
 								<option value="bwr_Atkinson">黑白红Atkinson</option>
 							</optgroup>
 						</select>
 					</span>
-					<span class="field">阈值 <input type="number" max="255" min="0" value="125" id="threshold" style="width:64px"></span>
-					<button onclick="update_image()">重新加载</button>
-				</div>
-				<div class="btn-row">
-					<span class="field">缩放方式
-						<select id="solid_fit" title="缩放方式" onchange="update_image()">
-							<option value="contain" selected>保持比例（推荐）</option>
-							<option value="stretch">拉伸填满</option>
-						</select>
-					</span>
+					<span class="field">阈值 <input type="number" max="255" min="0" value="125" id="threshold" oninput="b35Dither()" style="width:64px"></span>
 					<span class="field">边缘平滑
-						<select id="solid_ss" title="超采样倍数，仅对「黑白红·纯色吸附」生效" onchange="update_image()">
+						<select id="solid_ss" title="超采样倍数，仅对「黑白红·纯色吸附」生效" onchange="b35Dither()">
 							<option value="4">4× 超采样</option>
 							<option value="3">3×</option>
 							<option value="2">2×</option>
@@ -1896,73 +1860,56 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 						</select>
 					</span>
 				</div>
-				<div id="canvas-box">
-					<div id="tool-box">
-						<span class="field">模式
-							<select id="canvas-mode">
-								<option value="paint">画笔</option>
-								<option value="font" title="输入完成后 点击：保存文本框">输入文字</option>
-							</select>
-						</span>
-						<span class="field">画笔/文字大小 <input type="number" max="13" min="1" step="1" value="3" id="paint-size" style="width:52px"></span>
-						<span class="field">画笔颜色
-							<select id="paint-color">
-								<option value="red">红色</option>
-								<option value="white">白色</option>
-								<option value="black">黑色</option>
-							</select>
-						</span>
-						<span class="field"><select id="font" title="字体" style="display: none;">
-							<option value="微软雅黑">微软雅黑</option>
-							<option value="黑体">黑体</option>
-							<option value="仿宋">仿宋</option>
-							<option value="宋体">宋体</option>
-							<option value="楷体_GB2312">楷体_GB2312</option>
-							<option value="华文行楷">华文行楷</option>
-						</select></span>
-						<button id="update-text" style="display: none">保存文本框</button>
-						<button onclick="clear_canvas()">清屏</button>
-					</div>
-					<input id="edit-font" style="max-width: 296px; position: fixed; border: black solid 1px;background-color: rgba(0,0,0,0);display: none;overflow: auto" />
-					<canvas id="canvas" width="250" height="122"></canvas>
-					<div class="btn-row">
-						<button onclick="b32QuickUpload()" class="primary">立即上传到屏幕</button>
-					</div>
-				</div>
-			</div>
 
-			<div class="b34-panel" id="b34_panel_crop" style="display:none">
-				<div class="b34-phead"><span class="b34-tag">裁切排版</span><b>选区域 / 缩放 / 旋转 → 屏幕</b><span>在舞台上拖动定位，右侧三色预览所见即所发</span></div>
-				<div class="b34-empty" id="b34_crop_empty">还没有可用图片：在上方选择图片后，这里会出现可拖动的裁切舞台。</div>
-				<div class="btn-row">
-					<span class="field">缩放 <input type="range" id="crop_zoom" min="10" max="300" value="100" step="5" oninput="b32CropZoom()" style="width:130px"> <b id="crop_zoom_val">100%</b></span>
-				</div>
-				<div class="btn-row">
-					<span class="field">适配
-						<select id="crop_fit" onchange="b32CropRender()">
-							<option value="cover" selected>铺满裁剪</option>
-							<option value="contain">完整显示留白</option>
-						</select>
-					</span>
-					<button type="button" onclick="b32CropRotate()">旋转 90°</button>
-					<button type="button" onclick="b32CropCenter()">居中重置</button>
-					<span class="field">阈值 <input type="number" id="crop_threshold" value="125" min="0" max="255" style="width:60px"></span>
-				</div>
-				<div class="b32-split">
-					<div class="b32-stage" id="crop_stage" title="拖动画面定位">
-						<canvas id="crop_stage_canvas" width="500" height="244"></canvas>
-						<div class="b32-stage-hint">在画面上拖动以定位</div>
+				<div class="b35-flow">
+					<div class="b35-stagewrap">
+						<div class="b32-stage" id="crop_stage" title="拖动画面定位">
+							<canvas id="crop_stage_canvas" width="500" height="244"></canvas>
+							<div class="b32-stage-hint">在画面上拖动以定位</div>
+						</div>
+						<div id="tool-box" class="b35-tools">
+							<span class="field">微调
+								<select id="canvas-mode">
+									<option value="paint">画笔</option>
+									<option value="font" title="输入完成后 点击：保存文本框">输入文字</option>
+								</select>
+							</span>
+							<span class="field">大小 <input type="number" max="13" min="1" step="1" value="3" id="paint-size" style="width:52px"></span>
+							<span class="field">颜色
+								<select id="paint-color">
+									<option value="red">红色</option>
+									<option value="white">白色</option>
+									<option value="black">黑色</option>
+								</select>
+							</span>
+							<span class="field"><select id="font" title="字体" style="display: none;">
+								<option value="微软雅黑">微软雅黑</option>
+								<option value="黑体">黑体</option>
+								<option value="仿宋">仿宋</option>
+								<option value="宋体">宋体</option>
+								<option value="楷体_GB2312">楷体_GB2312</option>
+								<option value="华文行楷">华文行楷</option>
+							</select></span>
+							<button type="button" id="update-text" style="display: none">保存文本框</button>
+							<button type="button" onclick="clear_canvas()">清屏</button>
+						</div>
+						<input id="edit-font" style="max-width: 296px; position: fixed; border: black solid 1px;background-color: rgba(0,0,0,0);display: none;overflow: auto" />
 					</div>
-					<div class="b32-preview-wrap">
-						<div class="b32-preview-label">三色预览（250×122，所见即所发）</div>
-						<canvas id="crop_preview" width="250" height="122"></canvas>
+					<div class="b35-side">
+						<div class="b32-preview-wrap">
+							<div class="b32-preview-label">三色预览（250×122，所见即所发 · 可直接用画笔 / 输入文字微调）</div>
+							<canvas id="canvas" width="250" height="122" title="拖动画笔微调（先在左侧选择画笔/输入文字）"></canvas>
+						</div>
 					</div>
 				</div>
-				<div class="btn-row">
-					<button type="button" class="primary" onclick="b32CropUpload()">下发裁切图到屏幕</button>
-					<button type="button" onclick="b32SavePng('crop_preview')">保存 PNG</button>
+
+				<div class="b35-actions">
+					<span class="b35-actions-tag">确认无误后：统一下发到屏幕，或保存成 250×122 三色 PNG</span>
+					<button type="button" class="primary" onclick="b35Upload()">立即上传到屏幕</button>
+					<button type="button" onclick="b32SavePng('canvas')">保存 PNG</button>
 				</div>
 			</div>
+			<input type="file" id="crop_file" onchange="b32CropLoad()" accept=".png,.jpg,.jpeg,.webp,.bmp" style="display:none">
 		</div>
     </div>
 
@@ -2651,7 +2598,7 @@ window.addEventListener('load', function () {
 
 <script>
 // ==================== 工作台导航（纯 UI 层；不触碰任何蓝牙/图片/OTA 功能函数） ====================
-const VIEW_META = {"img": ["1 图片模式", "壁纸库（SVG 按层换色）· 自定义图片上传（整图快传 / 裁切排版）· 三色预览 · 下发静态显示"], "text": ["2 文字模式", "标题+正文+底文六款版式 · 七款开源字体 · 横竖屏预览与旋转 · 三色预览后下发"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
+const VIEW_META = {"img": ["1 图片模式", "壁纸库（SVG 按层换色）· 自定义图片上传（裁切/旋转/缩放 + 抖动算法 + 画笔微调）· 三色预览 · 下发静态显示"], "text": ["2 文字模式", "标题+正文+底文六款版式 · 七款开源字体 · 横竖屏预览与旋转 · 三色预览后下发"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
 const VIEW_IDS = ['img','text','calendar','timetable','settings','ota','firmware','flasher','mobile','advanced'];
 function go(name){
   if(!VIEW_IDS.includes(name)) name = 'img';
@@ -3245,51 +3192,74 @@ function b32CropLoad() {
     document.getElementById('crop_zoom').value = 100;
     document.getElementById('crop_zoom_val').textContent = '100%';
     b32CropRender();
-    var emp = document.getElementById('b34_crop_empty');
+    var emp = document.getElementById('b35_empty');
     if (emp) emp.style.display = 'none';
-    addLog('裁切源图已载入：' + f.files[0].name);
+    addLog('已载入图片：' + f.files[0].name);
   };
   img.src = url;
 }
 
-// ==================== build34：自定义图片上传（整图快传 / 裁切排版 合并）====================
-// 一次选图喂给两个工具：b34PickFile() 把同一文件同时交给 update_image() 与 b32CropLoad()；
-// b34Tool() 只在两个面板之间切换显隐（不动 #canvas、#b32Crop 数据，切回时预览保持）。
-let b34ToolCur = 'fast';
+// ==================== build35：自定义图片上传（统一工作区）====================
+// 一次选图 → 同一工作区同时可做 裁切/旋转/缩放（b32Crop*）与 抖动算法/阈值/边缘平滑（b35Dither），
+// 结果统一渲染到 #canvas（250×122 三色预览），画笔/文字直接在 #canvas 上微调，最后 b35Upload() / 保存 PNG。
+let b35Hi = null;       // 超采样高分源（边缘平滑 > 1 时）
+let b35HiSS = 1;
 
-function b34Tool(t) {
-  if (t !== 'fast' && t !== 'crop') t = 'fast';
-  b34ToolCur = t;
-  const pf = document.getElementById('b34_panel_fast');
-  const pc = document.getElementById('b34_panel_crop');
-  const tf = document.getElementById('b34_tab_fast');
-  const tc = document.getElementById('b34_tab_crop');
-  if (pf) pf.style.display = (t === 'fast') ? '' : 'none';
-  if (pc) pc.style.display = (t === 'crop') ? '' : 'none';
-  if (tf) tf.classList.toggle('on', t === 'fast');
-  if (tc) tc.classList.toggle('on', t === 'crop');
-  const tag = document.getElementById('tool-box');
-  if (tag) tag.dataset.tool = t;
-}
-
-function b34PickFile() {
+function b35PickFile() {
   const f = document.getElementById('image_file');
   if (!f.files || !f.files.length) return;
   const file = f.files[0];
   const lab = document.getElementById('b34_file');
   if (lab) { lab.textContent = '已选择：' + file.name; lab.classList.add('on'); }
-  // 同步到隐藏裁切文件框（用 DataTransfer 保持同一文件对象，兼容不支持赋值 files 的浏览器）
+  // 同步到隐藏裁切文件框（DataTransfer 保持同一 file 对象；不支持时退回 b32CropLoad 原路径）
   try {
     const cf = document.getElementById('crop_file');
     const dt = new DataTransfer();
     dt.items.add(file);
     cf.files = dt.files;
-    b32CropLoad();
-  } catch (e) {
-    // 不支持 DataTransfer 时退回按文件名重新读取（b32CropLoad 支持从同一 input 读取）
-    try { b32CropLoad(); } catch (e2) {}
+  } catch (e) {}
+  b32CropLoad();
+}
+
+// 统一渲染管线：裁切构图（底图）→ 抖动算法 / 阈值 / 边缘平滑 → #canvas
+function b35Dither() {
+  const canvas = document.getElementById('canvas');
+  if (!canvas) return;
+  if (!b32Crop.img) return;   // 还没选图：保留空白画布
+  const ctx = canvas.getContext('2d');
+  const mode = document.getElementById('dithering').value;
+  const t = parseInt(document.getElementById('threshold').value, 10);
+  const th = isNaN(t) ? 125 : t;
+  if (mode === 'bwr_solid') {
+    const ss = parseInt(document.getElementById('solid_ss').value, 10) || 1;
+    if (ss > 1) {
+      // 超采样：按同一裁切构图在 ss 倍高分画布上重绘原图，再交给 ditheringCanvasSolidAA
+      const hi = b35Hi || document.createElement('canvas');
+      if (hi.width !== canvas.width * ss || hi.height !== canvas.height * ss) {
+        hi.width = canvas.width * ss; hi.height = canvas.height * ss;
+      }
+      b35Hi = hi; b35HiSS = ss;
+      b32CropDrawTo(hi.getContext('2d'), hi.width, hi.height, ss);
+      ditheringCanvasSolidAA(hi, canvas, th, ss);
+    } else {
+      b32CropDrawTo(ctx, canvas.width, canvas.height, 1);
+      ditheringCanvasSolid(canvas, th);
+    }
+  } else if (mode.indexOf('bwr') === 0) {
+    b32CropDrawTo(ctx, canvas.width, canvas.height, 1);
+    ditheringCanvasByPalette(canvas, bwrPalette, mode);
+  } else {
+    b32CropDrawTo(ctx, canvas.width, canvas.height, 1);
+    dithering(ctx, canvas.width, canvas.height, th, mode);
   }
-  update_image();
+}
+
+// 统一上传入口：校验有图 + 场景检查后走 6/6 管线
+async function b35Upload() {
+  if (!b32Crop.img) { addLog('请先选择一张图片'); return; }
+  if (!epdCharacteristic) { addLog('请先连接设备'); return; }
+  if (!(await b32EnsureImageScene())) return;
+  await upload_image();
 }
 
 function b32CropZoom() {
@@ -3306,27 +3276,28 @@ function b32CropCenter() {
   b32CropRender();
 }
 
-// 按适配方式/缩放/旋转计算绘制比例 s（相对目标 250×122）
-function b32CropScale() {
-  const img = b32Crop.img; if (!img) return 1;
-  const sw = img.width || img.naturalWidth, sh = img.height || img.naturalHeight;
-  const swap = (b32Crop.rot % 2) === 1;
-  const ew = swap ? sh : sw, eh = swap ? sw : sh;
-  const fit = document.getElementById('crop_fit').value;
-  const base = (fit === 'cover') ? Math.max(B32_W / ew, B32_H / eh) : Math.min(B32_W / ew, B32_H / eh);
-  return base * b32Crop.zoom;
-}
-
+// 把当前裁切构图（适配方式 / 缩放 / 旋转 / 拖动偏移）画到任意画布：W×H 为画布像素，scale 为相对目标 250×122 的倍率
 function b32CropDrawTo(ctx, W, H, scale) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
   const img = b32Crop.img; if (!img) return;
   const sw = img.width || img.naturalWidth, sh = img.height || img.naturalHeight;
-  const s = b32CropScale() * scale;
+  const swap = (b32Crop.rot % 2) === 1;
+  const ew = swap ? sh : sw, eh = swap ? sw : sh;
+  const fit = document.getElementById('crop_fit').value;
+  let sx, sy;
+  if (fit === 'stretch') {
+    sx = (W / ew) * b32Crop.zoom; sy = (H / eh) * b32Crop.zoom;
+  } else {
+    const base = (fit === 'cover') ? Math.max(W / ew, H / eh) : Math.min(W / ew, H / eh);
+    sx = sy = base * b32Crop.zoom;
+  }
   ctx.save();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.translate(W / 2 + b32Crop.panX * scale, H / 2 + b32Crop.panY * scale);
   ctx.rotate(b32Crop.rot * Math.PI / 2);
-  ctx.drawImage(img, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
+  ctx.scale(sx, sy);
+  ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
   ctx.restore();
 }
 
@@ -3347,16 +3318,8 @@ function b32CropRender() {
   b32CropFull();
 }
 function b32CropFull() {
-  const pv = document.getElementById('crop_preview');
-  const ctx = pv.getContext('2d');
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  b32CropDrawTo(ctx, pv.width, pv.height, 1);
-  b32Triple(pv);
-}
-function b32CropUpload() {
-  if (!b32Crop.img) { addLog('请先裁切一张图片'); return; }
-  b32CropFull();
-  b32Upload('crop_preview');
+  // 构图变化后重算 #canvas（三色预览）：交给 build35 统一管线（底图 → 抖动算法 / 阈值 / 边缘平滑）
+  if (typeof b35Dither === 'function') b35Dither();
 }
 
 // 舞台拖动
@@ -4056,7 +4019,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ]).then(render).catch(render);
   } else render();
   if (typeof b33Init === 'function') b33Init();
-  if (typeof b34Tool === 'function') b34Tool('fast');
+  if (typeof b35Dither === 'function') b35Dither();
 });
 </script>
 
