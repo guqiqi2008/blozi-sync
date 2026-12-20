@@ -1568,7 +1568,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 39（P0 资源包协议 · BFP1 槽位 · 控制台数据驱动） · 固件 v33');
+			addLog('页面就绪 · 控制台 build 40（固件下载镜像进 console/firmware · 主域 picktime.cc.cd 可直下） · 固件 v33');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1951,7 +1951,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 39 · 固件 v33</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 40 · 固件 v33</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2310,9 +2310,9 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     </div>
   </div>
   <div class="dl-grid">
-    <a class="dl-item hot" href="../firmware/BLOZI_BWR213_calendar_v33.zip" download><b>⬇ v33 ZIP 包</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
-    <a class="dl-item" href="../firmware/BLOZI_BWR213_calendar_v33.bin" download><b>v33 固件 .bin</b><span>130,904 B；OTA 与线刷均可用</span></a>
-    <a class="dl-item" href="../firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
+    <a class="dl-item hot" href="firmware/BLOZI_BWR213_calendar_v33.zip" download><b>⬇ v33 ZIP 包</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
+    <a class="dl-item" href="firmware/BLOZI_BWR213_calendar_v33.bin" download><b>v33 固件 .bin</b><span>130,904 B；OTA 与线刷均可用</span></a>
+    <a class="dl-item" href="firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
     <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v33.bin"><b>raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
   </div>
   <table class="kv" style="margin-top:14px">
@@ -2333,7 +2333,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>回到本工作台，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备（在任意页面都可以连接）。</li>
     <li>在「月历周历」页看「月历字库」卡片状态，显示「未下发」时点「下发字库」，等状态变「已下发」；同一页「表盘资源包」卡片会显示 54 槽清单（v33 起，未装槽显示 status=0）。</li>
     <li>校时、天气、课表、模式切换（含月历）均可正常使用；图片模式在「自定义图片上传」工作区点「立即上传到屏幕」，文字模式与壁纸库可直接下发。</li>
-    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 39</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 40</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
     <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常；<b>v33（P0 资源包协议）待实机验证</b>——从 v32 直接 OTA 到 v33，验证 <code>7f</code> ACK、<code>d9</code> 18B、<code>0xCE</code> 14 页清单、场景全刷与月历字库仍在。</li>
   </ol>
 </div>
@@ -2341,18 +2341,18 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="card">
   <h3>历史版本</h3>
   <div class="old-list">
-    <div class="old-item"><b>v32 · OTA 写回范围修复版</b><p>130,952 B；MD5 79eeefcc… / 固件文件CRC c8da。实机验证通过、OTA 主线恢复；v33 验证前的回退落点。</p><a href="../firmware/BLOZI_BWR213_calendar_v32.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v32.zip">.zip</a></div>
-    <div class="old-item"><b>v31 · OTA 接收端 switch 分发修复版</b><p>130,952 B；MD5 3a38c99e… / 固件文件CRC ca03。已实机验证传输全流程，但写回镜像缺最后 136 字节，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v31.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v31.zip">.zip</a></div>
-    <div class="old-item"><b>v30 · OTA 接收端 RAM 内联修复版</b><p>130,952 B；MD5 b7f7054e… / 固件文件CRC b681。实机证伪，仅作回退。</p><a href="../firmware/BLOZI_BWR213_calendar_v30.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v30.zip">.zip</a></div>
-    <div class="old-item"><b>v29 · OTA 首包切参数删除版</b><p>130,952 B；MD5 c809459b… / 固件文件CRC c04a。删 <code>otaWritePre()</code> 首包切参数但实机未修复 OTA（写回仍缺末块 136 B），仅作回退；当前设备已跑 v32。</p><a href="../firmware/BLOZI_BWR213_calendar_v29.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v29.zip">.zip</a></div>
-    <div class="old-item"><b>v28 · 月历字库版</b><p>130,952 B；MD5 0971e7d6… / 固件文件CRC d5d1。v29 之前的版本，OTA 接收端未修，仅作对比。</p><a href="../firmware/BLOZI_BWR213_calendar_v28.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v28.zip">.zip</a></div>
-    <div class="old-item"><b>v27 · 线刷正式版</b><p>130,136 B；EPD 写回调定案修复，实机验证通过。不含月历字库链路，可继续用。</p><a href="../firmware/BLOZI_BWR213_calendar_v27.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v27.zip">.zip</a></div>
-    <div class="old-item"><b>v25 · OTA 用</b><p>130,100 B；MD5 07c1aee1… / 和校验 9af4。修复台历持续刷新循环；OTA 路径最后确认可用版。</p><a href="../firmware/BLOZI_BWR213_calendar_v25.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v25.zip">.zip</a></div>
-    <div class="old-item"><b>v26 · 线刷专用</b><p>130,100 B；和校验 9cd9。放宽 OTA 连接参数，不可 OTA 刷入。</p><a href="../firmware/BLOZI_BWR213_calendar_v26.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v26.zip">.zip</a></div>
-    <div class="old-item"><b>v24 · 字体优化</b><p>130,120 B；台历字体超采样重烤，仍有台历刷新循环 bug。</p><a href="../firmware/BLOZI_BWR213_calendar_v24.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v24.zip">.zip</a></div>
-    <div class="old-item"><b>v23 · 首个月历版</b><p>130,120 B；新增月历模式1，有台历刷新循环 bug，仅回退时用。</p><a href="../firmware/BLOZI_BWR213_calendar_v23.bin">.bin</a><a href="../firmware/BLOZI_BWR213_calendar_v23.zip">.zip</a></div>
+    <div class="old-item"><b>v32 · OTA 写回范围修复版</b><p>130,952 B；MD5 79eeefcc… / 固件文件CRC c8da。实机验证通过、OTA 主线恢复；v33 验证前的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v32.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v32.zip">.zip</a></div>
+    <div class="old-item"><b>v31 · OTA 接收端 switch 分发修复版</b><p>130,952 B；MD5 3a38c99e… / 固件文件CRC ca03。已实机验证传输全流程，但写回镜像缺最后 136 字节，仅作回退。</p><a href="firmware/BLOZI_BWR213_calendar_v31.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v31.zip">.zip</a></div>
+    <div class="old-item"><b>v30 · OTA 接收端 RAM 内联修复版</b><p>130,952 B；MD5 b7f7054e… / 固件文件CRC b681。实机证伪，仅作回退。</p><a href="firmware/BLOZI_BWR213_calendar_v30.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v30.zip">.zip</a></div>
+    <div class="old-item"><b>v29 · OTA 首包切参数删除版</b><p>130,952 B；MD5 c809459b… / 固件文件CRC c04a。删 <code>otaWritePre()</code> 首包切参数但实机未修复 OTA（写回仍缺末块 136 B），仅作回退；当前设备已跑 v32。</p><a href="firmware/BLOZI_BWR213_calendar_v29.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v29.zip">.zip</a></div>
+    <div class="old-item"><b>v28 · 月历字库版</b><p>130,952 B；MD5 0971e7d6… / 固件文件CRC d5d1。v29 之前的版本，OTA 接收端未修，仅作对比。</p><a href="firmware/BLOZI_BWR213_calendar_v28.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v28.zip">.zip</a></div>
+    <div class="old-item"><b>v27 · 线刷正式版</b><p>130,136 B；EPD 写回调定案修复，实机验证通过。不含月历字库链路，可继续用。</p><a href="firmware/BLOZI_BWR213_calendar_v27.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v27.zip">.zip</a></div>
+    <div class="old-item"><b>v25 · OTA 用</b><p>130,100 B；MD5 07c1aee1… / 和校验 9af4。修复台历持续刷新循环；OTA 路径最后确认可用版。</p><a href="firmware/BLOZI_BWR213_calendar_v25.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v25.zip">.zip</a></div>
+    <div class="old-item"><b>v26 · 线刷专用</b><p>130,100 B；和校验 9cd9。放宽 OTA 连接参数，不可 OTA 刷入。</p><a href="firmware/BLOZI_BWR213_calendar_v26.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v26.zip">.zip</a></div>
+    <div class="old-item"><b>v24 · 字体优化</b><p>130,120 B；台历字体超采样重烤，仍有台历刷新循环 bug。</p><a href="firmware/BLOZI_BWR213_calendar_v24.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v24.zip">.zip</a></div>
+    <div class="old-item"><b>v23 · 首个月历版</b><p>130,120 B；新增月历模式1，有台历刷新循环 bug，仅回退时用。</p><a href="firmware/BLOZI_BWR213_calendar_v23.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v23.zip">.zip</a></div>
   </div>
-  <p class="tip">完整独立下载页：<a href="../firmware/" target="_blank" style="color:var(--red)">firmware/</a>　本视图与其内容一致，链接指向同一批线上文件。</p>
+  <p class="tip">完整独立下载页：<a href="firmware/" target="_blank" style="color:var(--red)">firmware/</a>　本视图与其内容一致，链接指向同一批线上文件。</p>
 </div>
 
     </div>
@@ -2367,7 +2367,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v32.bin</code>（130,952 B）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
+  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v33.bin</code>（130,904 B，候选待实机验证；回退用 v32）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
 </div>
 
 <div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
