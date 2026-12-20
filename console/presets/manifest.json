@@ -1,0 +1,766 @@
+{
+ "ver": 1,
+ "updated": "2026-12-20",
+ "items": [
+  {
+   "id": "wanli",
+   "name": "万里山河",
+   "file": "wanli.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 22,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "dongfeng",
+   "name": "东风",
+   "file": "dongfeng.svg",
+   "layers": {
+    "ink": 5,
+    "accent": 0,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "ink": "black"
+    },
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "ink": "red"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "ink": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "ink": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "ink": "white"
+    }
+   ]
+  },
+  {
+   "id": "keai",
+   "name": "可爱满满",
+   "file": "keai.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 24,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "hupeng",
+   "name": "呼朋唤友",
+   "file": "hupeng.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 19,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "hanjia",
+   "name": "寒假快乐",
+   "file": "hanjia.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 15,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "shanhe",
+   "name": "山河无恙",
+   "file": "shanhe.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 5,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "nianqing",
+   "name": "年轻有为",
+   "file": "nianqing.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 20,
+    "knock": 4
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字高光",
+     "paper": "white",
+     "accent": "red",
+     "knock": "white"
+    },
+    {
+     "name": "黑底 · 红字高光",
+     "paper": "black",
+     "accent": "red",
+     "knock": "white"
+    },
+    {
+     "name": "白底 · 黑字高光",
+     "paper": "white",
+     "accent": "black",
+     "knock": "white"
+    },
+    {
+     "name": "黑底 · 白字高光",
+     "paper": "black",
+     "accent": "white",
+     "knock": "black"
+    },
+    {
+     "name": "红底 · 白字高光",
+     "paper": "red",
+     "accent": "white",
+     "knock": "red"
+    }
+   ]
+  },
+  {
+   "id": "shijie",
+   "name": "我的世界",
+   "file": "shijie.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 24,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "suoai",
+   "name": "所爱皆可",
+   "file": "suoai.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 25,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "xinnian",
+   "name": "新年快乐",
+   "file": "xinnian.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 7,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "chunfeng",
+   "name": "春风得意",
+   "file": "chunfeng.svg",
+   "layers": {
+    "ink": 16,
+    "accent": 0,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "ink": "black"
+    },
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "ink": "red"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "ink": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "ink": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "ink": "white"
+    }
+   ]
+  },
+  {
+   "id": "youdian",
+   "name": "有点意思",
+   "file": "youdian.svg",
+   "layers": {
+    "ink": 17,
+    "accent": 0,
+    "knock": 5
+   },
+   "presets": [
+    {
+     "name": "白底 · 黑字反白",
+     "paper": "white",
+     "ink": "black",
+     "knock": "white"
+    },
+    {
+     "name": "黑底 · 白字反白",
+     "paper": "black",
+     "ink": "white",
+     "knock": "black"
+    },
+    {
+     "name": "白底 · 红字反白",
+     "paper": "white",
+     "ink": "red",
+     "knock": "white"
+    },
+    {
+     "name": "黑底 · 红字反白",
+     "paper": "black",
+     "ink": "red",
+     "knock": "white"
+    },
+    {
+     "name": "红底 · 白字反白",
+     "paper": "red",
+     "ink": "white",
+     "knock": "red"
+    }
+   ]
+  },
+  {
+   "id": "xianzai",
+   "name": "现在出发",
+   "file": "xianzai.svg",
+   "layers": {
+    "ink": 20,
+    "accent": 0,
+    "knock": 5
+   },
+   "presets": [
+    {
+     "name": "白底 · 黑字反白",
+     "paper": "white",
+     "ink": "black",
+     "knock": "white"
+    },
+    {
+     "name": "黑底 · 白字反白",
+     "paper": "black",
+     "ink": "white",
+     "knock": "black"
+    },
+    {
+     "name": "白底 · 红字反白",
+     "paper": "white",
+     "ink": "red",
+     "knock": "white"
+    },
+    {
+     "name": "黑底 · 红字反白",
+     "paper": "black",
+     "ink": "red",
+     "knock": "white"
+    },
+    {
+     "name": "红底 · 白字反白",
+     "paper": "red",
+     "ink": "white",
+     "knock": "red"
+    }
+   ]
+  },
+  {
+   "id": "shengji",
+   "name": "生机盎然",
+   "file": "shengji.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 6,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "huaban4",
+   "name": "画板 4",
+   "file": "huaban4.svg",
+   "layers": {
+    "ink": 24,
+    "accent": 0,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "ink": "black"
+    },
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "ink": "red"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "ink": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "ink": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "ink": "white"
+    }
+   ]
+  },
+  {
+   "id": "youqu",
+   "name": "看起来有趣",
+   "file": "youqu.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 14,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "ziyou",
+   "name": "自由自在",
+   "file": "ziyou.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 8,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "qichuang",
+   "name": "起床上课",
+   "file": "qichuang.svg",
+   "layers": {
+    "ink": 53,
+    "accent": 18,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 黑字红点",
+     "paper": "white",
+     "ink": "black",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 全红字",
+     "paper": "white",
+     "ink": "red",
+     "accent": "red"
+    },
+    {
+     "name": "黑底 · 白字红点",
+     "paper": "black",
+     "ink": "white",
+     "accent": "red"
+    },
+    {
+     "name": "黑底 · 红字白点",
+     "paper": "black",
+     "ink": "red",
+     "accent": "white"
+    },
+    {
+     "name": "红底 · 白字黑点",
+     "paper": "red",
+     "ink": "white",
+     "accent": "black"
+    }
+   ]
+  },
+  {
+   "id": "paobu",
+   "name": "跑起来有风",
+   "file": "paobu.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 18,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  },
+  {
+   "id": "peini",
+   "name": "陪你漫游",
+   "file": "peini.svg",
+   "layers": {
+    "ink": 0,
+    "accent": 35,
+    "knock": 0
+   },
+   "presets": [
+    {
+     "name": "白底 · 红字",
+     "paper": "white",
+     "accent": "red"
+    },
+    {
+     "name": "白底 · 黑字",
+     "paper": "white",
+     "accent": "black"
+    },
+    {
+     "name": "黑底 · 白字",
+     "paper": "black",
+     "accent": "white"
+    },
+    {
+     "name": "黑底 · 红字",
+     "paper": "black",
+     "accent": "red"
+    },
+    {
+     "name": "红底 · 白字",
+     "paper": "red",
+     "accent": "white"
+    }
+   ]
+  }
+ ]
+}
