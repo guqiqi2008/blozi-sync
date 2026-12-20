@@ -251,14 +251,6 @@ label.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:va
 .contact-pop img{width:164px;height:164px;display:block;border-radius:8px}
 .contact-pop b{display:block;font-size:12.5px;margin-top:9px;color:var(--ink)}
 .contact-pop span{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.6}
-.mobile-hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
-.qr-box{flex:none;text-align:center}
-.qr-box img{width:164px;height:164px;border:8px solid #fff;border-radius:12px;
-  box-shadow:var(--shadow);display:block}
-.qr-box span{display:block;font-size:11.5px;color:var(--muted);margin-top:8px}
-.mobile-txt{flex:1;min-width:250px}
-.mobile-txt p{font-size:12.5px;color:var(--muted);line-height:1.85;margin-bottom:12px}
-.mobile-txt ul{font-size:12.5px;color:var(--muted);padding-left:18px;line-height:1.9}
 
 /* ---------- 响应式 ---------- */
 @media (max-width:1280px){
@@ -1379,7 +1371,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 36（壁纸库加载提速 · 统一图片工作区 · 自定义图片上传） · 固件 v32');
+			addLog('页面就绪 · 控制台 build 37（OTA 旧固件提示 · 侧栏去编号 · 移除手机版入口） · 固件 v32');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1748,19 +1740,18 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="workbench">
   <aside class="rail side-nav">
     <div class="rail-title">工作区</div>
-    <button type="button" class="nav-item active" data-view="img" onclick="go('img')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg><span>1 图片模式</span></button>
-    <button type="button" class="nav-item" data-view="text" onclick="go('text')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg><span>2 文字模式</span></button>
-    <button type="button" class="nav-item" data-view="calendar" onclick="go('calendar')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>3 月历周历</span></button>
-    <button type="button" class="nav-item" data-view="timetable" onclick="go('timetable')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><span>4 课表模式</span></button>
+    <button type="button" class="nav-item active" data-view="img" onclick="go('img')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg><span>图片模式</span></button>
+    <button type="button" class="nav-item" data-view="text" onclick="go('text')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg><span>文字模式</span></button>
+    <button type="button" class="nav-item" data-view="calendar" onclick="go('calendar')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>月历周历</span></button>
+    <button type="button" class="nav-item" data-view="timetable" onclick="go('timetable')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><span>课表模式</span></button>
     <div class="rail-title">设置与维护</div>
     <button type="button" class="nav-item" data-view="settings" onclick="go('settings')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>设备设置</span></button>
     <button type="button" class="nav-item" data-view="ota" onclick="go('ota')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg><span>固件升级 OTA</span></button>
     <button type="button" class="nav-item" data-view="firmware" onclick="go('firmware')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 18v2h16v-2"/></svg><span>固件下载</span></button>
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
-    <button type="button" class="nav-item" data-view="mobile" onclick="go('mobile')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>手机版入口</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 36 · 固件 v32</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即 console/ 主入口，地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 37 · 固件 v32</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -1769,7 +1760,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 
   <main class="stage">
     <div class="stage-head">
-      <h2 id="stage-title">1 图片模式</h2>
+      <h2 id="stage-title">图片模式</h2>
       <p id="stage-desc">壁纸库（SVG 按层换色）· 自定义图片上传（裁切/旋转/缩放 + 抖动算法 + 画笔微调）· 三色预览 · 下发静态显示</p>
       <div class="stage-note" id="stage-note">连接弹窗会列出附近所有蓝牙设备，<b>自行选择</b>要控制的那块屏即可（支持多块 2.13 寸切换控制）。顶部徽章显示当前连接的设备名；发送命令时主板红灯会闪一下作为确认，若屏幕无反应请看右侧日志中的 ACK 提示。</div>
     </div>
@@ -2083,6 +2074,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<tr><th>更新内容</th><td>修复 OTA 写回镜像缺最后 136 字节（实机验证通过，OTA 主线恢复）；v31 的 switch 分发修复与全部功能保留。</td></tr>
 			</table>
 			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。</p>
+			<div class="notice warn"><b>⚠ 旧固件（v27 及更早）不能直接 OTA 到 v32，必须线刷一次：</b>旧版 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v32 镜像 130,952 B 的最后一块 136 B 落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部 136 B，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常是因为旧镜像 ≤130,136 B，最后一块地址 ≤0x3FC00，没踩到上限。<br><b>判断方法：</b>连接后点「读取持久状态」，<code>d9</code> 回包只有 32 个十六进制字符（16 B）且日志显示「月历字库=未知(旧固件)」→ 即 ≤v27 旧固件，<b>不要</b>点「发送固件」。<br><b>正确路径：</b>先用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code> → 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B → 需要月历再下发字库并校时。之后 v29~v32 接收端已修，OTA 主线可正常使用。</div>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2247,32 +2239,6 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>进度到 100%、日志出现「已发送软复位」后断电重接，回到「图片与模式」连蓝牙，用 <code>0xFE</code> 回读版本确认。</li>
   </ol>
   <div class="notice warn"><b>关于「全片擦除」：</b>会一并抹掉 <code>0x76000</code> 的 MAC、<code>0x77000</code> 的射频校准与 <code>0x78100</code> 的设置记录，重烧后需重新配置；日常升级优先用「固件升级 OTA」，只有写保护 / 救砖时才用「解锁 Flash」与「全片擦除」。点击全片擦除会先弹确认框。</div>
-</div>
-
-    </div>
-
-    <div id="view-mobile" class="view" style="display:none">
-
-<div class="card">
-  <div class="mobile-hero">
-    <div class="qr-box"><img src="mobile-qr.png" alt="手机版同步页二维码"><span>扫码在手机打开</span></div>
-    <div class="mobile-txt">
-      <h3 style="border:0;padding:0;margin:0 0 8px">时间与天气同步 · 手机版</h3>
-      <p><b>这是什么：</b>精简的手机端页面，只做校时、天气推送与持久状态检查，不含刷机、不含图片上传。<br>
-      <b>该不该用：</b>只想给屏幕对时/推天气时用；需要完整控制台功能请留在本工作台电脑端。<br>
-      <b>怎么打开：</b>安卓手机扫码，或点下方按钮直接打开；电脑端也可打开查看。</p>
-      <div class="btn-row"><a class="btn primary" href="../" target="_blank">打开手机版同步页</a></div>
-    </div>
-  </div>
-  <div class="notice info"><b>使用条件：</b>安卓 Chrome / 系统浏览器（非微信、QQ 内嵌页）+ HTTPS + 开启蓝牙与定位 / 附近设备权限；<b>iOS 原生不支持 Web Bluetooth</b>。连接时选择 <code>BLZ_</code> 开头设备。手机端页面不受本工作台更新影响，地址长期不变。</div>
-</div>
-<div class="card">
-  <h3>电脑端与手机端的分工</h3>
-  <table class="kv">
-    <tr><th>本工作台（电脑）</th><td>模式切换 · 传图 · 校时 · 课表 · 天气 · 自定义字库 · OTA · 固件下载 · 线刷烧录</td></tr>
-    <tr><th>手机版同步页</th><td>校时 · 天气推送 · 状态检查（安卓可用）</td></tr>
-    <tr><th>共同前提</th><td>HTTPS + Chrome/Edge 系浏览器 + 设备蓝牙在附近</td></tr>
-  </table>
 </div>
 
     </div>
@@ -2598,8 +2564,8 @@ window.addEventListener('load', function () {
 
 <script>
 // ==================== 工作台导航（纯 UI 层；不触碰任何蓝牙/图片/OTA 功能函数） ====================
-const VIEW_META = {"img": ["1 图片模式", "壁纸库（SVG 按层换色）· 自定义图片上传（裁切/旋转/缩放 + 抖动算法 + 画笔微调）· 三色预览 · 下发静态显示"], "text": ["2 文字模式", "标题+正文+底文六款版式 · 七款开源字体 · 横竖屏预览与旋转 · 三色预览后下发"], "calendar": ["3 月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["4 课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "mobile": ["手机版入口", "安卓手机校时 / 天气同步页，扫码或点击直达"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
-const VIEW_IDS = ['img','text','calendar','timetable','settings','ota','firmware','flasher','mobile','advanced'];
+const VIEW_META = {"img": ["图片模式", "壁纸库（SVG 按层换色）· 自定义图片上传（裁切/旋转/缩放 + 抖动算法 + 画笔微调）· 三色预览 · 下发静态显示"], "text": ["文字模式", "标题+正文+底文六款版式 · 七款开源字体 · 横竖屏预览与旋转 · 三色预览后下发"], "calendar": ["月历周历", "月历模式切换 · 月历字库下发与状态 · 后续周历 / 老黄历"], "timetable": ["课表模式", "课表模式切换 · 课表设置 · 课表跨天刷新 · 当日天气"], "settings": ["设备设置", "设置时间 · 读取持久状态"], "ota": ["固件升级 OTA", "蓝牙无线升级 · 固件校验与传输（主线升级方式）"], "firmware": ["固件下载", "版本清单、校验值与下载通道；线刷前先在这里取 .bin"], "flasher": ["线刷烧录", "中文 Web Serial 烧录工具（TX-SWS）· 镜像校验 / 进度 / 中止 / 接线与步骤"], "advanced": ["其他表盘与高级调试", "时钟1 / 时钟2 · 原始指令 · 屏幕控制 · 强制型号 · OTA 通道底层调试"]};
+const VIEW_IDS = ['img','text','calendar','timetable','settings','ota','firmware','flasher','advanced'];
 function go(name){
   if(!VIEW_IDS.includes(name)) name = 'img';
   VIEW_IDS.forEach(function(v){
@@ -2614,8 +2580,8 @@ function go(name){
   var d = document.getElementById('stage-desc');
   if(h) h.textContent = m[0];
   if(d) d.textContent = m[1];
-  // 蓝牙连接提示只在需要连设备的视图出现；固件下载/手机版入口不需要，避免干扰信息
-  var NOTE_OFF = ['firmware','mobile'];
+  // 蓝牙连接提示只在需要连设备的视图出现；固件下载不需要，避免干扰信息
+  var NOTE_OFF = ['firmware'];
   var note = document.getElementById('stage-note');
   if(note) note.style.display = NOTE_OFF.indexOf(name) < 0 ? '' : 'none';
   window.scrollTo({top:0, behavior:'smooth'});
