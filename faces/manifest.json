@@ -2,7 +2,7 @@
   "version": 1,
   "res_base": "0x40000",
   "slot_count": 54,
-  "note": "v33 P0 资源包清单：每个 pack 对应一个 4KB 槽（BFP1 头 + 数据区）；preview/file 均为相对站点根目录（index.html 所在目录）的路径（如 faces/xxx.png、faces/xxx.bin）；ver 用于「需更新」提示，crc 为数据区 CRC32（小写 8 位十六进制，可省略）。",
+  "note": "v33 P0 资源包清单：每个 pack 对应一个 4KB 槽（BFP1 头 + 数据区）；preview/file 均为相对站点根目录（index.html 所在目录）的路径（如 faces/xxx.png、faces/xxx.bin）；ver 用于「需更新」提示，crc 为数据区 CRC32（小写 8 位十六进制，可省略）。P1 老黄历（scene=5）新增 2 槽：槽 0 新字槽（pack_type=0）、槽 1 词条槽（pack_type=1），其余 52 槽空置；月历字库仍走遗留槽 0x7D000（CFC3）。",
   "faces": [
     {
       "scene": 4,
@@ -11,6 +11,32 @@
       "legacy": "0x7D000",
       "legacy_note": "月历字库保持遗留槽 CFC3（走「月历字库」卡片 DA/DB），不占 BFP1 槽",
       "packs": []
+    },
+    {
+      "scene": 5,
+      "name": "老黄历",
+      "preview": "faces/huangli.png",
+      "note": "P1：左区公历/星期/24×40 红日号/12×12 农历/节气·数九；右圆角卡片红条「节气·第N天」+ 宜忌（16+16 词条按日错峰轮换）+「距元旦还有 N 天」。固件需 v35（case 5）。未装资源包时自动回退（旧字走 0x7D000/12×12，新字文案省略，不白屏）。",
+      "packs": [
+        {
+          "slot": 0,
+          "name": "老黄历新字槽（58 字 16×16 + 宜忌 24×24）",
+          "file": "faces/huangli_glyph.bin",
+          "ver": 1,
+          "crc": "0fa0e661",
+          "type": 0,
+          "min_fw": 35
+        },
+        {
+          "slot": 1,
+          "name": "老黄历词条槽（宜 16 条 / 忌 16 条）",
+          "file": "faces/huangli_words.bin",
+          "ver": 1,
+          "crc": "1a2f9862",
+          "type": 1,
+          "min_fw": 35
+        }
+      ]
     }
   ]
 }
