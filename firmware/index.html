@@ -22,38 +22,41 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <h1>固件下载</h1>
 <p class="sub">2.13 寸黑白红三色墨水屏 · 统一主链接 <a href="../">工作台首页</a></p>
 
-<h2>当前版本：v35（P1 老黄历首版）</h2>
-<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容：</b>v35 新增第 5 个场景<b>「老黄历（P1）」</b>（250×122 双色）：左区公历/星期/24×40 红日号/12×12 农历/节气·数九，右圆角卡片红条「节气·第 N 天」+ 宜忌 16+16 词条按日错峰轮换 +「距元旦还有 N 天」；场景 1~4 行为不变。依赖两个 <code>BFP1</code> 资源包：槽 0 新字槽（58 字 16×16 + 宜/忌 24×24 标签）、槽 1 词条槽（宜 16 条 / 忌 16 条），<code>min_fw=35</code>；未装包/包损坏自动回退（新字退回 12×12、词条区隐藏、底行不含「距元旦还有 N 天」），不白屏。<b>v34 的全部内容保留</b>（<code>BFP1</code> 协议 <code>0xD3</code>/<code>0xDC</code>/<code>0xCE</code>、月历字库 <code>DA/DB</code>、<code>D9</code> 18 B、只读版本查询 <code>0xB2</code>、OTA 写回修复）；版本帧 <code>[B2][35][0][07][0][0][0][0]</code>。配套瘦身：删 4 条 printf/死分支、去 <code>init_nfc()</code>、13 个绘图 helper 进 <code>.ram_code</code>（净省 1,136 B）；<code>ota.c</code>、<code>project.mk</code>、全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 未动。总量 <b>130,864 B</b>（比 v34 少 104 B，128KiB 余 208 B）。v33/v34 已实机验证，<b>v35 可直接从 v34（或 v33/v32）OTA</b>（同主线）；v35 已实机验证（2026-12-21 v34→v35 OTA：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连日志「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切「老黄历（P1）」版式显示正常）。</div>
-<a class="dl primary" href="BLOZI_BWR213_calendar_v35.zip" download><b>⬇ v35 ZIP 包（推荐，80,181 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
-<a class="dl" href="BLOZI_BWR213_calendar_v35.bin" download><b>v35 固件 .bin（130,864 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
+<h2>当前版本：v36（留言图片化瘦身版）</h2>
+<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容：</b>v36 是<b>留言图片化瘦身版</b>：删除 24 KB 留言字库 <code>font_msg.h</code>（不再被 include/编译）与自定义字库 <code>CFN2</code>（<code>0xD6/0xD7</code> 只回 ACK）；每日留言改为 <b>132×20 整条位图</b>，由控制台渲染后下发（<code>0xE3</code> 分 104 块写 1664 B = 5 天 × 330 B 位图 + 14 B 填充，<code>0xE4</code> + CRC32 校验通过才写 16 B 有效头，扇区 <code>0x7A000</code>；未下发/校验失败留言区留空、不白屏）；底栏温度串改用 15 字形迷你字模 <code>font_temp.h</code>；场景 1~5 行为不变，<b>v35 全部内容保留</b>（老黄历场景 5、<code>BFP1</code> 资源包 <code>0xD3/0xDC/0xCE</code> 54 槽、月历字库 <code>DA/DB</code>、<code>D9</code> 18 B、只读版本查询 <code>0xB2</code>）；版本帧 <code>[B2][36][0][0F][0][0][0][0]</code>（flags bit3 = 留言位图 <code>0xE3/0xE4</code>）；<code>ota.c</code>、<code>project.mk</code>、全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 未动。总量 <b>106,784 B</b>（比 v35 少 24,080 B，128 KiB 上限余 24,288 B）。v35 已实机验证，<b>v36 可直接从 v35（或 v32~v34）OTA</b>（同主线）；v36 待实机 OTA 验证。</div>
+<a class="dl primary" href="BLOZI_BWR213_calendar_v36.zip" download><b>⬇ v36 ZIP 包（推荐，63,826 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
+<a class="dl" href="BLOZI_BWR213_calendar_v36.bin" download><b>v36 固件 .bin（106,784 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="月历字库_v28.bin" download><b>月历字库 .bin（3,100 B，备查）</b><span>控制台已内置同一份数据，一般无需下载；用于自行校验或二次下发</span></a>
-<a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v35.bin"><b>v35 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>当前最新 v35（2026-12-21）：P1 老黄历首版（场景 5）+ v34 全部功能（只读版本查询 0xB2 + BFP1 资源包槽位 + D3/DC/CE）。<b>⚠ v32 之前的任何固件（v31 及更早）不能直接 OTA 到 v33/v34/v35</b>（旧接收端写入范围上限 0x3FF00 不含边界，镜像最后一块落在 0x3FF00 会被静默丢弃 → 服务发现约 10 秒断连，只能线刷），请先线刷到 v32、v33、v34 或 v35。<b>✅ 当前实机状态</b>：v32、v33 均已实机验证（v33：线刷 + 同版 OTA + <code>0xCE</code> 54 槽 + 月历字库下发）；<b>v34 已实机 OTA 验证</b>（2026-12-21 00:01：v33→v34，<code>07</code> 后 10.0 秒断连，重连日志「✓ 固件版本 v34（flags=0x07）」）；<b>v35 已实机 OTA 验证</b>（2026-12-21 10:17：v34→v35，<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切场景 5 版式正常）。需回退时走下方历史版本 v34 / v33 / v32。字库在 <code>0x7D000</code>，全片擦除后需重新下发；老黄历资源包在 BFP1 槽 0/1，全片擦除后也需重装。<br>版本说明：v35 镜像合规（130,864 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
+<a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v36.bin"><b>v36 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
+<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>当前最新 v36（2026-12-21）：留言图片化瘦身版（132×20 留言位图 + 删 24 KB 字库）+ v35/v34 全部功能。<b>⚠ v32 之前的任何固件（v31 及更早）不能直接 OTA 到 v33/v34/v35/v36</b>（旧接收端写入范围上限 0x3FF00 不含边界，镜像最后一块落在 0x3FF00 会被静默丢弃 → 服务发现约 10 秒断连，只能线刷），请先线刷到 v32（或 v33/v34/v35/v36）。v36 镜像仅 106,784 B（418 块 × 256 B，末块 0x3A100 &lt; 0x3FF00），不再触发该上限，但为统一流程仍建议不确定时先线刷 v32。<b>✅ 当前实机状态</b>：v32、v33、v34 已实机验证；<b>v35 已实机 OTA 验证</b>（2026-12-21 10:17：v34→v35，<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切场景 5 版式正常）；<b>v36 待实机 OTA 验证</b>（计划 v35→v36：<code>07C001CEED529f</code> 后约 10 秒断连，重连「✓ 固件版本 v36（flags=0x0f）」；课表页保存留言后看底栏右侧留言条、断电重上电仍显示、旧控制台留言留空不白屏）。需回退时走下方历史版本 v35 / v34 / v33 / v32。字库在 <code>0x7D000</code>、老黄历资源包在 BFP1 槽 0/1、留言位图在 <code>0x7A000</code>，全片擦除后需重新下发；v36 起 <code>0x7A000</code> 原自定义字库记录自动失效。<br>版本说明：v36 镜像合规（106,784 B &lt; 128KiB、头 <code>KNLT</code>），全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code> 保持不变。</div>
 
-<h2>校验值（v35）</h2>
+<h2>校验值（v36）</h2>
 <table>
-<tr><th>大小</th><td><code>130,864 B</code>（128KiB 上限余 208 B，比 v34 少 104 B）</td></tr>
-<tr><th>MD5</th><td><code>11615f8f0aeec6ac634e7eff560644c7</code></td></tr>
-<tr><th>CRC32(去尾4)</th><td><code>0xcf6c498c</code></td></tr>
-<tr><th>CRC32(全)</th><td><code>0x91456c09</code></td></tr>
-<tr><th>固件文件CRC</th><td><code>e694</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
+<tr><th>大小</th><td><code>106,784 B</code>（128KiB 上限余 24,288 B，比 v35 少 24,080 B）</td></tr>
+<tr><th>MD5</th><td><code>2c4572548a75c1ef5ea1c6137bf8f835</code></td></tr>
+<tr><th>CRC32(去尾4)</th><td><code>0x066e43ad</code></td></tr>
+<tr><th>CRC32(全)</th><td><code>0xea95b424</code></td></tr>
+<tr><th>固件文件CRC</th><td><code>529f</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
 <tr><th>字库 CRC32</th><td><code>0xe62b078d</code>（数据区 3,084 B，未改动）</td></tr>
 </table>
 
 <h2>线刷与使用方法</h2>
 <ol>
 <li>断电≥10 秒重接，确认工作台能连上、<code>7f</code> 探测 ACK 正常（不是砖）。</li>
-<li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v35.bin</code>（或 v34 / v33）、断电重接。</li>
-<li>电脑 Chrome/Edge 按 <code>Ctrl+F5</code> 清缓存后打开 <a href="../">统一主链接工作台</a>，连接 <code>BLZ_</code> 开头设备；日志应出现「<b>✓ 固件版本 v35</b>」（v34 起 0xB2 只读版本查询；v33 及更早只回 2 B ACK，无版本行）。</li>
-<li>看「月历周历 → 表盘资源包」卡片：v33 起应显示「已查询 · 54 槽，已安装 N 个」，并列出在线清单里的表盘（月历 + 老黄历）；老黄历 scene 5 的槽 0 / 槽 1 逐个点「安装 / 更新」等徽标变「已安装 · 有效（v1）」。</li>
+<li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v36.bin</code>（或 v35 / v34 / v33 / v32）、断电重接。</li>
+<li>电脑 Chrome/Edge 按 <code>Ctrl+F5</code> 清缓存后打开 <a href="../">统一主链接工作台</a>，连接 <code>BLZ_</code> 开头设备；日志应出现「<b>✓ 固件版本 v36（flags=0x0f：资源包 0xD3/0xDC/0xCE · 月历字库 DA/DB · OTA 写回已修 · 留言位图 0xE3/0xE4）</b>」（v34 起 <code>0xB2</code> 只读版本查询；v33 及更早只回 2 B ACK，无版本行）。</li>
+<li>看「月历周历 → 表盘资源包」卡片：应显示「已查询 · 54 槽，已安装 N 个」，并列出在线清单里的表盘（月历 + 老黄历）；老黄历 scene 5 的槽 0 / 槽 1 逐个点「安装 / 更新」等徽标变「已安装 · 有效（v1）」（v36 保留）。</li>
 <li>看「月历字库」卡片状态，显示「未下发」时点「下发字库」（193 块，约 10~20 秒），等状态变「已下发」。</li>
+<li>到「课表模式」填 5 天留言（可含任意汉字/长句，约 11 字最佳；超宽自动缩小、仍超宽截断）并选好课程 → 点「保存课表到价签并切换课表模式」：日志先 104 块留言位图（<code>0xE3</code>）+ <code>0xE4</code> 提交，再 18 块课表（<code>0xD0</code>）+ <code>0xD2</code>；切课后看底栏右侧红底白字留言条（x=116..247, y=102..121）与温度串 <code>-5~12°C</code>；断电重上电留言仍在。</li>
 <li>切「老黄历（P1）」看实机版式：左区公历/星期/24×40 红日号/农历/节气·数九，右圆角卡片红条「节气·第 N 天」+ 宜忌（16+16 轮换）+「距元旦还有 N 天」；再切「月历模式1」确认月历不变；三色全刷约 18 秒。</li>
 <li>顺带确认传图仍正常：切「图片」→ 点「立即上传到屏幕」，日志走完 1/6~6/6 并出图。</li>
-<li><b>✅ 当前状态</b>：v32、v33 已实机验证正常；v34（只读版本查询）已实机 OTA 验证（v33→v34 成功后重连日志出现「✓ 固件版本 v34（flags=0x07：资源包 0xD3/0xDC/0xCE · 月历字库 DA/DB · OTA 写回已修）」，<code>7f</code> ACK、<code>d9</code> 18 B、<code>0xCE</code> 54 槽清单与月历字库均在）；<b>v35（P1 老黄历首版）已实机验证</b>（2026-12-21 v34→v35 OTA 成功：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切「老黄历（P1）」版式显示正常）。</li>
+<li>兼容性检查：旧控制台（b46）连新固件时留言区留空、其余功能正常；未下发/坏 CRC 的留言区留空、不白屏。</li>
+<li><b>✅ 当前状态</b>：v32、v33、v34 已实机验证正常；<b>v35（P1 老黄历首版）已实机 OTA 验证</b>（2026-12-21 v34→v35 成功：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后老黄历版式正常）；<b>v36（留言图片化瘦身版）待实机 OTA 验证</b>。</li>
 </ol>
-<div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>BLOZI_BWR213_calendar_v35.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
+<div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>BLOZI_BWR213_calendar_v36.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
 
 <h2>历史版本</h2>
+<a class="dl" href="BLOZI_BWR213_calendar_v35.bin" download><b>v35 .bin（130,864 B）· P1 老黄历首版</b><span>MD5 11615f8f0aeec6ac634e7eff560644c7 / CRC 0x91456c09 / 固件文件CRC e694；已实机验证（2026-12-21 v34→v35 OTA）；v36 的回退落点</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v34.bin" download><b>v34 .bin（130,968 B）· 只读版本查询版</b><span>MD5 aa4ad7f10d2d5350dd86e5012da67396 / CRC 0xe785d726 / 固件文件CRC 9920；已实机验证（2026-12-21 v33→v34 OTA）；v35 的回退落点</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v33.bin" download><b>v33 .bin（130,904 B）· P0 资源包协议版（BFP1 槽位）</b><span>MD5 b856020a38c79ca9e14b053b00189a22 / CRC 0xa35ef366 / 固件文件CRC d200；已实机验证（线刷 + 同版 OTA + 0xCE 槽清单 + 月历字库下发）；v34 的回退落点</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v32.bin" download><b>v32 .bin（130,952 B）· OTA 写回范围修复版</b><span>MD5 79eeefcc487b0402d7dba704602aa75f / CRC 0x7bd20138 / 固件文件CRC c8da；实机验证通过，OTA 主线恢复；更早的回退落点</span></a>
@@ -64,5 +67,5 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <a class="dl" href="BLOZI_BWR213_calendar_v27.bin" download><b>v27 .bin（130,136 B）· 线刷正式版</b><span>MD5 9ceb3c1430ce94b89ced48e4aa1a1166 / CRC 0x2f3c8b55 / 和校验 8f7d；EPD 写回调定案修复，实机验证通过，不含月历字库链路</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v25.bin" download><b>v25 .bin（130,100 B）· OTA 用</b><span>MD5 07c1aee16e70d0ffceaf746e39b8a51d / CRC 0x4887dfa3 / 和校验 9af4；修复台历刷新循环</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v26.bin" download><b>v26 .bin（130,100 B）· 线刷专用</b><span>MD5 4aab81400cea10e81c6667360e8a5312 / CRC 0xccfa0592 / 和校验 9cd9；放宽 OTA 连接参数，不可 OTA</span></a>
-<p class="old">更早版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（有台历刷新循环 bug，仅回退时用）。ZIP 包：<a href="BLOZI_BWR213_calendar_v35.zip">v35</a> · <a href="BLOZI_BWR213_calendar_v34.zip">v34</a> · <a href="BLOZI_BWR213_calendar_v33.zip">v33</a> · <a href="BLOZI_BWR213_calendar_v32.zip">v32</a> · <a href="BLOZI_BWR213_calendar_v31.zip">v31</a> · <a href="BLOZI_BWR213_calendar_v30.zip">v30</a> · <a href="BLOZI_BWR213_calendar_v29.zip">v29</a> · <a href="BLOZI_BWR213_calendar_v28.zip">v28</a> · <a href="BLOZI_BWR213_calendar_v27.zip">v27</a> · <a href="BLOZI_BWR213_calendar_v25.zip">v25</a> · <a href="BLOZI_BWR213_calendar_v26.zip">v26</a></p>
+<p class="old">更早版本：<a href="BLOZI_BWR213_calendar_v24.bin">v24</a> · <a href="BLOZI_BWR213_calendar_v23.bin">v23</a>（有台历刷新循环 bug，仅回退时用）。ZIP 包：<a href="BLOZI_BWR213_calendar_v36.zip">v36</a> · <a href="BLOZI_BWR213_calendar_v35.zip">v35</a> · <a href="BLOZI_BWR213_calendar_v34.zip">v34</a> · <a href="BLOZI_BWR213_calendar_v33.zip">v33</a> · <a href="BLOZI_BWR213_calendar_v32.zip">v32</a> · <a href="BLOZI_BWR213_calendar_v31.zip">v31</a> · <a href="BLOZI_BWR213_calendar_v30.zip">v30</a> · <a href="BLOZI_BWR213_calendar_v29.zip">v29</a> · <a href="BLOZI_BWR213_calendar_v28.zip">v28</a> · <a href="BLOZI_BWR213_calendar_v27.zip">v27</a> · <a href="BLOZI_BWR213_calendar_v25.zip">v25</a> · <a href="BLOZI_BWR213_calendar_v26.zip">v26</a></p>
 </div></body></html>
