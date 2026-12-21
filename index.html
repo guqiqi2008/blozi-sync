@@ -1179,6 +1179,7 @@ function intToHex(intIn, bytes=4) {
 				html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>' + faceEsc(f.name || ('表盘 ' + f.scene)) + '</b>';
 				html += '<span style="font-size:12px;color:#667085">scene=' + faceEsc(f.scene) + '</span>';
 				if (f.preview) html += '<img src="' + faceEsc(f.preview) + '" alt="" style="height:24px;border-radius:4px;border:1px solid var(--border)" onerror="this.style.display=\'none\'">';
+				if (packs.length >= 2) html += '<button type="button" class="primary" onclick="installFacePackAll(' + fi + ')" title="按槽位顺序一次性安装本表盘全部资源包（如老黄历槽 0 新字槽 + 槽 1 词条槽）；每槽仍单独走 0xD3 分块 + 0xDC 提交 + 0xCE 刷新，约 17 秒">⚡ 一键安装' + (packs.length === 2 ? '两槽' : '全部 ' + packs.length + ' 槽') + '</button>';
 				html += '</div>';
 				if (f.legacy) html += '<div style="font-size:12px;color:#667085;margin-top:2px">遗留槽 <code>' + faceEsc(f.legacy) + '</code>' + (f.legacy_note ? '：' + faceEsc(f.legacy_note) : '') + '</div>';
 				if (f.note) html += '<div style="font-size:12px;color:#667085;margin-top:2px">' + faceEsc(f.note) + '</div>';
@@ -1273,6 +1274,39 @@ function intToHex(intIn, bytes=4) {
 				if (ok) addLog('✓ 资源包已写入槽 ' + slot + '（' + (p.name || p.file) + '）');
 			} catch (e) {
 				addLog('资源包下发失败: ' + (e && e.message ? e.message : e));
+			} finally { facePackSending = false; }
+		}
+
+		// build 45：一键安装本表盘全部资源包——按槽位顺序串行复用 sendFacePack（槽 0 → 槽 1），单槽失败不中断、结尾汇总；不合并协议。
+		async function installFacePackAll(fi) {
+			if (facePackSending) { addLog('资源包正在下发中，请稍候…'); return; }
+			if (!rxtxCharacteristic) { addLog('请先点击右上角「连接设备」'); return; }
+			const f = faceManifest && faceManifest.faces && faceManifest.faces[fi];
+			const packs = (f && Array.isArray(f.packs)) ? f.packs : [];
+			if (!packs.length) { addLog('⚠ 该表盘没有可安装的资源包'); return; }
+			const faceName = f.name || ('表盘 ' + f.scene);
+			const order = packs.map(function (p, i) { return i; }).sort(function (a, b) { return Number(packs[a].slot) - Number(packs[b].slot); });
+			const steps = order.map(function (i) { return '槽 ' + packs[i].slot + ' ' + (packs[i].name || packs[i].file || '资源包'); }).join(' → ');
+			facePackSending = true;
+			let done = 0, failed = [];
+			try {
+				addLog('一键安装「' + faceName + '」资源包：共 ' + order.length + ' 个（' + steps + '），按槽位顺序逐个下发（每槽仍单独走 0xD3 分块 + 0xDC 提交）');
+				for (let k = 0; k < order.length; k++) {
+					const p = packs[order[k]];
+					const slot = Number(p.slot);
+					if (!(slot >= 0 && slot < FACE_SLOTS)) { addLog('⚠ 清单槽位非法: ' + p.slot); failed.push('槽 ' + p.slot + '（槽位非法）'); continue; }
+					addLog('（' + (k + 1) + '/' + order.length + '）读取资源包 ' + p.file + ' → 槽 ' + slot + ' …');
+					const r = await fetch(p.file, { cache: 'no-cache' });
+					if (!r.ok) throw new Error('HTTP ' + r.status);
+					const bytes = new Uint8Array(await r.arrayBuffer());
+					const ok = await sendFacePack(slot, bytes, p);
+					if (ok) { done++; addLog('✓ 资源包已写入槽 ' + slot + '（' + (p.name || p.file) + '）'); }
+					else failed.push('槽 ' + slot + '（' + (p.name || p.file) + '）');
+				}
+				if (!failed.length) addLog('✓✓ 一键安装完成：「' + faceName + '」' + done + ' 个资源包全部写入，徽标已刷新；切「' + faceName + '」查看效果（未装全会自动回退小字、不白屏）');
+				else addLog('⚠ 一键安装部分完成：成功 ' + done + ' 个，失败 ' + failed.join('、') + '；请按上方日志排查后重试，或单独点对应槽的「安装 / 更新」');
+			} catch (e) {
+				addLog('一键安装中断（已成功 ' + done + ' 个）: ' + (e && e.message ? e.message : e) + '；可单独点对应槽的「安装 / 更新」重试');
 			} finally { facePackSending = false; }
 		}
 
@@ -1606,7 +1640,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 44（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v35');
+			addLog('页面就绪 · 控制台 build 45（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v35');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -2028,7 +2062,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 44 · 固件 v35</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 45 · 固件 v35</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2295,7 +2329,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			</div>
 			<div id="face-res-list" style="margin-top:6px"></div>
 			<p class="tip"><b>该不该用：</b>从 v33 固件起，表盘资源（字模 / 词条 / 版式参数 / 整屏位图 / 历法表）统一用 <code>BFP1</code> 资源包存进设备空闲 Flash 的槽位区 <code>0x40000~0x75FFF</code>（54 槽 × 4 KB，OTA/断电都不丢，<b>仅全片擦除会清</b>），按 <code>faces/manifest.json</code> 清单数据驱动显示：以后新增表盘只需加一条清单 + 一个资源包 + 一张预览图，不再改固件命令和控制台脚本。<br>
-			<b>怎么用：</b>连接设备（v33 自动查 54 槽清单）→ 点「安装 / 更新」→ 控制台拉取对应 <code>.bin</code>，走 <code>0xD3</code> 分块写 + <code>0xDC</code> 校验提交（固件重算 CRC32 通过才写头，失败不写）→ 自动刷新徽标（未查询 / 未安装 / 已安装 / 需更新 / 损坏）。<b>v32 及更早固件</b>只回 2B ACK、不返回 20B 槽清单页，状态会提示「固件不支持」，请先到「固件更新 OTA」页升级到 v33（老黄历资源包需 v35 及以上）。<br>
+			<b>怎么用：</b>连接设备（v33 自动查 54 槽清单）→ 点「安装 / 更新」→ 控制台拉取对应 <code>.bin</code>，走 <code>0xD3</code> 分块写 + <code>0xDC</code> 校验提交（固件重算 CRC32 通过才写头，失败不写）→ 自动刷新徽标（未查询 / 未安装 / 已安装 / 需更新 / 损坏）。<b>v32 及更早固件</b>只回 2B ACK、不返回 20B 槽清单页，状态会提示「固件不支持」，请先到「固件更新 OTA」页升级到 v33（老黄历资源包需 v35 及以上）。表头带「⚡ 一键安装两槽」的表盘（如老黄历）可按槽位顺序一次装完所有槽：仍逐槽走 <code>0xD3</code>/<code>0xDC</code>/<code>0xCE</code>（约 17 秒），中途某槽失败不中断并在结尾汇总；单个槽的「安装 / 更新」按钮保留。<br>
 			<b>说明：</b>月历字库仍走遗留槽 <code>0x7D000</code>（见上方「月历字库」卡片），不受本区影响；清单里的「月历（台历）」暂无 BFP1 资源包，<b>「老黄历（P1）」</b>（scene 5，需 v35 固件）占槽 0「新字槽（58 字 16×16 + 宜/忌 24×24 标签）」与槽 1「词条槽（宜 16 条 / 忌 16 条）」，两个都装好再切「老黄历（P1）」；未装包/包损坏自动回退（新字退回 12×12、词条区隐藏、底行不含「距元旦还有 N 天」），不白屏。</p>
 		</div>
     </div>
@@ -2418,7 +2452,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>在「月历周历」页先看「表盘资源包」卡片：老黄历（scene 5）列出槽 0 新字槽 / 槽 1 词条槽（各 v1，<code>min_fw=35</code>），逐个点「安装 / 更新」等徽标变「已安装 · 有效（v1）」；月历字库仍看「月历字库」卡片（未下发则点「下发字库」）。</li>
     <li>切「老黄历（P1）」看实机版式：左区公历/星期/24×40 红日号/农历/节气·数九，右圆角卡片红条「节气·第 N 天」+ 宜忌（16+16 词条按日轮换）+「距元旦还有 N 天」；三色全刷约 18 秒。再切回「月历模式1」确认场景 1~4 行为不变。</li>
     <li>校时、天气、课表、模式切换（含月历/老黄历）均可正常使用；图片模式在「自定义图片上传」工作区点「立即上传到屏幕」，文字模式与壁纸库可直接下发。</li>
-    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 44</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 45</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
     <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常；<b>v33（P0 资源包协议）已实机验证</b>（线刷 + 同版 OTA + <code>0xCE</code> 54 槽清单 + 月历字库下发）；<b>v34（只读版本查询）已实机验证</b>（v33→v34 OTA 成功，<code>07</code> 后 10.0 秒断连；重连拿到 <code>0xB2</code> 版本帧「✓ 固件版本 v34（flags=0x07）」，<code>7f</code> ACK 正常、<code>d9</code> 18 B、<code>0xCE</code> 清单与月历字库仍在）；<b>v35（P1 老黄历首版）已实机验证</b>（2026-12-21 v34→v35 OTA 成功：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切「老黄历（P1）」版式正常显示：十二月 星期一 / 红日号 21 / 冬月十三 / 大雪 + 右卡红条「大雪·第 15 天」+ 宜「运动复盘」/ 忌「焦虑躺平」+「距元旦还有 11 天」；未装包回退路径已触发、不白屏）。</li>
   </ol>
 </div>
