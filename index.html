@@ -731,7 +731,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v36.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v37.bin';
 		// v34: 只读版本查询（0xB2）。固件回 2B ACK + 8B 版本帧 [B2][ver][minor][flags][0][0][0][0]；
 		// v33 及更早只回 2B ACK（无版本帧），fwVersion 保持 0。
 		let fwVersion = 0;
@@ -1044,10 +1044,14 @@ function intToHex(intIn, bytes=4) {
 			const t = (b[2] | (b[3] << 8) | (b[4] << 16) | (b[5] << 24)) >>> 0;
 			const signed = v => v > 127 ? v - 256 : v;
 			// v28: D9 回包由 16B 扩到 18B，[16]=月历字库状态(0未下发/1有效/2损坏) [17]=版本
+			// v37: D9 回包 18B -> 19B，追加 [18]=scene 6 显示档位（D4：0 高考/1 节日/2 隐藏，3 保留按高考）
 			const cf = b.length >= 18 ? b[16] : -1;
 			if (typeof updateCalFontBadge === 'function') updateCalFontBadge(cf);
+			const mode = b.length >= 19 ? (b[18] & 3) : -1;
+			if (typeof updateD4ModeUI === 'function') updateD4ModeUI(mode);
+			const modeTxt = mode === 0 ? '高考' : mode === 1 ? '节日' : mode === 2 ? '隐藏' : mode === 3 ? '高考(保留)' : '未知(旧固件)';
 			const cfTxt = cf === 1 ? `有效 v${b[17]}` : cf === 2 ? '损坏/需重发' : cf === 0 ? '未下发' : '未知(旧固件)';
-			return `时间快照=${b[1] ? '已启用' : '未校时'} unix=${t} 跨天=${b[6] ? `${String(b[7]).padStart(2,'0')}:${String(b[8]).padStart(2,'0')}` : '关闭'} 课表=${b[9] && b[10] === b[11] ? '有效' : '无效/待重发'} 天气=${b[12] ? `${signed(b[13])}~${signed(b[14])}°C` : '空'} 场景=${b[15]} 月历字库=${cfTxt}`;
+			return `时间快照=${b[1] ? '已启用' : '未校时'} unix=${t} 跨天=${b[6] ? `${String(b[7]).padStart(2,'0')}:${String(b[8]).padStart(2,'0')}` : '关闭'} 课表=${b[9] && b[10] === b[11] ? '有效' : '无效/待重发'} 天气=${b[12] ? `${signed(b[13])}~${signed(b[14])}°C` : '空'} 场景=${b[15]} 月历字库=${cfTxt} 显示档=${modeTxt}`;
 		}
 
 		// ==================== v28 月历字库（Flash 扇区 0x7D000） ====================
@@ -1076,6 +1080,27 @@ function intToHex(intIn, bytes=4) {
 			el.textContent = st === 1 ? '已下发 · 字库生效' : st === 2 ? '损坏 · 请重新下发'
 				: st === 0 ? '未下发 · 屏幕回退内置 12×12' : '未查询（连接后自动检测）';
 			el.style.color = st === 1 ? 'var(--ok)' : st === 2 ? '#c0392b' : '#b26a00';
+		}
+		// v37 D4 三态开关（scene 6 倒计时海报 08）：显示档 0 高考（默认）/ 1 节日 / 2 隐藏，存设备 settings.default_scene 高 2 位（掉电保持）
+		// d9 回 19 B 时 [18]=mode；旧固件 18 B 回包无此字段（mode=-1）→ 显示「未知(旧固件)」，不误改档位
+		function updateD4ModeUI(mode) {
+			const el = document.getElementById('d4-state');
+			if (el) {
+				el.textContent = mode === 0 ? '当前档：高考档（距高考还有 N 天）' : mode === 3 ? '当前档：高考档（保留值 3）'
+					: mode === 1 ? '当前档：节日档（元旦 / 春节）' : mode === 2 ? '当前档：隐藏档（整屏居中今日卡）' : '未查询（连接后自动检测）';
+				el.style.color = mode === 1 ? '#1d4ed8' : mode === 2 ? '#7c3aed' : (mode === 0 || mode === 3) ? 'var(--ok)' : '#b26a00';
+			}
+			const btns = document.querySelectorAll('#view-calendar .d4-btn');
+			for (let i = 0; i < btns.length; i++) {
+				const active = mode >= 0 && i === (mode === 3 ? 0 : mode);
+				btns[i].style.background = active ? 'var(--red)' : '';
+				btns[i].style.color = active ? '#fff' : '';
+				btns[i].style.borderColor = active ? 'var(--red)' : '';
+			}
+		}
+		async function setD4Mode(mode) {
+			updateD4ModeUI(mode);
+			await setScene('6', mode);
 		}
 		async function queryCalFontState() {
 			if (!rxtxCharacteristic) { addLog('请先点击右上角「连接设备」'); return; }
@@ -1128,7 +1153,7 @@ function intToHex(intIn, bytes=4) {
 		// 数据驱动：faces/manifest.json 列出「表盘 → 资源包(槽位/文件/版本)」；发送走通用
 		// sendFacePack()：0xD3 分块写(19B/块) → 0xDC 提交(12B, 固件重算 CRC 才写头) → 0xCE 清单(14 页×20B)。
 		const FACE_SLOTS = 54;
-		const FACE_FW_VER = 36;
+		const FACE_FW_VER = 37;
 		let faceManifest = null;
 		let faceSlotInfo = {};
 		let faceListPages = 0;
@@ -1179,7 +1204,7 @@ function intToHex(intIn, bytes=4) {
 				html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>' + faceEsc(f.name || ('表盘 ' + f.scene)) + '</b>';
 				html += '<span style="font-size:12px;color:#667085">scene=' + faceEsc(f.scene) + '</span>';
 				if (f.preview) html += '<img src="' + faceEsc(f.preview) + '" alt="" style="height:24px;border-radius:4px;border:1px solid var(--border)" onerror="this.style.display=\'none\'">';
-				if (packs.length >= 2) html += '<button type="button" class="primary" onclick="installFacePackAll(' + fi + ')" title="按槽位顺序一次性安装本表盘全部资源包（如老黄历槽 0 新字槽 + 槽 1 词条槽）；每槽仍单独走 0xD3 分块 + 0xDC 提交 + 0xCE 刷新，约 17 秒">⚡ 一键安装' + (packs.length === 2 ? '两槽' : '全部 ' + packs.length + ' 槽') + '</button>';
+				if (packs.length >= 2) html += '<button type="button" class="primary" onclick="installFacePackAll(' + fi + ')" title="按槽位顺序一次性安装本表盘全部资源包（如老黄历槽 0 + 槽 1；三套表盘槽 0 + 槽 2 + 槽 3）；每槽仍单独走 0xD3 分块 + 0xDC 提交 + 0xCE 刷新，约 6 秒/槽（老黄历 2 槽约 17 秒、三套表盘 3 槽约 20 秒）">⚡ 一键安装' + (packs.length === 2 ? '两槽' : '全部 ' + packs.length + ' 槽') + '</button>';
 				html += '</div>';
 				if (f.legacy) html += '<div style="font-size:12px;color:#667085;margin-top:2px">遗留槽 <code>' + faceEsc(f.legacy) + '</code>' + (f.legacy_note ? '：' + faceEsc(f.legacy_note) : '') + '</div>';
 				if (f.note) html += '<div style="font-size:12px;color:#667085;margin-top:2px">' + faceEsc(f.note) + '</div>';
@@ -1373,11 +1398,14 @@ function intToHex(intIn, bytes=4) {
 
 	// FIX: 切换场景后发送 e2 请求立即重绘（固件只在整分变化时才自动重绘）
 	// 并用 ACK 回包检测命令是否真的到达固件（防止连错设备时静默失败）
-	async function setScene(n) {
-		const names = { '0': '图片（切换后屏幕不变，上传图片后显示）', '1': '时钟1', '2': '时钟2（带日期）', '3': '课表', '4': '月历（台历）', '5': '老黄历（P1）' };
-		addLog(`切换到模式：${names[n]}`);
+	async function setScene(n, mode) {
+		const names = { '0': '图片（切换后屏幕不变，上传图片后显示）', '1': '时钟1', '2': '时钟2（带日期）', '3': '课表', '4': '月历（台历）', '5': '老黄历（P1）', '6': '倒计时海报（08）', '7': '极简海报·每日一词（04）', '8': '周历·七日条（09）' };
+		const modeNames = ['高考', '节日', '隐藏'];
+		const hasMode = mode !== undefined && mode !== null && mode !== '';
+		addLog(`切换到模式：${names[n]}${hasMode ? `（显示档=${modeNames[Number(mode) & 3] || mode}）` : ''}`);
 		lastAckTime = 0;
-		await rxTxSendCommand(hexToBytes('e10' + n));
+		// v37: E1 2 B（E1 scene）只切场景保持原档位；带 mode 时发 3 B（E1 scene mode）同时写 D4 档位
+		await rxTxSendCommand(hexToBytes('e10' + n + (hasMode ? '0' + String(Number(mode) & 3) : '')));
 		if (!(await waitForAck(4000))) {
 			addLog('⚠ 未收到设备ACK！旧固件不认识模式切换命令（也不会回ACK）。若连接后没有看到"✓ 固件检测通过"，说明这块屏需要重新刷入最新固件');
 			return;
@@ -1620,7 +1648,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 48（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v36');
+			addLog('页面就绪 · 控制台 build 49（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v37');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1651,7 +1679,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			addLog('链接已断开.');
 			if (otaDone) {
 				addLog('✓ 固件写入完成：最终写入命令后 ' + otaSecs + ' 秒断连 = 设备已写回并重启（OTA 成功签名）');
-				addLog('  请等 10~30 秒后重新连接确认：能连上、7f ACK 正常、d9 回 18B 即新固件已在运行；v34 起连接日志还会显示「✓ 固件版本 v34」');
+				addLog('  请等 10~30 秒后重新连接确认：能连上、7f ACK 正常、d9 回 19B（旧固件 18B）即新固件已在运行；v34 起连接日志还会显示「✓ 固件版本 v37」');
 				setStatus('✓ 固件写入完成：设备已重启（请等 10~30 秒重新连接，日志出现「固件版本」即确认）');
 			}
 			otaFinalSentAt = 0;
@@ -1715,14 +1743,14 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 		}
 
 		// 屏幕通知分发（build 41 抽成独立函数便于验收单测）。
-		// 按回包长度区分四类：4 hex = 2B ACK；16 hex 且首字节 b2 = v34 版本帧 8B；
-		// 36 hex = 18B D9 持久状态；40 hex = 0xCE 槽清单页 20B。
+		// 按回包长度区分五类：4 hex = 2B ACK；16 hex 且首字节 b2 = v34 版本帧 8B；
+		// 36 hex = v28~v36 的 18B D9 持久状态；38 hex = v37 起 19B D9（追加 [18]=D4 档位）；40 hex = 0xCE 槽清单页 20B。
 		function handleEpdNotify(ackHex) {
 			lastAckTime = Date.now(); // 记录 ACK 到达时间
-			// v33: 0xCE 槽清单页固定 20B（40 个 hex 字符），按长度区分于 2B ACK 与 18B D9 回包
+			// v33: 0xCE 槽清单页固定 20B（40 个 hex 字符），按长度区分于 2B ACK 与 18B/19B D9 回包
 			if (ackHex.length === 40) { handleFaceListPage(hexToBytes(ackHex)); return; }
 			// v34: 0xB2 版本帧固定 8B（16 个 hex 字符、首字节 b2），在 2B ACK 之后到达；
-			// 与 2B ACK（4 hex）/ 18B D9（36 hex）/ 20B CE 页（40 hex）按长度区分，不当作普通 ACK 打印
+			// 与 2B ACK（4 hex）/ 18B D9（36 hex）/ 19B D9（38 hex）/ 20B CE 页（40 hex）按长度区分，不当作普通 ACK 打印
 			if (ackHex.length === 16 && ackHex.slice(0, 2).toLowerCase() === 'b2') {
 				const vb = hexToBytes(ackHex);
 				fwVersion = vb[1] | 0;
@@ -1732,6 +1760,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				if (fwVerFlags & 2) caps.push('月历字库 DA/DB');
 				if (fwVerFlags & 4) caps.push('OTA 写回已修');
 				if (fwVerFlags & 8) caps.push('留言位图 0xE3/0xE4');
+				if (fwVerFlags & 16) caps.push('三套表盘 0xE1 三态 / D9 19B');
 				addLog(`✓ 固件版本 v${fwVersion}${vb[2] ? '.' + vb[2] : ''}（flags=0x${fwVerFlags.toString(16).padStart(2, '0')}：${caps.join(' · ') || '无附加能力'}）`);
 				if (bleDevice && bleDevice.name) document.getElementById('dev-name').textContent = bleDevice.name + ' · 固件 v' + fwVersion;
 				return;
@@ -2024,7 +2053,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <span id="dev-name" class="dev-name">未连接设备</span>
     <button id="connectbutton" class="primary" type="button" onclick="preConnect();">连接设备</button>
     <button type="button" onclick="reConnect();">重新连接</button>
-    <button type="button" onclick="queryFwVersion();" title="0xB2 只读版本查询（需要 v34 及以上固件；v36 回 [B2][36][0][0F]；v33 及更早只回 2B ACK）">查询版本</button>
+    <button type="button" onclick="queryFwVersion();" title="0xB2 只读版本查询（需要 v34 及以上固件；v37 回 [B2][37][0][1F]；v33 及更早只回 2B ACK）">查询版本</button>
     <button type="button" onclick="document.getElementById('log').innerHTML = '';">清空日志</button>
   </div>
 </header>
@@ -2043,7 +2072,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 48 · 固件 v36</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 49 · 固件 v37</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2286,7 +2315,31 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 					<img src="faces/huangli.png" width="112" height="55" alt="老黄历预览">
 					<span>老黄历（P1）</span>
 				</button>
+				<button type="button" class="mode-card" onclick="setScene('6')" title="倒计时海报（08）：左区超大红色倒计时数字（24×40）+「距{目标}还有」；右区目标名/目标日期/今日日期/农历·节气；D4 三态开关（高考/节日/隐藏，仅本场景，见下方 D4 卡片）；需 v37 及以上固件并已安装槽 0+2+3 三套表盘资源包（表盘资源包卡「⚡ 一键安装全部 3 槽」）；未装包自动回退 12×12 小字与内置节日表，不白屏">
+					<img src="faces/three_faces_preview_08.png" width="112" height="55" alt="倒计时海报预览">
+					<span>倒计时海报（08）</span>
+				</button>
+				<button type="button" class="mode-card" onclick="setScene('7')" title="极简海报·每日一词（04）：左区大日期（24×40 红）+ 月份；右区每日词（槽 3 词池 32 条按日轮换）+「每日一词」+ 高考倒计时（红）；底部星期/农历/节气；「高考 N」固定按高考档（不受 D4 开关影响）；需 v37 及以上固件并安装槽 0+2+3；未装包自动回退，不白屏">
+					<img src="faces/three_faces_preview_04.png" width="112" height="55" alt="极简海报预览">
+					<span>极简海报·每日一词（04）</span>
+				</button>
+				<button type="button" class="mode-card" onclick="setScene('8')" title="周历·七日条（09）：顶部星期标签 + 时间轴 7 节点（当日红点 / 红底反白）；下方三行：节气（下一个节气 + 日期，右侧高考倒计时）、今日（红）、农历（本周一~周日范围）；「高考 N」固定按高考档（不受 D4 开关影响）；需 v37 及以上固件并安装槽 0+2+3；未装包自动回退，不白屏">
+					<img src="faces/three_faces_preview_09.png" width="112" height="55" alt="周历·七日条预览">
+					<span>周历·七日条（09）</span>
+				</button>
 			</div>
+		</div>
+
+		<div class="card" id="d4-card">
+			<h3>D4 三态开关（scene 6 倒计时海报 · 仅本场景）</h3>
+			<div class="btn-row" style="margin-top:2px;align-items:center;flex-wrap:wrap">
+				<button type="button" class="d4-btn" onclick="setD4Mode(0)">高考档</button>
+				<button type="button" class="d4-btn" onclick="setD4Mode(1)">节日档</button>
+				<button type="button" class="d4-btn" onclick="setD4Mode(2)">隐藏档</button>
+				<span id="d4-state" style="font-weight:600">未查询（连接后自动检测）</span>
+				<button type="button" onclick="readPersistState()">读取当前档</button>
+			</div>
+			<p class="tip"><b>三态开关（v37，仅作用于 scene 6「倒计时海报」）：</b><b>高考档</b>（默认）显示「距高考还有 N 天」；<b>节日档</b>取节日表里距今天数最小的节日（元旦 1/1 固定公历、春节 农历正月初一）；<b>隐藏档</b>不显示倒计时，整屏居中「今日 星期X / 农历·节气」信息卡（今日日期红）。点按钮会切到 scene 6 并立即重绘（三色全刷约 18 秒），档位存入设备 <code>settings.default_scene</code> 高 2 位、断电保持（<code>d9</code> 19 B 的 <code>[18]</code>，0 高考 / 1 节日 / 2 隐藏）；旧控制台只发 2 B <code>E1</code> 时只切场景、档位不变。<b>scene 7 / 8 的「高考 N」固定按高考档计算，不受此开关影响。</b>缺槽 3 时节日档回退内置节日表（高考 6/7、元旦 1/1、春节）。</p>
 		</div>
 
 <div class="card">
@@ -2298,7 +2351,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<button type="button" onclick="queryCalFontState()">查询状态</button>
 			</div>
 			<p class="tip"><b>该不该用：</b>刷入 v28 及以上固件后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
-			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明固件版本过旧，请先到「固件升级 OTA」页升级到 v36。</p>
+			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明固件版本过旧，请先到「固件升级 OTA」页升级到 v37。</p>
 		</div>
 
 		<div class="card">
@@ -2310,8 +2363,8 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			</div>
 			<div id="face-res-list" style="margin-top:6px"></div>
 			<p class="tip"><b>该不该用：</b>从 v33 固件起，表盘资源（字模 / 词条 / 版式参数 / 整屏位图 / 历法表）统一用 <code>BFP1</code> 资源包存进设备空闲 Flash 的槽位区 <code>0x40000~0x75FFF</code>（54 槽 × 4 KB，OTA/断电都不丢，<b>仅全片擦除会清</b>），按 <code>faces/manifest.json</code> 清单数据驱动显示：以后新增表盘只需加一条清单 + 一个资源包 + 一张预览图，不再改固件命令和控制台脚本。<br>
-			<b>怎么用：</b>连接设备（v33 自动查 54 槽清单）→ 点「安装 / 更新」→ 控制台拉取对应 <code>.bin</code>，走 <code>0xD3</code> 分块写 + <code>0xDC</code> 校验提交（固件重算 CRC32 通过才写头，失败不写）→ 自动刷新徽标（未查询 / 未安装 / 已安装 / 需更新 / 损坏）。<b>v32 及更早固件</b>只回 2B ACK、不返回 20B 槽清单页，状态会提示「固件不支持」，请先到「固件更新 OTA」页升级到 v33（老黄历资源包需 v35 及以上）。表头带「⚡ 一键安装两槽」的表盘（如老黄历）可按槽位顺序一次装完所有槽：仍逐槽走 <code>0xD3</code>/<code>0xDC</code>/<code>0xCE</code>（约 17 秒），中途某槽失败不中断并在结尾汇总；单个槽的「安装 / 更新」按钮保留。<br>
-			<b>说明：</b>月历字库仍走遗留槽 <code>0x7D000</code>（见上方「月历字库」卡片），不受本区影响；清单里的「月历（台历）」暂无 BFP1 资源包，<b>「老黄历（P1）」</b>（scene 5，需 v35 固件）占槽 0「新字槽（58 字 16×16 + 宜/忌 24×24 标签）」与槽 1「词条槽（宜 16 条 / 忌 16 条）」，两个都装好再切「老黄历（P1）」；未装包/包损坏自动回退（新字退回 12×12、词条区隐藏、底行不含「距元旦还有 N 天」），不白屏。</p>
+			<b>怎么用：</b>连接设备（v33 自动查 54 槽清单）→ 点「安装 / 更新」→ 控制台拉取对应 <code>.bin</code>，走 <code>0xD3</code> 分块写 + <code>0xDC</code> 校验提交（固件重算 CRC32 通过才写头，失败不写）→ 自动刷新徽标（未查询 / 未安装 / 已安装 / 需更新 / 损坏）。<b>v32 及更早固件</b>只回 2B ACK、不返回 20B 槽清单页，状态会提示「固件不支持」，请先到「固件更新 OTA」页升级到 v33（老黄历资源包需 v35 及以上）。表头带「⚡ 一键安装」按钮的表盘（老黄历为「⚡ 一键安装两槽」，三套新表盘为「⚡ 一键安装全部 3 槽」）可按槽位顺序一次装完所有槽：仍逐槽走 <code>0xD3</code>/<code>0xDC</code>/<code>0xCE</code>（约 6 秒/槽，老黄历 2 槽约 17 秒、三套表盘 3 槽约 20 秒），中途某槽失败不中断并在结尾汇总；单个槽的「安装 / 更新」按钮保留。<br>
+			<b>说明：</b>月历字库仍走遗留槽 <code>0x7D000</code>（见上方「月历字库」卡片），不受本区影响；清单里的「月历（台历）」暂无 BFP1 资源包，<b>「老黄历（P1）」</b>（scene 5，需 v35 固件）占槽 0「新字槽（58 字 16×16 + 宜/忌 24×24 标签）」与槽 1「词条槽（宜 16 条 / 忌 16 条）」，两个都装好再切「老黄历（P1）」；未装包/包损坏自动回退（新字退回 12×12、词条区隐藏、底行不含「距元旦还有 N 天」），不白屏；<b>三套表盘（倒计时海报 scene 6 / 极简海报·每日一词 scene 7 / 周历·七日条 scene 8，需 v37 固件，<code>face_id=6</code>）</b>共用槽 0「老黄历新字槽」（与老黄历同一份 <code>huangli_glyph.bin</code>，已装则内容相同、不破坏老黄历场景 5）+ 槽 2「三套表盘字模槽（39 字 16×16）」+ 槽 3「三套表盘词条槽（32 条词池 + 3 条节日表：高考 6/7、元旦 1/1、春节正月初一；数据区 166 B，crc32 <code>b82656a3</code>）」，三卡表头各带「⚡ 一键安装全部 3 槽」一次装完（约 20 秒），三个都装好再切任一新表盘；缺槽 2 不画标签与每日词、缺槽 3 每日词不画且节日回退内置 {高考/元旦/春节}、缺槽 0 无部分中文标签，均自动回退 12×12 旧字，不白屏（旧 v0.2 槽 3 144 B 头格式不符按未装处理）。</p>
 		</div>
     </div>
 
@@ -2377,14 +2430,14 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
 			<table class="kv" style="margin-top:2px">
-				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v36.bin</code></td></tr>
-				<tr><th>版本号</th><td><b>v36</b>（留言图片化瘦身版 · 已实机验证，2026-12-21 构建）</td></tr>
-				<tr><th>生产日期</th><td>2026-12-21</td></tr>
-				<tr><th>更新内容</th><td>留言图片化瘦身版：删除 24 KB 留言字库（<code>font_msg.h</code> 不再被 include/编译）与自定义字库链路（<code>0xD6/0xD7</code> 只回 ACK、不再生效；扇区 <code>0x7A000</code> 改给留言位图 <code>MTX1</code>）；新增 <code>msg_img.c</code>（<code>0xE3</code> 分 104 块写 1664 B 负载 = 5 天 × 132×20 1bpp 留言条 + 14 B 填充，<code>0xE4</code> + CRC32 校验通过才写 16 B 有效头；未下发/校验失败留言区留空、不白屏）；底栏温度串改用 15 字形迷你字模 <code>font_temp.h</code>；课表 <code>0xD0/0xD2</code> 288 B 结构与 <code>D9</code> 18 B 不变，场景 1~5 行为不变；<code>FACE_PACK_FW_VER</code> → 36，版本帧 <code>[B2][36][0][0F][0][0][0][0]</code>（flags bit3 = 留言位图 0xE3/0xE4）。镜像 <b>106,784 B</b>（比 v35 少 24,080 B，128 KiB 上限余 24,288 B）。</td></tr>
+				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v37.bin</code></td></tr>
+				<tr><th>版本号</th><td><b>v37</b>（三套新表盘 + D4 三态开关 · 待实机验证，2026-12-22 构建）</td></tr>
+				<tr><th>生产日期</th><td>2026-12-22</td></tr>
+				<tr><th>更新内容</th><td>三套新表盘 + D4 三态开关（与老黄历 scene 5 同族：<code>0xE1</code> 切换、掉电保持，<code>face_id = 6</code>）：新增 <b>scene 6 倒计时海报（08）</b>（左区超大红色倒计时数字 24×40 +「距{目标}还有」，右区目标名/日期/今日/农历·节气）、<b>scene 7 极简海报·每日一词（04）</b>（大日期 + 槽 3 词池 32 条按日轮换 + 高考倒计时，底部星期/农历/节气）、<b>scene 8 周历·七日条（09）</b>（星期标签 + 时间轴 7 节点，下方节气/今日/农历三行）；<code>epd.c</code> 新增 <code>epd_display_countdown</code> / <code>epd_display_poster</code> / <code>epd_display_weekly</code>，<code>epd_update()</code> 在 <code>switch</code> 前链式特判 <code>epd_scene == 6/7/8</code>（不扩跳转表；刷新锚点 <code>tf_last_day</code>/<code>tf_last_mode</code> 存保留 RAM）；16×16 字 <code>tf_g16</code> 三分支（<code>0x7D000</code> 月历字库 / 槽 0 老黄历字模 / 槽 2 三套字模）。<b>D4 三态开关</b>（仅 scene 6，控制台 build 49 月历页「高考档 / 节日档 / 隐藏档」）：档位存 <code>settings.default_scene</code> 高 2 位（结构体不变，<code>app.c</code> 启动 <code>epd_scene = default_scene &amp; 0x3F</code>）；<code>0xE1</code> 按包长分发——3 B（<code>E1 [scene] [mode]</code>）同时写档位并立即重绘，2 B（<code>E1 [scene]</code>）只切场景保档位（旧控制台兼容）；<code>0xD9</code> 18 B → <b>19 B</b>（<code>[18]=mode</code>：0 高考 / 1 节日 / 2 隐藏）；隐藏档不画倒计时，整屏居中今日信息卡；scene 7/8 的「高考 N」固定按高考档。槽 3 词池/节日表数据区 <b>166 B</b>（32 词 × 4 B + 3 条 10 B 节日表：高考 6/7、元旦 1/1、春节 农历正月初一，<code>crc32 b82656a3</code>）；槽 2 三套字模 39 字 1252 B（<code>de2b5424</code>）；槽 0 与老黄历共用（<code>huangli_glyph.bin</code>，min_fw 35）。场景 1~5 渲染、课表 <code>0xD0/0xD2</code> 288 B、留言位图 <code>0xE3/0xE4</code>、天气、月历字库 <code>DA/DB</code>、<code>BFP1</code> 资源协议 <code>0xD3/0xDC/0xCE</code>、<code>ota.c</code> 全部保留；<code>face_pack.h</code> <code>FW_VERSION</code>/<code>FACE_PACK_FW_VER</code> → 37，版本帧 <code>[B2][37][0][1F][0][0][0][0]</code>（flags <code>0x1F</code>，bit4 = 三套表盘 + D4 开关）。镜像 <b>111,524 B</b>（436 块 × 256 B，末块 164 B；比 v36 多 4,740 B，128 KiB 上限余 <b>19,548 B</b>）。</td></tr>
 			</table>
-			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。v32 / v33 / v34 / v35 → v36 可直接 OTA（同主线）；v32 之前的固件请先看下方红框提示。</p>
-			<div class="notice info"><b>怎么判断 OTA 成功（build 41 起有明确提示）：</b>日志出现 <code>固件文件CRC = 529f</code> → 擦除 <code>32/32</code> 扇区 → 418 块传完 → <code>07C001CEED529f</code> 最终写入命令发出。设备命中最终写入后会立即关中断把镜像写回运行区并软复位，<b>通常约 10 秒后断连</b>——这个断连就是成功签名（build 41 会打印「✓ 固件写入完成：最终写入命令后 x.x 秒断连 = 设备已写回并重启」并把状态改为成功）。此阶段「收不到写响应 / OTA 写入超时 / BLE 链路已断开」都是正常现象，不是失败。<b>然后等 10~30 秒</b>再点「连接设备」重连确认：能连上 + <code>7f</code> ACK 正常 + <code>d9</code> 回 18 B + 日志出现「✓ 固件版本 v36（flags=0x0f：资源包 0xD3/0xDC/0xCE · 月历字库 DA/DB · OTA 写回已修 · 留言位图 0xE3/0xE4）」= 新固件已在运行。若 <code>07</code> 发出后 <b>60 秒仍不断连</b>，控制台会提示「⚠ 60 秒内未等到设备断连」，请断电≥10 秒后重接，再看版本与 <code>d9</code>。</div>
-			<div class="notice warn"><b>⚠ v32 之前的任何固件（v31 及更早）都不能直接 OTA 到 v36 / v35 / v34 / v33，必须先线刷一次 v32（或 v33/v34/v35/v36）：</b>v32 之前的 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v35 镜像 130,864 B（v34 为 130,968 B）共 512 块，最后一块 48 B（v34 为 152 B）落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部数据，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常，是因为当时的镜像 ≤130,136 B、最后一块地址 ≤0x3FC00，没踩到上限。<br><b>v36 镜像仅 106,784 B</b>（418 块 × 256 B，最后一块 32 B，末块落在 <code>0x3A100</code>，低于旧接收端 <code>0x3FF00</code> 上限），不再触发丢末块；但为统一流程，v31 及更早设备仍建议先线刷一次 v32。<br><b>判断方法：</b>v34 起固件支持只读版本查询 <code>0xB2</code>，本控制台连接时会自动查询，日志显示「✓ 固件版本 v36」或 v35 即无需担心；若日志提示「未收到 8B 版本帧：固件为 v33 或更早」，再看 <code>d9</code> 回包：只有 32 个十六进制字符（16 B）→ 必是 v27 及更早；回 18 B（36 个字符）只说明 ≥v28，仍可能是 v28~v33（其中 v28~v31 同样会丢末块）。<b>拿不准就别点「发送固件」——先线刷一次 v32 最稳</b>（常规线刷只擦运行区 <code>0x00000~0x1FFFF</code>，不丢设置、课表、月历字库与资源槽）。<br><b>正确路径：</b>用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code>（或直接 v33/v34/v35/v36）→ 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B、日志显示固件版本 → 需要月历再下发字库并校时。v32 起接收端已修，之后 OTA 主线可正常使用（v32 → v33 → v34 → v35 → v36 为同主线升级）。</div>
+			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。v32 / v33 / v34 / v35 / v36 → v37 可直接 OTA（同主线）；v32 之前的固件请先看下方红框提示。</p>
+			<div class="notice info"><b>怎么判断 OTA 成功（build 41 起有明确提示）：</b>日志出现 <code>固件文件CRC = fb02</code> → 擦除 <code>32/32</code> 扇区 → 436 块传完 → <code>07C001CEEDfb02</code> 最终写入命令发出。设备命中最终写入后会立即关中断把镜像写回运行区并软复位，<b>通常约 10 秒后断连</b>——这个断连就是成功签名（build 41 会打印「✓ 固件写入完成：最终写入命令后 x.x 秒断连 = 设备已写回并重启」并把状态改为成功）。此阶段「收不到写响应 / OTA 写入超时 / BLE 链路已断开」都是正常现象，不是失败。<b>然后等 10~30 秒</b>再点「连接设备」重连确认：能连上 + <code>7f</code> ACK 正常 + <code>d9</code> 回 <b>19 B</b>（旧固件 18 B）+ 日志出现「✓ 固件版本 v37（flags=0x1f：资源包 0xD3/0xDC/0xCE · 月历字库 DA/DB · OTA 写回已修 · 留言位图 0xE3/0xE4 · 三套表盘 0xE1 三态 / D9 19B）」= 新固件已在运行。若 <code>07</code> 发出后 <b>60 秒仍不断连</b>，控制台会提示「⚠ 60 秒内未等到设备断连」，请断电≥10 秒后重接，再看版本与 <code>d9</code>。</div>
+			<div class="notice warn"><b>⚠ v32 之前的任何固件（v31 及更早）都不能直接 OTA 到 v37 / v36 / v35 / v34 / v33，必须先线刷一次 v32（或 v33/v34/v35/v36/v37）：</b>v32 之前的 OTA 接收端写入范围检查上限是 <code>0x3FF00</code>（不含边界），而 v35 镜像 130,864 B（v34 为 130,968 B）共 512 块，最后一块 48 B（v34 为 152 B）落在 <code>0x3FF00</code> 会被<b>静默丢弃</b>（不报错、传输照常走完 100%、「最终写入命令」也照发）；重启后运行区缺尾部数据，设备能广播、能连上，但服务发现约 10 秒断连（<code>GATT Server is disconnected</code>），只能线刷救回。以前 v22 等旧机 OTA 正常，是因为当时的镜像 ≤130,136 B、最后一块地址 ≤0x3FC00，没踩到上限。<br><b>v37 镜像 111,524 B</b>（436 块 × 256 B，最后一块 164 B，末块落在 <code>0x3B300</code>，低于旧接收端 <code>0x3FF00</code> 上限；v36 为 106,784 B / 418 块 / 末块 <code>0x3A100</code>），不再触发丢末块；但为统一流程，v31 及更早设备仍建议先线刷一次 v32。<br><b>判断方法：</b>v34 起固件支持只读版本查询 <code>0xB2</code>，本控制台连接时会自动查询，日志显示「✓ 固件版本 v37」或 v36 / v35 即无需担心；若日志提示「未收到 8B 版本帧：固件为 v33 或更早」，再看 <code>d9</code> 回包：只有 32 个十六进制字符（16 B）→ 必是 v27 及更早；回 18 B（36 个字符）只说明 ≥v28，仍可能是 v28~v33（其中 v28~v31 同样会丢末块）；v37 回 <b>19 B（38 个字符）</b>。<b>拿不准就别点「发送固件」——先线刷一次 v32 最稳</b>（常规线刷只擦运行区 <code>0x00000~0x1FFFF</code>，不丢设置、课表、月历字库与资源槽）。<br><b>正确路径：</b>用「线刷烧录」页写一次 <code>BLOZI_BWR213_calendar_v32.bin</code>（或直接 v33/v34/v35/v36/v37）→ 断电≥10 秒重接 → 连上确认 <code>7f</code> ACK、<code>d9</code> 回 18 B（v37 为 19 B）、日志显示固件版本 → 需要月历再下发字库并校时。v32 起接收端已修，之后 OTA 主线可正常使用（v32 → v33 → v34 → v35 → v36 → v37 为同主线升级）。</div>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2398,49 +2451,51 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 
 <div class="card">
   <div class="hero">
-    <div class="ver-badge"><span>NEW</span><b>v36</b><span>留言位图·瘦身</span></div>
+    <div class="ver-badge"><span>NEW</span><b>v37</b><span>三套表盘·D4开关</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">留言图片化瘦身版 · 已实机验证</span>BLOZI_BWR213_calendar_v36.bin</h4>
-      <p><b>这是什么：</b>在 v35 全部功能（场景 5 老黄历 + <code>BFP1</code> 资源包 54 槽、月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18 B、只读版本查询 <code>0xB2</code>）之上，把「每日留言」从 24 KB 字库改成 132×20 整条位图下发：删 <code>font_msg.h</code>（24,126 B，不再被 include）与自定义字库 <code>CFN2</code>（<code>0xD6/0xD7</code> 只回 ACK）；新增 <code>msg_img.c</code>（<code>0xE3</code> 分 104 块写 1664 B = 5 天 × 330 B 位图 + 14 B 填充，<code>0xE4</code> + CRC32 校验提交，扇区 <code>0x7A000</code>）与 15 字形迷你字模 <code>font_temp.h</code>（温度串 <code>-5~12°C</code>）；场景 1~5 行为不变；<code>FACE_PACK_FW_VER</code> → 36，版本帧 <code>[B2][36][0][0F][0][0][0][0]</code>（flags bit3 = 留言位图）。镜像 <b>106,784 B</b>（比 v35 少 24,080 B，128 KiB 上限余 <b>24,288 B</b>，为三套新表盘与后续功能腾出余量）。<br>
-      <b>该不该用：</b>v35 已实机验证（2026-12-21 v34→v35 OTA：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后「老黄历（P1）」版式正常）。v36 是<b>瘦身 + 留言图片化版</b>（2026-12-21 22:57 v35→v36 OTA 实机验证通过：<code>07C001CEED529f</code> 后 10.0 秒断连，重连「✓ 固件版本 v36（flags=0x0f）」；课表留言位图与温度串 <code>6~15°C</code> 正常、断电重上电画面保持）：功能与 v35 等价，留言改由控制台渲染成位图下发（任意汉字/长句、自动缩放截断，不再有 204 自定义字上限）；旧控制台 b46 连新固件时留言区留空、其余功能正常；未下发或 CRC 校验失败的留言区留空、不白屏。设备在 v32~v35 可直接 OTA；回退落点为 v35。<br>
-      <b>怎么打开：</b>OTA 页选本 v36 .bin（日志「固件文件CRC = 529f」）点「发送固件」——<code>07</code> 后约 10 秒断连即成功签名，等 10~30 秒重连，日志出现「✓ 固件版本 v36（flags=0x0f）」即确认；随后到「课表模式」填留言 → 点「保存课表到价签并切换课表模式」（日志先 104 块 <code>0xE3</code> + <code>0xE4</code> 提交，再 18 块 <code>0xD0</code> + <code>0xD2</code>），看底栏右侧红底白字留言条；线刷则在线刷页写入本 .bin。</p>
+      <h4><span class="pill">三套新表盘 + D4 三态开关 · 待实机验证</span>BLOZI_BWR213_calendar_v37.bin</h4>
+      <p><b>这是什么：</b>在 v36 全部功能（场景 1~5、留言位图 <code>0xE3/0xE4</code>、<code>BFP1</code> 资源包 54 槽、月历字库 <code>DA</code>/<code>DB</code>、<code>D9</code> 18 B、只读版本查询 <code>0xB2</code>）之上新增三套新表盘与 D4 三态开关：<code>epd.c</code> 新增 <code>epd_display_countdown</code> / <code>epd_display_poster</code> / <code>epd_display_weekly</code>（scene 6 倒计时海报 08 / scene 7 极简海报·每日一词 04 / scene 8 周历·七日条 09，逐像素对应 <code>表盘开发工具/sim_three_faces.py</code>；<code>epd_update()</code> 在 <code>switch</code> 前链式特判 <code>epd_scene == 6/7/8</code>，不扩跳转表；刷新锚点 <code>tf_last_day</code>/<code>tf_last_mode</code> 存保留 RAM；16×16 字 <code>tf_g16</code> 三分支：<code>0x7D000</code> 月历字库 / 槽 0 老黄历字模 / 槽 2 三套字模）；<b>D4 三态开关</b>（仅 scene 6）：高考档（默认，距高考还有）/ 节日档（元旦 1/1、春节 农历正月初一取最近）/ 隐藏档（整屏居中今日卡），档位存 <code>settings.default_scene</code> 高 2 位（结构体不变，掉电保持）；<code>cmd_parser.c</code> 追加 <code>0xE1</code> 3 B 形态（<code>E1 [scene] [mode]</code> 同时写档位并立即重绘；2 B 只切场景保档位，旧控制台兼容）、<code>0xD9</code> 18 → 19 B（<code>[18]=mode</code>）、<code>0xB2</code> flags bit4（<code>0x1F</code>）；<code>app.c</code> 启动 <code>epd_scene = default_scene &amp; 0x3F</code>；资源 <code>face_id = 6</code>：槽 0 与老黄历共用（<code>huangli_glyph.bin</code>，face 5，min_fw 35）、槽 2 <code>three_faces_glyph.bin</code>（39 字 1252 B，<code>de2b5424</code>）、槽 3 <code>three_faces_words.bin</code>（数据区 166 B = 32 词 × 4 B + 3 条 10 B 节日表：高考 6/7、元旦 1/1、春节，<code>b82656a3</code>）；场景 1~5、课表/留言/天气、<code>0xD3/0xDC/0xCE</code>、<code>0xD0/0xD2</code>、<code>0xE3/0xE4</code>、<code>ota.c</code> 未动；<code>face_pack.h</code> <code>FW_VERSION</code>/<code>FACE_PACK_FW_VER</code> → 37，版本帧 <code>[B2][37][0][1F][0][0][0][0]</code>（flags bit4 = 三套表盘 + D4 开关）。镜像 <b>111,524 B</b>（436 块 × 256 B，末块 164 B；比 v36 多 4,740 B，128 KiB 上限余 <b>19,548 B</b>）。<br>
+      <b>该不该用：</b>v36 已实机验证（2026-12-21 22:57 v35→v36 OTA：<code>07C001CEED529f</code> 后 10.0 秒断连，重连「✓ 固件版本 v36（flags=0x0f）」；课表留言位图 104 块 <code>0xE3</code>+<code>0xE4</code>、18 块 <code>0xD0</code>+<code>0xD2</code> 全 ACK，底栏「生日快乐」留言条与温度串 <code>6~15°C</code> 正常、断电保持）。v37 是<b>三套新表盘 + D4 三态开关版</b>（待实机验证，2026-12-22 构建）：新增 scene 6 倒计时海报（08）/ scene 7 极简海报·每日一词（04）/ scene 8 周历·七日条（09），与老黄历 scene 5 同族（<code>E1</code> 切换、掉电保持，共用槽 0+2+3）；D4 三态仅作用于 scene 6（04/09 的「高考 N」固定按高考档）；旧控制台 build 48 连 v37 只发 2 B <code>E1</code> 时只切场景、档位保持，其余功能正常；缺包自动回退内置节日表 + 12×12 旧字，不白屏。设备在 v32~v36 可直接 OTA；回退落点为 v36。<br>
+      <b>怎么打开：</b>OTA 页选本 v37 .bin（日志「固件文件CRC = fb02」）点「发送固件」——<code>07</code> 后约 10 秒断连即成功签名，等 10~30 秒重连，日志出现「✓ 固件版本 v37（flags=0x1f）」即确认；随后到「月历周历 → 表盘资源包」对三套新表盘各点「⚡ 一键安装全部 3 槽」（槽 0+2+3，约 20 秒），再切「倒计时海报（08）」/「极简海报·每日一词（04）」/「周历·七日条（09）」看效果；D4 三档用「月历周历」页 D4 卡片切换；线刷则在线刷页写入本 .bin。</p>
     </div>
   </div>
   <div class="dl-grid">
-    <a class="dl-item hot" href="firmware/BLOZI_BWR213_calendar_v36.zip" download><b>⬇ v36 ZIP 包</b><span>63,826 B；内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
-    <a class="dl-item" href="firmware/BLOZI_BWR213_calendar_v36.bin" download><b>v36 固件 .bin</b><span>106,784 B；OTA 与线刷均可用</span></a>
+    <a class="dl-item hot" href="firmware/BLOZI_BWR213_calendar_v37.zip" download><b>⬇ v37 ZIP 包</b><span>67,604 B；内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
+    <a class="dl-item" href="firmware/BLOZI_BWR213_calendar_v37.bin" download><b>v37 固件 .bin</b><span>111,524 B；OTA 与线刷均可用</span></a>
     <a class="dl-item" href="firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
-    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v36.bin"><b>v36 raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
+    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v37.bin"><b>v37 raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
   </div>
   <table class="kv" style="margin-top:14px">
-    <tr><th>大小</th><td><code>106,784 B</code>（128KiB 上限余 24,288 B，比 v35 少 24,080 B）</td></tr>
-    <tr><th>MD5</th><td><code>2c4572548a75c1ef5ea1c6137bf8f835</code></td></tr>
-    <tr><th>CRC32(去尾4)</th><td><code>0x066e43ad</code></td></tr>
-    <tr><th>CRC32(全)</th><td><code>0xea95b424</code></td></tr>
-    <tr><th>固件文件CRC</th><td><code>529f</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
+    <tr><th>大小</th><td><code>111,524 B</code>（128KiB 上限余 19,548 B，比 v36 多 4,740 B）</td></tr>
+    <tr><th>MD5</th><td><code>cf25d1d7279a5b20b883a49e0c357437</code></td></tr>
+    <tr><th>CRC32(去尾4)</th><td><code>0x196114a0</code></td></tr>
+    <tr><th>CRC32(全)</th><td><code>0xf3f1f22c</code></td></tr>
+    <tr><th>固件文件CRC</th><td><code>fb02</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
     <tr><th>字库 CRC32</th><td><code>0xe62b078d</code>（数据区 3,084 B，未改动）</td></tr>
   </table>
-  <div class="notice info">v36 改动：删除 <code>src/font_msg.h</code>（24,126 B 留言/温度 12×12 字库，不再被 include/编译）与自定义字库链路（<code>epd.c</code> 的 <code>msg_draw_char</code>/<code>cf_draw_char</code>/<code>msg_slot_advance</code>/<code>msg_string_width</code>/<code>msg_draw_string</code>/<code>msg_char_index</code>；<code>timetable.h/.c</code> 的 <code>CF_*</code>/<code>custom_font_buf</code>/<code>custom_font_count</code>/<code>cf_get_magic</code>/<code>init_custom_font</code>/<code>save_custom_font</code>；<code>app.c</code> 的 <code>init_custom_font()</code>；<code>cmd_parser.c</code> 删 <code>0xD6/0xD7</code> 分支，未识别命令只回 ACK）；新增 <code>src/msg_img.h/.c</code>（留言整条位图，扇区 <code>0x7A000</code>，头 16 B <code>MTX1</code> + 负载 1664 B = 5×330 B + 14 B 填充，104 块、<code>0xE3</code> 写 / <code>0xE4</code> + CRC32 提交，无 RAM 镜像，渲染时仅 330 B 临时缓冲）与 <code>src/font_temp.h</code>（15 字形迷你字模供温度串使用）；<code>cmd_parser.c</code> 只追加 <code>0xE3/0xE4</code> 与 flags bit3；<code>epd.c</code> 底栏温度串与留言绘制改写；<code>face_pack.h</code> 版本 35→36（<code>FACE_PACK_FW_VER</code>、<code>FW_VERSION</code>）；<code>ota.c</code>、<code>0xD0/0xD2</code> 288 B 结构、<code>D9</code> 18 B、<code>0xD3/0xDC/0xCE</code>、<code>DA/DB</code>、<code>0x7D000</code> 字库、场景 1~5、<code>settings_struct</code>、全局 <code>-Os</code>、<code>epd_ble_service.o</code> 单文件 <code>-O2</code> 未动。⚠ 本机为 TC32 1.3 工具链（官方 1.5），二进制与 1.5 产物不会逐字节相同；<code>v36</code> 镜像 106,784 B（红线 131,072 B，余 24,288 B），头 <code>KNLT</code> 与尾 CRC32 自校验通过；<code>tmov pc,r3</code> 仍 3 处且与 v35 同址同函数；<code>font_msg/custom_font/msg_*</code> 引用 0。资源槽与月历字库不受 OTA/线刷影响，仅全片擦除会清；<code>0x7A000</code> 原自定义字库记录随 v36 自动失效。</div>
+  <div class="notice info">v37 改动：<code>epd.c</code> 新增三套表盘渲染（<code>epd_display_countdown</code> scene 6 / <code>epd_display_poster</code> scene 7 / <code>epd_display_weekly</code> scene 8 + 包装 <code>update_*_scene</code>，刷新锚点 <code>tf_last_day</code>/<code>tf_last_mode</code> 存保留 RAM）与 <code>tf_g16</code> 三分支、<code>tf_fest_target</code> 节日目标解析（高考档 kind2 / 节日档 kind0+1 取最近 / 隐藏档）、<code>tf_load_res</code> 槽 0/2/3 读取；<code>cmd_parser.c</code> <code>0xE1</code> 按包长 2 B/3 B 分发（3 B 写 <code>default_scene</code> 高 2 位 mode 并立即重绘）、<code>0xD9</code> 19 B、<code>0xB2</code> flags <code>0x1F</code>；<code>app.c</code> <code>epd_scene = default_scene &amp; 0x3F</code>；<code>face_pack.h</code> 版本 36→37；<code>epd.h</code> 未改。<b>未动</b>：场景 1~5 渲染、课表 <code>0xD0/0xD2</code> 288 B、留言位图 <code>0xE3/0xE4</code>、月历字库 <code>DA/DB</code>、<code>BFP1</code> <code>0xD3/0xDC/0xCE</code>、<code>ota.c</code>、<code>settings_struct</code>、全局 <code>-Os</code> 与 <code>epd_ble_service.o</code> 单文件 <code>-O2</code>。⚠ 本机为 TC32 1.3 工具链（官方 1.5），二进制与 1.5 产物不会逐字节相同；<code>v37</code> 镜像 111,524 B（红线 131,072 B，余 19,548 B），头 <code>KNLT</code> 与尾 CRC32 自校验通过；<code>tmov pc,r3</code> 仍 3 处且与 v36 同址同函数；宿主逐像素验证满包 630 帧 + 8 组回退 440 帧与模拟器全一致、<code>verify_three_faces_pack.py</code> 110 PASS。资源槽与月历字库不受 OTA/线刷影响，仅全片擦除会清。</div>
 </div>
 
 <div class="card">
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
     <li>断电≥10 秒重接，确认能连上、<code>7f</code> 探测 ACK 正常（历次中止都未执行 <code>07</code> 最终写入，固件完好，不是砖）。</li>
-    <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v36.bin</code>（或 v35 / v34 / v33 / v32）、断电重接。</li>
+    <li>若尚未线刷：「线刷烧录」页写入 <code>BLOZI_BWR213_calendar_v37.bin</code>（或 v36 / v35 / v34 / v33 / v32）、断电重接。</li>
     <li>回到本工作台，点右上角「连接设备」，选择 <code>BLZ_</code> 开头设备（在任意页面都可以连接）。</li>
-    <li>看右侧日志：应出现「<b>✓ 固件版本 v36</b>」（v34 起 <code>0xB2</code> 只读版本查询；v33 及更早只回 2 B ACK，会提示无版本帧）。OTA 升级时注意：<code>07C001CEED529f</code> 发出后约 10 秒断连＝写回成功签名，等 10~30 秒再重连确认。</li>
-    <li>在「月历周历」页先看「表盘资源包」卡片：老黄历（scene 5）列出槽 0 新字槽 / 槽 1 词条槽（各 v1，<code>min_fw=35</code>），逐个点「安装 / 更新」等徽标变「已安装 · 有效（v1）」；月历字库仍看「月历字库」卡片（未下发则点「下发字库」）。</li>
-    <li>切「老黄历（P1）」看实机版式：左区公历/星期/24×40 红日号/农历/节气·数九，右圆角卡片红条「节气·第 N 天」+ 宜忌（16+16 词条按日轮换）+「距元旦还有 N 天」；三色全刷约 18 秒（v36 保留）。再切回「月历模式1」确认场景 1~4 行为不变。</li>
-    <li>校时、天气、模式切换（含月历/老黄历）均可正常使用；课表页填留言后点「保存课表到价签并切换课表模式」，日志先 104 块留言位图（<code>0xE3</code>）+ <code>0xE4</code> 提交、再 18 块课表 + <code>0xD2</code>，底栏右侧显示红底白字留言条（断电重上电仍在）；图片模式在「自定义图片上传」工作区点「立即上传到屏幕」，文字模式与壁纸库可直接下发。</li>
-    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 48</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
-    <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常；<b>v33（P0 资源包协议）已实机验证</b>（线刷 + 同版 OTA + <code>0xCE</code> 54 槽清单 + 月历字库下发）；<b>v34（只读版本查询）已实机验证</b>（v33→v34 OTA 成功，<code>07</code> 后 10.0 秒断连；重连拿到 <code>0xB2</code> 版本帧「✓ 固件版本 v34（flags=0x07）」，<code>7f</code> ACK 正常、<code>d9</code> 18 B、<code>0xCE</code> 清单与月历字库仍在）；<b>v35（P1 老黄历首版）已实机验证</b>（2026-12-21 v34→v35 OTA 成功：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切「老黄历（P1）」版式正常显示：十二月 星期一 / 红日号 21 / 冬月十三 / 大雪 + 右卡红条「大雪·第 15 天」+ 宜「运动复盘」/ 忌「焦虑躺平」+「距元旦还有 11 天」；未装包回退路径已触发、不白屏）；<b>v36（留言图片化瘦身版）已实机验证</b>（2026-12-21 22:57 v35→v36 OTA 成功：<code>07C001CEED529f</code> 后 10.0 秒断连，重连「✓ 固件版本 v36（flags=0x0f）」；课表页保存留言后 104 块 <code>0xE3</code>+<code>0xE4</code>、18 块 <code>0xD0</code>+<code>0xD2</code> 全 ACK，底栏右侧红底白字留言条「生日快乐」与温度串 <code>6~15°C</code> 正常、不重叠；断电重上电画面保持）。</li>
+    <li>看右侧日志：应出现「<b>✓ 固件版本 v37（flags=0x1f：资源包 0xD3/0xDC/0xCE · 月历字库 DA/DB · OTA 写回已修 · 留言位图 0xE3/0xE4 · 三套表盘 0xE1 三态 / D9 19B）</b>」（v34 起 <code>0xB2</code> 只读版本查询；v33 及更早只回 2 B ACK，会提示无版本帧）。OTA 升级时注意：<code>07C001CEEDfb02</code> 发出后约 10 秒断连＝写回成功签名，等 10~30 秒再重连确认。</li>
+    <li>在「月历周历」页先看「表盘资源包」卡片：应列出 5 个表盘——老黄历（scene 5：槽 0 新字槽 / 槽 1 词条槽，已装保持）、倒计时海报 / 极简海报·每日一词 / 周历·七日条（scene 6/7/8，各 3 槽：槽 0 老黄历新字槽（共用）+ 槽 2 三套表盘字模槽（39 字）+ 槽 3 词条槽（32 条词池 + 3 条节日表，数据区 166 B <code>b82656a3</code>），<code>min_fw=37</code>）；对三套新表盘各点「⚡ 一键安装全部 3 槽」（约 20 秒），等徽标变「已安装 · 有效（v1）」；月历字库仍看「月历字库」卡片（未下发则点「下发字库」）。</li>
+    <li>切「倒计时海报（08）」/「极简海报·每日一词（04）」/「周历·七日条（09）」看实机版式（对照 表盘设计预览 08/04/09 样例）：三色全刷约 18 秒；持久状态 <code>d9</code> 回 19 B，<code>[15]=6/7/8</code>、<code>[18]=</code>档位（0 高考 / 1 节日 / 2 隐藏）。</li>
+    <li>D4 三态开关（「月历周历」页 D4 卡片，仅 scene 6）：点「节日档」看「距元旦还有 / 距春节还有」随日期切换、「隐藏档」看整屏居中今日信息卡、「高考档」回「距高考还有 N 天」；切档立即重绘，断电重上电保持档位（<code>d9[18]</code> 一致）；旧控制台 build 48 只发 2 B <code>E1</code>：只切场景、档位保持。再切「老黄历（P1）」与「月历模式1」确认 <code>e1 05 / e1 04</code> 回归正常；擦除/未装槽 2、3 时三场景自动回退内置节日表与 12×12 旧字、不白屏。</li>
+    <li>校时、天气、模式切换均可正常使用；课表页填留言后点「保存课表到价签并切换课表模式」，日志先 104 块留言位图（<code>0xE3</code>）+ <code>0xE4</code> 提交、再 18 块课表 + <code>0xD2</code>，底栏右侧显示红底白字留言条（断电重上电仍在）；图片模式在「自定义图片上传」工作区点「立即上传到屏幕」，文字模式与壁纸库可直接下发。</li>
+    <li>右侧日志会走完 1/6~6/6 并出图；控制台构建号看首行日志与侧栏底部（当前 <code>build 49</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li><b>✅ 当前状态</b>：v32 + 月历字库已实机验证正常；<b>v33（P0 资源包协议）已实机验证</b>（线刷 + 同版 OTA + <code>0xCE</code> 54 槽清单 + 月历字库下发）；<b>v34（只读版本查询）已实机验证</b>（v33→v34 OTA 成功，<code>07</code> 后 10.0 秒断连；重连拿到 <code>0xB2</code> 版本帧「✓ 固件版本 v34（flags=0x07）」，<code>7f</code> ACK 正常、<code>0xCE</code> 清单与月历字库仍在）；<b>v35（P1 老黄历首版）已实机验证</b>（2026-12-21 v34→v35 OTA 成功：<code>07C001CEEDE694</code> 后 10.1 秒断连，重连「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后切「老黄历（P1）」版式正常显示）；<b>v36（留言图片化瘦身版）已实机验证</b>（2026-12-21 22:57 v35→v36 OTA 成功：<code>07C001CEED529f</code> 后 10.0 秒断连，重连「✓ 固件版本 v36（flags=0x0f）」；课表页保存留言后 104 块 <code>0xE3</code>+<code>0xE4</code>、18 块 <code>0xD0</code>+<code>0xD2</code> 全 ACK，底栏右侧红底白字留言条「生日快乐」与温度串 <code>6~15°C</code> 正常、不重叠；断电重上电画面保持）；<b>v37（三套新表盘 + D4 三态开关）待实机验证</b>（按 OTA 页说明与 zip 内 <code>校验信息.txt</code> 步骤验收：装槽 0+2+3 → e1 06/07/08 → D4 三档 → 断电保持 → 擦槽回退 → e1 04/05 回归）。</li>
   </ol>
 </div>
 
 <div class="card">
   <h3>历史版本</h3>
   <div class="old-list">
+    <div class="old-item"><b>v36 · 留言图片化瘦身版</b><p>106,784 B；MD5 2c4572548a75c1ef5ea1c6137bf8f835 / CRC 0x066e43ad / 固件文件CRC 529f。已实机验证（2026-12-21 22:57 v35→v36 OTA，<code>07C001CEED529f</code> 后 10.0 秒断连，「✓ 固件版本 v36（flags=0x0f）」；课表留言位图 104 块 <code>0xE3</code>+<code>0xE4</code>、18 块 <code>0xD0</code>+<code>0xD2</code> 全 ACK，底栏留言条与温度串 <code>6~15°C</code> 正常、断电保持）；v37 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v36.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v36.zip">.zip</a></div>
     <div class="old-item"><b>v35 · P1 老黄历首版</b><p>130,864 B；MD5 11615f8f0aeec6ac634e7eff560644c7 / CRC 0x91456c09 / 固件文件CRC e694。已实机验证（2026-12-21 v34→v35 OTA，<code>07C001CEEDE694</code> 后 10.1 秒断连，「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后老黄历版式正常）；v36 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v35.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v35.zip">.zip</a></div>
     <div class="old-item"><b>v34 · 只读版本查询版</b><p>130,968 B；MD5 aa4ad7f1… / CRC32 0xe785d726 / 固件文件CRC 9920。已实机验证（2026-12-21 v33→v34 OTA，<code>07</code> 后 10.0 秒断连，「✓ 固件版本 v34（flags=0x07）」）；v35 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v34.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v34.zip">.zip</a></div>
     <div class="old-item"><b>v33 · P0 资源包协议版（BFP1 槽位）</b><p>130,904 B；MD5 b856020a… / CRC32 0xa35ef366 / 固件文件CRC d200。已实机验证（线刷 + 同版 OTA + <code>0xCE</code> 54 槽清单 + 月历字库下发）；v34 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v33.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v33.zip">.zip</a></div>
@@ -2464,13 +2519,13 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <h3>这是什么 / 该不该用 / 怎么打开</h3>
   <p style="font-size:13px;line-height:1.95">
   <b>这是什么：</b>通过浏览器 Web Serial，用 USB-TTL 的 TX 单线（TX-SWS）直接把 <code>.bin</code> 写进 TLSR8359 的 Flash（0x000000 起），属于「线刷 / 救砖」工具，与蓝牙 OTA 完全独立、互不干扰。界面与提示已全部中文化，并自带镜像校验、进度、中止与烧录日志。<br>
-  <b>该不该用：</b>需要线刷 <b>v36</b>、回退旧版，或设备不再广播 / 蓝牙连不上时使用；日常校时、传图、天气同步<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器和 HTTPS 页面（本页即是）。<br>
+  <b>该不该用：</b>需要线刷 <b>v37</b>、回退旧版，或设备不再广播 / 蓝牙连不上时使用；日常校时、传图、天气同步<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器和 HTTPS 页面（本页即是）。<br>
   <b>怎么打开：</b>按下方「01 连接与镜像 → 02 烧录与维护 → 03 接线与步骤」顺序操作即可；若浏览器串口授权异常，可用「独立页面打开（备用）」兜底（该备用页是原版英文工具，功能等价但无中文提示）。</p>
   <div class="btn-row" style="margin-top:14px">
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v36.bin</code>（106,784 B，留言图片化瘦身版 · 已实机验证；回退用 v35）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
+  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v37.bin</code>（111,524 B，三套新表盘 + D4 三态开关 · 待实机验证；回退用 v36）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
 </div>
 
 <div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
@@ -2553,7 +2608,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>按上表接好线，点「打开串口」并在系统弹窗里选对应的 USB-TTL；状态变为「串口已连接」。</li>
     <li>在「固件镜像」选择 <code>.bin</code>，确认文件名、字节数与 CRC32 与编译输出一致（信息框变绿）。</li>
     <li>点「写入固件到 Flash」；日志出现「保持 CPU 停止以进入 SWS」后，<b>若 RTS 没接 NRST，趁这几秒把 3V3 断开再接通一次</b>。</li>
-    <li>进度到 100%、日志出现「已发送软复位」后断电重接，重新连接蓝牙：确认 <code>7f</code> 探测 ACK、<code>d9</code> 回 18 B 即正常。<b>v36 固件支持版本查询</b>：连上后点顶栏「查询版本」（<code>0xB2</code> 只读查询），可看到 v36 版本帧（flags=0x0f）；v33 及更早没有此命令（<code>0xFE</code> 是设置广播间隔，不能回读版本）。</li>
+    <li>进度到 100%、日志出现「已发送软复位」后断电重接，重新连接蓝牙：确认 <code>7f</code> 探测 ACK、<code>d9</code> 回 19 B（旧固件 18 B）即正常。<b>v37 固件支持版本查询</b>：连上后点顶栏「查询版本」（<code>0xB2</code> 只读查询），可看到 v37 版本帧（<code>[B2][37][0][1F]</code>，flags=0x1f）；v33 及更早没有此命令（<code>0xFE</code> 是设置广播间隔，不能回读版本）。</li>
   </ol>
   <div class="notice warn"><b>关于「全片擦除」：</b>会一并抹掉 <code>0x76000</code> 的 MAC、<code>0x77000</code> 的射频校准与 <code>0x78100</code> 的设置记录，重烧后需重新配置；日常升级优先用「固件升级 OTA」，只有写保护 / 救砖时才用「解锁 Flash」与「全片擦除」。点击全片擦除会先弹确认框。</div>
 </div>
@@ -2573,7 +2628,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 					<span>时钟模式2</span>
 				</button>
 			</div>
-			<p class="tip">预览为固件真实画面（示例数据，设备名/时间/电量以实际为准）。图片模式：切换后屏幕不变，上传图片后才显示内容；时钟/课表模式：切换后约 1~2 秒重绘；月历模式1 需 v23 及以上固件，切换后三色全刷约 18 秒，之后每天自动刷新一次；老黄历（P1）需 v35 及以上固件并安装槽 0/1 老黄历资源包（见「月历周历」页），切换后三色全刷约 18 秒。</p>
+			<p class="tip">预览为固件真实画面（示例数据，设备名/时间/电量以实际为准）。图片模式：切换后屏幕不变，上传图片后才显示内容；时钟/课表模式：切换后约 1~2 秒重绘；月历模式1 需 v23 及以上固件，切换后三色全刷约 18 秒，之后每天自动刷新一次；老黄历（P1）需 v35 及以上固件并安装槽 0/1 老黄历资源包（见「月历周历」页），切换后三色全刷约 18 秒；三套新表盘（倒计时海报 08 / 极简海报·每日一词 04 / 周历·七日条 09）需 v37 及以上固件并安装槽 0+2+3 三套表盘资源包（见「月历周历」页），切换后三色全刷约 18 秒，D4 三态开关仅作用于 scene 6。</p>
 		</div>
 
 		<div class="card">
@@ -3409,7 +3464,7 @@ function go(name){
    预览与下发源是同一份像素，保证「所见即所发」；新增 id 全部 crop_/txt_/b32 前缀。
    ============================================================ */
 
-let currentScene = 0;      // 由 describePersistState 在 d9 回包时更新：0图片/1,2时钟/3课表/4月历
+let currentScene = 0;      // 由 describePersistState 在 d9 回包时更新：0图片/1,2时钟/3课表/4月历/5老黄历/6,7,8三套表盘
 let b32SceneUnknown = true; // 未收到过 d9 回包时为 true
 
 // ---- 场景检查（build 32 · 方案 5.0 节，功能必需）----
@@ -3418,7 +3473,7 @@ async function b32EnsureImageScene() {
     try { await readPersistState(); await delay(350); } catch (e) {}
   }
   if (currentScene === 0 && !b32SceneUnknown) return true;
-  const names = { 0: '图片', 1: '时钟1', 2: '时钟2', 3: '课表', 4: '月历', 5: '老黄历' };
+  const names = { 0: '图片', 1: '时钟1', 2: '时钟2', 3: '课表', 4: '月历', 5: '老黄历', 6: '倒计时海报', 7: '极简海报', 8: '周历·七日条' };
   const cur = names[currentScene] || ('场景' + currentScene);
   const ok = confirm('当前屏幕是「' + cur + '」模式。\n课表/月历/时钟模式的自动重绘可能盖掉新下发的画面。\n\n是否先切到「图片模式」再下发？（会写入开机默认模式）');
   if (!ok) { addLog('已取消下发：场景检查未通过'); return false; }
