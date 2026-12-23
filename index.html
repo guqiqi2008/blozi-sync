@@ -731,7 +731,7 @@ function intToHex(intIn, bytes=4) {
 		let lastAckTime = 0; // 收到设备 ACK 通知的时间戳，用于检测命令是否真的到达固件
 
 		// ★ 当前最新固件版本：固件更新后只需改这一处，所有"请重新刷入"提醒会自动同步，避免版本号过时
-		const LATEST_FW = 'BLOZI_BWR213_calendar_v38.bin';
+		const LATEST_FW = 'BLOZI_BWR213_calendar_v39.bin';
 		// v34: 只读版本查询（0xB2）。固件回 2B ACK + 8B 版本帧 [B2][ver][minor][flags][0][0][0][0]；
 		// v33 及更早只回 2B ACK（无版本帧），fwVersion 保持 0。
 		let fwVersion = 0;
@@ -1153,7 +1153,7 @@ function intToHex(intIn, bytes=4) {
 		// 数据驱动：faces/manifest.json 列出「表盘 → 资源包(槽位/文件/版本)」；发送走通用
 		// sendFacePack()：0xD3 分块写(19B/块) → 0xDC 提交(12B, 固件重算 CRC 才写头) → 0xCE 清单(14 页×20B)。
 		const FACE_SLOTS = 54;
-		const FACE_FW_VER = 38;
+		const FACE_FW_VER = 39;
 		let faceManifest = null;
 		let faceSlotInfo = {};
 		let faceListPages = 0;
@@ -1650,7 +1650,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 52（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v38');
+			addLog('页面就绪 · 控制台 build 53（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v39');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -1681,7 +1681,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			addLog('链接已断开.');
 			if (otaDone) {
 				addLog('✓ 固件写入完成：最终写入命令后 ' + otaSecs + ' 秒断连 = 设备已写回并重启（OTA 成功签名）');
-				addLog('  请等 10~30 秒后重新连接确认：能连上、7f ACK 正常、d9 回 19B（旧固件 18B）即新固件已在运行；v34 起连接日志还会显示「✓ 固件版本 v38」');
+				addLog('  请等 10~30 秒后重新连接确认：能连上、7f ACK 正常、d9 回 19B（旧固件 18B）即新固件已在运行；v34 起连接日志还会显示「✓ 固件版本 v39」');
 				setStatus('✓ 固件写入完成：设备已重启（请等 10~30 秒重新连接，日志出现「固件版本」即确认）');
 			}
 			otaFinalSentAt = 0;
@@ -2056,7 +2056,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <span id="dev-name" class="dev-name">未连接设备</span>
     <button id="connectbutton" class="primary" type="button" onclick="preConnect();">连接设备</button>
     <button type="button" onclick="reConnect();">重新连接</button>
-    <button type="button" onclick="queryFwVersion();" title="0xB2 只读版本查询（需要 v34 及以上固件；v38 回 [B2][38][0][3F]；v33 及更早只回 2B ACK）">查询版本</button>
+    <button type="button" onclick="queryFwVersion();" title="0xB2 只读版本查询（需要 v34 及以上固件；v39 回 [B2][27][0][3F]；v33 及更早只回 2B ACK）">查询版本</button>
     <button type="button" onclick="document.getElementById('log').innerHTML = '';">清空日志</button>
   </div>
 </header>
@@ -2075,7 +2075,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 52 · 固件 v38</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 53 · 固件 v39</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2366,7 +2366,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 				<button type="button" onclick="queryCalFontState()">查询状态</button>
 			</div>
 			<p class="tip"><b>该不该用：</b>刷入 v28 及以上固件后需要点一次「下发字库」，月历才会显示 16×16 中文、24×40 原生大日号与 6×6 圈内白字；不下发也能正常显示，只是<b>自动回退</b>到内置 12×12 老字模（不白屏、不乱码）。字库存设备空闲 Flash 扇区 <code>0x7D000</code>，一次下发永久有效，OTA/断电都不丢，也不占固件体积。<br>
-			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明固件版本过旧，请先到「固件升级 OTA」页升级到 v38。</p>
+			<b>怎么用：</b>连接设备 → 看状态显示「未下发」→ 点「下发字库」（约 10~20 秒，日志有进度）→ 状态变「已下发」→ 切「月历模式1」看效果。若首块 DA 无 ACK，说明固件版本过旧，请先到「固件升级 OTA」页升级到 v39。</p>
 		</div>
 
 		<div class="card">
@@ -2443,14 +2443,14 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 <div class="card">
 			<h3>固件升级（OTA 蓝牙升级）</h3>
 			<table class="kv" style="margin-top:2px">
-				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v38.bin</code></td></tr>
-				<tr><th>版本号</th><td><b>v38</b>（已实机验证 · 2026-12-22 23:32）</td></tr>
-				<tr><th>生产日期</th><td>2026-12-22</td></tr>
-				<tr><th>更新内容</th><td>新增<b>二期三套表盘</b>：<b>月相历（03）</b>、<b>灰阶·时间流逝（10）</b>、<b>日晷沙漏（12）</b>（<code>0xE1</code> 切到 scene 9/10/11，掉电保持）；新增<b>槽 4 细字资源包</b>，小字更细腻；修复槽 0 字模在部分表盘不显示的问题。其余功能不变。</td></tr>
+				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v39.bin</code></td></tr>
+				<tr><th>版本号</th><td><b>v39</b>（2026-12-23 发布 · 待实机验证）</td></tr>
+				<tr><th>生产日期</th><td>2026-12-23</td></tr>
+				<tr><th>更新内容</th><td>修复<b>月历（台历）今日红圈内白字不显示</b>的问题（已下发月历字库的设备表现为只剩红圈/残影）；今日白字改用与月相历同款的<b>内置 12×12 数字字模</b>，红圈位置、日期/农历/节气等其余内容不变。版本能力位 flags 保持 0x3F，其余功能不变。</td></tr>
 			</table>
-			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。v32 / v33 / v34 / v35 / v36 / v37 → v38 可直接 OTA（同主线）；v32 之前的固件请先看下方红框提示。</p>
-			<div class="notice info"><b>怎么判断升级成功：</b>日志出现 <code>固件文件CRC = 04a4</code> → 擦除 <code>32/32</code> → 459 块传完 → <code>07C001CEED04a4</code> 发出后约 <b>10 秒断连</b>（断连即写回成功，此时「收不到写响应 / 写入超时 / 链路已断开」都属正常）。等 10~30 秒重连，日志出现「<b>✓ 固件版本 v38（flags=0x3f）</b>」即升级完成；若 60 秒仍未断连，请断电 ≥10 秒后重接，再看版本。</div>
-			<div class="notice warn"><b>⚠ v31 及更早固件不能直接 OTA 到 v33~v38：</b>请先线刷一次 v32（或更新版本）。v32 起（v32~v37）均可直接 OTA 到 v38；连接时日志会显示当前固件版本，若提示「无版本帧」且 <code>d9</code> 仅 16 B，说明固件过旧，请先线刷。</div>
+			<p class="tip">选择 .bin 后点「发送固件」，升级期间保持页面在前台、设备勿断电。v32 / v33 / v34 / v35 / v36 / v37 / v38 → v39 可直接 OTA（同主线）；v32 之前的固件请先看下方红框提示。</p>
+			<div class="notice info"><b>怎么判断升级成功：</b>日志出现 <code>固件文件CRC = 177a</code> → 擦除 <code>32/32</code> → 459 块传完 → <code>07C001CEED177a</code> 发出后约 <b>10 秒断连</b>（断连即写回成功，此时「收不到写响应 / 写入超时 / 链路已断开」都属正常）。等 10~30 秒重连，日志出现「<b>✓ 固件版本 v39（flags=0x3f）</b>」即升级完成；若 60 秒仍未断连，请断电 ≥10 秒后重接，再看版本。</div>
+			<div class="notice warn"><b>⚠ v31 及更早固件不能直接 OTA 到 v33~v39：</b>请先线刷一次 v32（或更新版本）。v32 起（v32~v38）均可直接 OTA 到 v39；连接时日志会显示当前固件版本，若提示「无版本帧」且 <code>d9</code> 仅 16 B，说明固件过旧，请先线刷。</div>
 			<div class="btn-row">
 				<input type="file" accept=".bin" id="file" onclick="resetFileSelector();">
 				<button type="button" class="primary" onclick="sendFile(0x20000, document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
@@ -2464,43 +2464,44 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 
 <div class="card">
   <div class="hero">
-    <div class="ver-badge"><span>NEW</span><b>v38</b><span>二期三套·细字</span></div>
+    <div class="ver-badge"><span>NEW</span><b>v39</b><span>月历白字修复</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">已实机验证 · 2026-12-22 23:32</span>BLOZI_BWR213_calendar_v38.bin</h4>
-      <p><b>更新内容：</b>新增二期三套表盘 <b>月相历（03）</b> / <b>灰阶·时间流逝（10）</b> / <b>日晷沙漏（12）</b>，新增槽 4 细字资源包，修复槽 0 字模在部分表盘不显示的问题；其余功能不变。<br><b>怎么升级：</b>在「固件升级」页选本 .bin → 点「发送固件」→ 约 10 秒后断连即成功 → 等 10~30 秒重连，看到「✓ 固件版本 v38」；再到「月历周历 → 表盘资源包」点「⚡ 一键安装全部 3 槽」，然后切到新表盘即可。</p>
+      <h4><span class="pill">2026-12-23 发布 · 待实机验证</span>BLOZI_BWR213_calendar_v39.bin</h4>
+      <p><b>更新内容：</b>修复<b>月历（台历）今日红圈内白字不显示</b>的问题（已下发月历字库的设备表现为只剩红圈/残影）；今日白字改用与月相历同款的<b>内置 12×12 数字字模</b>，红圈位置、日期/农历/节气等其余内容不变。<br><b>怎么升级：</b>在「固件升级」页选本 .bin → 点「发送固件」→ 约 10 秒后断连即成功 → 等 10~30 秒重连，看到「✓ 固件版本 v39」；切到月历（台历）即可看到今日红圈内的白字。</p>
     </div>
   </div>
   <div class="dl-grid">
-    <a class="dl-item hot" href="firmware/BLOZI_BWR213_calendar_v38.zip" download><b>⬇ v38 ZIP 包</b><span>72,456 B；内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
-    <a class="dl-item" href="firmware/BLOZI_BWR213_calendar_v38.bin" download><b>v38 固件 .bin</b><span>117,500 B；OTA 与线刷均可用</span></a>
+    <a class="dl-item hot" href="firmware/BLOZI_BWR213_calendar_v39.zip" download><b>⬇ v39 ZIP 包</b><span>71,385 B；内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个</span></a>
+    <a class="dl-item" href="firmware/BLOZI_BWR213_calendar_v39.bin" download><b>v39 固件 .bin</b><span>117,388 B；OTA 与线刷均可用</span></a>
     <a class="dl-item" href="firmware/月历字库_v28.bin" download><b>月历字库 .bin（备查）</b><span>3,100 B；控制台已内置，一般无需下载</span></a>
-    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v38.bin"><b>v38 raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
+    <a class="dl-item" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v39.bin"><b>v39 raw 直链（备用通道）</b><span>立即可用；页面显示乱码时右键「链接另存为」</span></a>
   </div>
   <table class="kv" style="margin-top:14px">
-    <tr><th>大小</th><td><code>117,500 B</code>（128KiB 上限余 13,572 B，比 v37 多 5,976 B）</td></tr>
-    <tr><th>MD5</th><td><code>b7c76603c26805fa0946901ba184aec5</code></td></tr>
-    <tr><th>CRC32(去尾4)</th><td><code>0x1bbd6498</code></td></tr>
-    <tr><th>CRC32(全)</th><td><code>0x78bb64ba</code></td></tr>
-    <tr><th>固件文件CRC</th><td><code>04a4</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
+    <tr><th>大小</th><td><code>117,388 B</code>（128KiB 上限余 13,684 B，比 v38 少 112 B）</td></tr>
+    <tr><th>MD5</th><td><code>ddd779d1b6a0a01e4ffc504f73e05856</code></td></tr>
+    <tr><th>CRC32(去尾4)</th><td><code>0x4454cd12</code></td></tr>
+    <tr><th>CRC32(全)</th><td><code>0x1f6bc98f</code></td></tr>
+    <tr><th>固件文件CRC</th><td><code>177a</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
     <tr><th>字库 CRC32</th><td><code>0xe62b078d</code>（数据区 3,084 B，未改动）</td></tr>
   </table>
-  <div class="notice info"><b>✅ 已实机验证（2026-12-22 23:32，设备 BLZ_E02223）：</b>v37→v38 OTA：<code>04a4</code> → 459 块 → <code>07C001CEED04a4</code> 发出后 <b>10.1 秒断连</b>；重连日志「✓ 固件版本 v38（flags=0x3f：… 二期三套表盘 槽 4 细字 0xE1 09-0B）」，<code>D9</code> 19 B，资源槽清单 54 槽已安装 4 个。需回退时用 v37（<code>fb02</code>）。</div>
+  <div class="notice info"><b>⏳ 待实机验证（2026-12-23 发布）：</b>OTA v38→v39：<code>177a</code> → 459 块 → <code>07C001CEED177a</code> 发出后约 <b>10 秒断连</b>即成功；重连日志「✓ 固件版本 v39（flags=0x3f）」。验收要点：月历（台历）今日格红圈内白字清晰（1 位/2 位日期）、未下发字库时外观一致、其他场景无回归；需回退时用 v38（<code>04a4</code>）。</div>
 </div>
 
 <div class="card">
   <h3>线刷与验证步骤</h3>
   <ol class="steps">
-    <li><b>核对文件：</b>选 <code>BLOZI_BWR213_calendar_v38.bin</code>（117,500 B；MD5 <code>b7c76603c26805fa0946901ba184aec5</code>）或上方 ZIP 包，日志会显示 <code>固件文件CRC = 04a4</code>。</li>
-    <li><b>OTA 升级：</b>「固件升级」页选 .bin → 点「发送固件」→ 459 块传完、<code>07C001CEED04a4</code> 发出后约 10 秒断连即成功；等 10~30 秒重连，日志出现「✓ 固件版本 v38（flags=0x3f）」即可。线刷或回退见「线刷烧录」页与下方历史版本（回退用 v37）。</li>
-    <li><b>安装资源包：</b>到「月历周历 → 表盘资源包」卡片，对月相历 / 灰阶·时间流逝 / 日晷沙漏任一表盘点「⚡ 一键安装全部 3 槽」，等徽标变成「已安装 · 有效」；月历字库看上方「月历字库」卡片，未下发时点「下发字库」。</li>
-    <li><b>切换表盘：</b>点「月相历（03）」/「灰阶·时间流逝（10）」/「日晷沙漏（12）」即可查看效果（三色全刷约 18 秒）；未装资源包时会自动降级显示，不白屏。</li>
-    <li><b>✅ 当前状态：</b>v32~v38 均已实机验证（v38 于 2026-12-22 23:32 完成 OTA，设备 <code>BLZ_E02223</code>）；控制台构建号看首行日志与侧栏底部（当前 <code>build 52</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li><b>核对文件：</b>选 <code>BLOZI_BWR213_calendar_v39.bin</code>（117,388 B；MD5 <code>ddd779d1b6a0a01e4ffc504f73e05856</code>）或上方 ZIP 包，日志会显示 <code>固件文件CRC = 177a</code>。</li>
+    <li><b>OTA 升级：</b>「固件升级」页选 .bin → 点「发送固件」→ 459 块传完、<code>07C001CEED177a</code> 发出后约 10 秒断连即成功；等 10~30 秒重连，日志出现「✓ 固件版本 v39（flags=0x3f）」即可。线刷或回退见「线刷烧录」页与下方历史版本（回退用 v38）。</li>
+    <li><b>验收月历白字：</b>切到「月历（台历）」（scene 4，三色全刷约 18 秒），今日格应为红圈 + 清晰白字；1 位与 2 位日期各看一次（如 8/23 或 25/30），2 位数字间不粘连、不出红圈；未下发月历字库时今日格外观应与已下发一致。</li>
+    <li><b>回归检查：</b>其他场景（老黄历 / 三套表盘 / 二期三套表盘）、课表 / 留言 / 天气、D4 三档、资源包清单 54 槽无异常；月历其余日期、表头、卡片、农历/节气、大日号不变。</li>
+    <li><b>✅ 当前状态：</b>v32~v38 均已实机验证（v38 于 2026-12-22 23:32 完成 OTA，设备 <code>BLZ_E02223</code>）；v39 待实机验证（2026-12-23 发布）；控制台构建号看首行日志与侧栏底部（当前 <code>build 53</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
   </ol>
 </div>
 
 <div class="card">
   <h3>历史版本</h3>
   <div class="old-list">
+    <div class="old-item"><b>v38 · 二期三套表盘 + 槽 4 细字</b><p>117,500 B；MD5 b7c76603c26805fa0946901ba184aec5 / CRC 0x1bbd6498 / 固件文件CRC 04a4。已实机验证（2026-12-22 23:32 设备 BLZ_E02223）；v39 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v38.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v38.zip">.zip</a></div>
     <div class="old-item"><b>v37 · 三套新表盘 + D4 三态开关</b><p>111,524 B；MD5 cf25d1d7279a5b20b883a49e0c357437 / CRC 0x196114a0 / 固件文件CRC fb02。已实机验证（2026-12-22 12:25 设备 BLZ_E02223）；v38 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v37.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v37.zip">.zip</a></div>
     <div class="old-item"><b>v36 · 留言图片化瘦身版</b><p>106,784 B；MD5 2c4572548a75c1ef5ea1c6137bf8f835 / CRC 0x066e43ad / 固件文件CRC 529f。已实机验证（2026-12-21 22:57 v35→v36 OTA，<code>07C001CEED529f</code> 后 10.0 秒断连，「✓ 固件版本 v36（flags=0x0f）」；课表留言位图 104 块 <code>0xE3</code>+<code>0xE4</code>、18 块 <code>0xD0</code>+<code>0xD2</code> 全 ACK，底栏留言条与温度串 <code>6~15°C</code> 正常、断电保持）；v37 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v36.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v36.zip">.zip</a></div>
     <div class="old-item"><b>v35 · P1 老黄历首版</b><p>130,864 B；MD5 11615f8f0aeec6ac634e7eff560644c7 / CRC 0x91456c09 / 固件文件CRC e694。已实机验证（2026-12-21 v34→v35 OTA，<code>07C001CEEDE694</code> 后 10.1 秒断连，「✓ 固件版本 v35（flags=0x07）」；装槽 0/1 后老黄历版式正常）；v36 的回退落点。</p><a href="firmware/BLOZI_BWR213_calendar_v35.bin">.bin</a><a href="firmware/BLOZI_BWR213_calendar_v35.zip">.zip</a></div>
@@ -2526,13 +2527,13 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <h3>这是什么 / 该不该用 / 怎么打开</h3>
   <p style="font-size:13px;line-height:1.95">
   <b>这是什么：</b>通过浏览器 Web Serial，用 USB-TTL 的 TX 单线（TX-SWS）直接把 <code>.bin</code> 写进 TLSR8359 的 Flash（0x000000 起），属于「线刷 / 救砖」工具，与蓝牙 OTA 完全独立、互不干扰。界面与提示已全部中文化，并自带镜像校验、进度、中止与烧录日志。<br>
-  <b>该不该用：</b>需要线刷 <b>v38</b>、回退旧版，或设备不再广播 / 蓝牙连不上时使用；日常校时、传图、天气同步<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器和 HTTPS 页面（本页即是）。<br>
+  <b>该不该用：</b>需要线刷 <b>v39</b>、回退旧版，或设备不再广播 / 蓝牙连不上时使用；日常校时、传图、天气同步<b>不要用</b>这个。需要电脑 Chrome / Edge（Web Serial）、USB-TTL 适配器和 HTTPS 页面（本页即是）。<br>
   <b>怎么打开：</b>按下方「01 连接与镜像 → 02 烧录与维护 → 03 接线与步骤」顺序操作即可；若浏览器串口授权异常，可用「独立页面打开（备用）」兜底（该备用页是原版英文工具，功能等价但无中文提示）。</p>
   <div class="btn-row" style="margin-top:14px">
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v38.bin</code>（117,500 B，已实机验证 2026-12-22 23:32；回退用 v37）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
+  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v39.bin</code>（117,388 B，2026-12-23 发布 · 待实机验证；回退用 v38）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
 </div>
 
 <div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
@@ -2615,7 +2616,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li>按上表接好线，点「打开串口」并在系统弹窗里选对应的 USB-TTL；状态变为「串口已连接」。</li>
     <li>在「固件镜像」选择 <code>.bin</code>，确认文件名、字节数与 CRC32 与编译输出一致（信息框变绿）。</li>
     <li>点「写入固件到 Flash」；日志出现「保持 CPU 停止以进入 SWS」后，<b>若 RTS 没接 NRST，趁这几秒把 3V3 断开再接通一次</b>。</li>
-    <li>进度到 100%、日志出现「已发送软复位」后断电重接，重新连接蓝牙：确认 <code>7f</code> 探测 ACK、<code>d9</code> 回 19 B（旧固件 18 B）即正常。<b>v38 固件支持版本查询</b>：连上后点顶栏「查询版本」（<code>0xB2</code> 只读查询），可看到 v38 版本帧（<code>[B2][38][0][3F]</code>，flags=0x3f）；v33 及更早没有此命令（<code>0xFE</code> 是设置广播间隔，不能回读版本）。</li>
+    <li>进度到 100%、日志出现「已发送软复位」后断电重接，重新连接蓝牙：确认 <code>7f</code> 探测 ACK、<code>d9</code> 回 19 B（旧固件 18 B）即正常。<b>v39 固件支持版本查询</b>：连上后点顶栏「查询版本」（<code>0xB2</code> 只读查询），可看到 v39 版本帧（<code>[B2][27][0][3F]</code>，flags=0x3f）；v33 及更早没有此命令（<code>0xFE</code> 是设置广播间隔，不能回读版本）。</li>
   </ol>
   <div class="notice warn"><b>关于「全片擦除」：</b>会一并抹掉 <code>0x76000</code> 的 MAC、<code>0x77000</code> 的射频校准与 <code>0x78100</code> 的设置记录，重烧后需重新配置；日常升级优先用「固件升级 OTA」，只有写保护 / 救砖时才用「解锁 Flash」与「全片擦除」。点击全片擦除会先弹确认框。</div>
 </div>
