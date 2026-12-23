@@ -23,12 +23,12 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <p class="sub">2.13 寸黑白红三色墨水屏 · 统一主链接 <a href="../">工作台首页</a></p>
 
 <h2>当前版本：v39（月历今日红圈白字修复）</h2>
-<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容（v39，2026-12-23 发布 · 待实机验证）：</b>修复<b>月历（台历）今日红圈内白字不显示</b>的问题（已下发月历字库的设备表现为只剩红圈/残影）；今日白字改用与月相历同款的<b>内置 12×12 数字字模</b>，红圈位置与日期/农历/节气等其余内容不变；版本能力位 flags 保持 0x3F，其余功能不变。</div>
+<div class="tip" style="background:#f0fff4;border-left-color:#18a058"><b>更新内容（v39，已实机验证 · 2026-12-23 11:24）：</b>修复<b>月历（台历）今日红圈内白字不显示</b>的问题（已下发月历字库的设备表现为只剩红圈/残影）；今日白字改用与月相历同款的<b>内置 12×12 数字字模</b>，红圈位置与日期/农历/节气等其余内容不变；版本能力位 flags 保持 0x3F，其余功能不变。</div>
 <a class="dl primary" href="BLOZI_BWR213_calendar_v39.zip" download><b>⬇ v39 ZIP 包（推荐，71,385 B）</b><span>内含 .bin 与「校验信息.txt」；浏览器拦截 .bin 时下这个，解压后把 .bin 交给线刷工具</span></a>
 <a class="dl" href="BLOZI_BWR213_calendar_v39.bin" download><b>v39 固件 .bin（117,388 B）</b><span>若点上面没反应，也可到此链接右键「另存为」，或用下方 raw 直链</span></a>
 <a class="dl" href="月历字库_v28.bin" download><b>月历字库 .bin（3,100 B，备查）</b><span>控制台已内置同一份数据，一般无需下载；用于自行校验或二次下发</span></a>
 <a class="dl" href="https://raw.githubusercontent.com/guqiqi2008/blozi-sync/main/firmware/BLOZI_BWR213_calendar_v39.bin"><b>v39 raw 直链（备用通道）</b><span>浏览器直接打开会显示乱码二进制，请右键「链接另存为」保存为 .bin</span></a>
-<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>v32~v38 均可直接 OTA 到 v39；<b>⚠ v31 及更早固件不能直接 OTA</b>，请先线刷到 v32（或更新版本）。需回退时用历史版本 v38（<code>v39 的回退落点</code>）。<b>✅ 当前状态：</b>v32~v38 均已实机验证；v38 于 2026-12-22 23:32 实机 OTA 通过（设备 <code>BLZ_E02223</code>：v37→v38，<code>04a4</code> → 459 块 → <code>07C001CEED04a4</code> 后 10.1 秒断连，重连「✓ 固件版本 v38（flags=0x3f）」，<code>D9</code> 19 B，资源槽清单 54 槽已安装 4 个）；v39 待实机验证。</div>
+<div class="warn"><b>OTA 是主线升级方式；线刷只作救砖。</b>v32~v38 均可直接 OTA 到 v39；<b>⚠ v31 及更早固件不能直接 OTA</b>，请先线刷到 v32（或更新版本）。需回退时用历史版本 v38（<code>v39 的回退落点</code>）。<b>✅ 当前状态：</b>v32~v39 均已实机验证；v39 于 2026-12-23 11:24 实机 OTA 通过（设备 <code>BLZ_E02223</code>：v38→v39，<code>177a</code> → 擦除 32/32 → 459 块 → <code>07C001CEED177a</code> 后 10.1 秒断连，重连「✓ 固件版本 v39（flags=0x3f）」，<code>D9</code> 19 B 场景=0，资源槽清单 54 槽已安装 5 个；月历今日格白字正常、老黄历切换正常）；v38 于 2026-12-22 23:32 实机 OTA 通过（设备 <code>BLZ_E02223</code>：v37→v38，<code>04a4</code> → 459 块 → <code>07C001CEED04a4</code> 后 10.1 秒断连，重连「✓ 固件版本 v38（flags=0x3f）」，<code>D9</code> 19 B，资源槽清单 54 槽已安装 4 个）。</div>
 
 <h2>校验值（v39）</h2>
 <table>
@@ -43,10 +43,10 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <h2>线刷与使用方法</h2>
 <ol>
 <li>下载：推荐点上方 <b>v39 ZIP 包</b>（71,385 B）；若浏览器拦截 .bin，改用 raw 直链右键另存。</li>
-<li>升级：打开 <a href="../">工作台</a>（控制台 build 53，按 <code>Ctrl+F5</code> 清缓存）→ 连接 <code>BLZ_</code> 设备 → 「固件升级」页选择 <code>BLOZI_BWR213_calendar_v39.bin</code> → 点「发送固件」；日志 <code>固件文件CRC = 177a</code> → 459 块传完 → <code>07C001CEED177a</code> 发出后约 10 秒断连即成功，等 10~30 秒重连看到「✓ 固件版本 v39（flags=0x3f）」即可。</li>
+<li>升级：打开 <a href="../">工作台</a>（控制台 build 54，按 <code>Ctrl+F5</code> 清缓存）→ 连接 <code>BLZ_</code> 设备 → 「固件升级」页选择 <code>BLOZI_BWR213_calendar_v39.bin</code> → 点「发送固件」；日志 <code>固件文件CRC = 177a</code> → 459 块传完 → <code>07C001CEED177a</code> 发出后约 10 秒断连即成功，等 10~30 秒重连看到「✓ 固件版本 v39（flags=0x3f）」即可。</li>
 <li>验收月历白字：切到「月历（台历）」（scene 4，三色全刷约 18 秒），今日格应为红圈 + 清晰白字；1 位与 2 位日期各看一次；未下发月历字库时今日格外观应与已下发一致。</li>
 <li>回归：其他场景（老黄历 / 三套表盘 / 二期三套表盘）、课表/留言/天气、D4 三档、资源包 54 槽无异常。</li>
-<li>线刷 / 救砖：用「线刷烧录」页写入本 .bin；回退用下方历史版本 v38（<code>v39 的回退落点</code>）。<b>✅ v32~v38 均已实机验证；v39 待实机验证。</b></li>
+<li>线刷 / 救砖：用「线刷烧录」页写入本 .bin；回退用下方历史版本 v38（<code>v39 的回退落点</code>）。<b>✅ v32~v39 均已实机验证（v39 于 2026-12-23 11:24 实机 OTA 通过，设备 BLZ_E02223）。</b></li>
 </ol>
 <div class="tip"><b>下载不了 .bin？</b> 部分环境会拦截二进制文件：优先用 ZIP；仍不行就用上面的 raw 直链右键另存；也可以在本地工作区直接取 <code>BLOZI_BWR213_calendar_v39.zip</code>。页面更新后按 <code>Ctrl+F5</code> 清缓存。</div>
 

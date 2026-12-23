@@ -1650,7 +1650,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 53（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v39');
+			addLog('页面就绪 · 控制台 build 54（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v39');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -2075,7 +2075,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 53 · 固件 v39</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 54 · 固件 v39</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2444,7 +2444,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 			<h3>固件升级（OTA 蓝牙升级）</h3>
 			<table class="kv" style="margin-top:2px">
 				<tr><th>最新版本</th><td><code>BLOZI_BWR213_calendar_v39.bin</code></td></tr>
-				<tr><th>版本号</th><td><b>v39</b>（2026-12-23 发布 · 待实机验证）</td></tr>
+				<tr><th>版本号</th><td><b>v39</b>（已实机验证 · 2026-12-23 11:24）</td></tr>
 				<tr><th>生产日期</th><td>2026-12-23</td></tr>
 				<tr><th>更新内容</th><td>修复<b>月历（台历）今日红圈内白字不显示</b>的问题（已下发月历字库的设备表现为只剩红圈/残影）；今日白字改用与月相历同款的<b>内置 12×12 数字字模</b>，红圈位置、日期/农历/节气等其余内容不变。版本能力位 flags 保持 0x3F，其余功能不变。</td></tr>
 			</table>
@@ -2466,7 +2466,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
   <div class="hero">
     <div class="ver-badge"><span>NEW</span><b>v39</b><span>月历白字修复</span></div>
     <div class="hero-txt">
-      <h4><span class="pill">2026-12-23 发布 · 待实机验证</span>BLOZI_BWR213_calendar_v39.bin</h4>
+      <h4><span class="pill">已实机验证 · 2026-12-23 11:24</span>BLOZI_BWR213_calendar_v39.bin</h4>
       <p><b>更新内容：</b>修复<b>月历（台历）今日红圈内白字不显示</b>的问题（已下发月历字库的设备表现为只剩红圈/残影）；今日白字改用与月相历同款的<b>内置 12×12 数字字模</b>，红圈位置、日期/农历/节气等其余内容不变。<br><b>怎么升级：</b>在「固件升级」页选本 .bin → 点「发送固件」→ 约 10 秒后断连即成功 → 等 10~30 秒重连，看到「✓ 固件版本 v39」；切到月历（台历）即可看到今日红圈内的白字。</p>
     </div>
   </div>
@@ -2484,7 +2484,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <tr><th>固件文件CRC</th><td><code>177a</code>（控制台 OTA 页日志，可确认选对文件）</td></tr>
     <tr><th>字库 CRC32</th><td><code>0xe62b078d</code>（数据区 3,084 B，未改动）</td></tr>
   </table>
-  <div class="notice info"><b>⏳ 待实机验证（2026-12-23 发布）：</b>OTA v38→v39：<code>177a</code> → 459 块 → <code>07C001CEED177a</code> 发出后约 <b>10 秒断连</b>即成功；重连日志「✓ 固件版本 v39（flags=0x3f）」。验收要点：月历（台历）今日格红圈内白字清晰（1 位/2 位日期）、未下发字库时外观一致、其他场景无回归；需回退时用 v38（<code>04a4</code>）。</div>
+  <div class="notice info"><b>✅ 已实机验证（2026-12-23 11:24，设备 BLZ_E02223）：</b>v38→v39 OTA：<code>177a</code> → 擦除 <code>32/32</code> → 459 块 → <code>07C001CEED177a</code> 发出后 <b>10.1 秒断连</b>；重连日志「✓ 固件版本 v39（flags=0x3f：…）」，<code>D9</code> 19 B 场景=0，资源槽清单 54 槽已安装 5 个；月历（台历）今日格红圈白字正常、老黄历（P1）切换正常。需回退时用 v38（<code>04a4</code>）。</div>
 </div>
 
 <div class="card">
@@ -2494,7 +2494,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li><b>OTA 升级：</b>「固件升级」页选 .bin → 点「发送固件」→ 459 块传完、<code>07C001CEED177a</code> 发出后约 10 秒断连即成功；等 10~30 秒重连，日志出现「✓ 固件版本 v39（flags=0x3f）」即可。线刷或回退见「线刷烧录」页与下方历史版本（回退用 v38）。</li>
     <li><b>验收月历白字：</b>切到「月历（台历）」（scene 4，三色全刷约 18 秒），今日格应为红圈 + 清晰白字；1 位与 2 位日期各看一次（如 8/23 或 25/30），2 位数字间不粘连、不出红圈；未下发月历字库时今日格外观应与已下发一致。</li>
     <li><b>回归检查：</b>其他场景（老黄历 / 三套表盘 / 二期三套表盘）、课表 / 留言 / 天气、D4 三档、资源包清单 54 槽无异常；月历其余日期、表头、卡片、农历/节气、大日号不变。</li>
-    <li><b>✅ 当前状态：</b>v32~v38 均已实机验证（v38 于 2026-12-22 23:32 完成 OTA，设备 <code>BLZ_E02223</code>）；v39 待实机验证（2026-12-23 发布）；控制台构建号看首行日志与侧栏底部（当前 <code>build 53</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li><b>✅ 当前状态：</b>v32~v39 均已实机验证（v39 于 2026-12-23 11:24 完成 OTA，设备 <code>BLZ_E02223</code>；月历今日格红圈白字修复实测通过）；控制台构建号看首行日志与侧栏底部（当前 <code>build 54</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
   </ol>
 </div>
 
@@ -2533,7 +2533,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <a class="btn" href="uart_flasher.html" target="_blank">独立页面打开（备用）</a>
     <a class="btn" href="#" onclick="go('firmware');return false;">去「固件下载」取 .bin</a>
   </div>
-  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v39.bin</code>（117,388 B，2026-12-23 发布 · 待实机验证；回退用 v38）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
+  <div class="notice info"><b>当前配套：</b>固件 <code>BLOZI_BWR213_calendar_v39.bin</code>（117,388 B，已实机验证 · 2026-12-23 11:24；回退用 v38）；线刷完成后断电重接，连接蓝牙后在「设备设置」页看持久状态。</div>
 </div>
 
 <div class="fx-group"><span class="fx-no">01</span><b>连接与镜像</b><i>独立串口 · 不受蓝牙影响</i></div>
