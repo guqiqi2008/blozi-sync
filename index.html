@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1e242a">
 <title>Blozi 工作台 · 2.13″ 三色墨水屏统一控制台</title>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="d0409e19-5c35-4b08-82ce-419424d22db3" data-domains="picktime.cc.cd"></script>
 <style>
 :root{
   --paper:#f5f4f0; --surface:#fff; --line:#e6e2da; --ink:#23272c;
@@ -1650,7 +1651,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
 	// 记住上次城市 + 自动推送定时器
 	window.addEventListener('load', () => {
 		if (typeof hexToBytes === 'function' && typeof dithering === 'function') {
-			addLog('页面就绪 · 控制台 build 54（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v39');
+			addLog('页面就绪 · 控制台 build 55（固件下载同根 firmware/ · 主域 picktime.cc.cd 可直下） · 固件 v39');
 		} else {
 			addLog('⚠ 页面脚本异常：内嵌工具函数缺失');
 		}
@@ -2075,7 +2076,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <button type="button" class="nav-item" data-view="flasher" onclick="go('flasher')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>线刷烧录</span></button>
     <button type="button" class="nav-item" data-view="advanced" onclick="go('advanced')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4-9 9-5 1 1-5z"/><path d="M4 20h16"/></svg><span>其他表盘与高级调试</span></button>
     <div class="rail-title">资源</div>
-    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 54 · 固件 v39</div>
+    <div class="rail-foot"><b>统一主链接</b><br>本页即站点根目录主入口（index.html），地址长期不变。<br><br>后续新增功能与固件更新都在此工作台发布，不再新增版本入口。<br><br>控制台 build 55 · 固件 v39</div>
     <div class="contact">
       <button class="contact-trigger" type="button"><span>联系作者</span><small>悬停显示 ↗</small></button>
       <div class="contact-pop"><img src="wechat-qr.png" alt="作者微信二维码"><b>扫码添加作者微信</b><span>问题反馈 · 玩法交流</span></div>
@@ -2494,7 +2495,7 @@ const TT_SUBJECTS = ['空闲','自习','早读','早操','升旗','语文','数�
     <li><b>OTA 升级：</b>「固件升级」页选 .bin → 点「发送固件」→ 459 块传完、<code>07C001CEED177a</code> 发出后约 10 秒断连即成功；等 10~30 秒重连，日志出现「✓ 固件版本 v39（flags=0x3f）」即可。线刷或回退见「线刷烧录」页与下方历史版本（回退用 v38）。</li>
     <li><b>验收月历白字：</b>切到「月历（台历）」（scene 4，三色全刷约 18 秒），今日格应为红圈 + 清晰白字；1 位与 2 位日期各看一次（如 8/23 或 25/30），2 位数字间不粘连、不出红圈；未下发月历字库时今日格外观应与已下发一致。</li>
     <li><b>回归检查：</b>其他场景（老黄历 / 三套表盘 / 二期三套表盘）、课表 / 留言 / 天气、D4 三档、资源包清单 54 槽无异常；月历其余日期、表头、卡片、农历/节气、大日号不变。</li>
-    <li><b>✅ 当前状态：</b>v32~v39 均已实机验证（v39 于 2026-12-23 11:24 完成 OTA，设备 <code>BLZ_E02223</code>；月历今日格红圈白字修复实测通过）；控制台构建号看首行日志与侧栏底部（当前 <code>build 54</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
+    <li><b>✅ 当前状态：</b>v32~v39 均已实机验证（v39 于 2026-12-23 11:24 完成 OTA，设备 <code>BLZ_E02223</code>；月历今日格红圈白字修复实测通过）；控制台构建号看首行日志与侧栏底部（当前 <code>build 55</code>），异常时按 <code>Ctrl+F5</code> 清缓存。</li>
   </ol>
 </div>
 

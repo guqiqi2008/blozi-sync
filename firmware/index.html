@@ -2,6 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>固件下载 · BLOZI 2.13 寸三色墨水屏</title>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="d0409e19-5c35-4b08-82ce-419424d22db3" data-domains="picktime.cc.cd"></script>
 <style>
 body{margin:0;padding:24px;background:#f5f5f5;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#222}
 .wrap{max-width:680px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
@@ -43,7 +44,7 @@ ol{font-size:13.5px;padding-left:22px}li{margin:5px 0}
 <h2>线刷与使用方法</h2>
 <ol>
 <li>下载：推荐点上方 <b>v39 ZIP 包</b>（71,385 B）；若浏览器拦截 .bin，改用 raw 直链右键另存。</li>
-<li>升级：打开 <a href="../">工作台</a>（控制台 build 54，按 <code>Ctrl+F5</code> 清缓存）→ 连接 <code>BLZ_</code> 设备 → 「固件升级」页选择 <code>BLOZI_BWR213_calendar_v39.bin</code> → 点「发送固件」；日志 <code>固件文件CRC = 177a</code> → 459 块传完 → <code>07C001CEED177a</code> 发出后约 10 秒断连即成功，等 10~30 秒重连看到「✓ 固件版本 v39（flags=0x3f）」即可。</li>
+<li>升级：打开 <a href="../">工作台</a>（控制台 build 55，按 <code>Ctrl+F5</code> 清缓存）→ 连接 <code>BLZ_</code> 设备 → 「固件升级」页选择 <code>BLOZI_BWR213_calendar_v39.bin</code> → 点「发送固件」；日志 <code>固件文件CRC = 177a</code> → 459 块传完 → <code>07C001CEED177a</code> 发出后约 10 秒断连即成功，等 10~30 秒重连看到「✓ 固件版本 v39（flags=0x3f）」即可。</li>
 <li>验收月历白字：切到「月历（台历）」（scene 4，三色全刷约 18 秒），今日格应为红圈 + 清晰白字；1 位与 2 位日期各看一次；未下发月历字库时今日格外观应与已下发一致。</li>
 <li>回归：其他场景（老黄历 / 三套表盘 / 二期三套表盘）、课表/留言/天气、D4 三档、资源包 54 槽无异常。</li>
 <li>线刷 / 救砖：用「线刷烧录」页写入本 .bin；回退用下方历史版本 v38（<code>v39 的回退落点</code>）。<b>✅ v32~v39 均已实机验证（v39 于 2026-12-23 11:24 实机 OTA 通过，设备 BLZ_E02223）。</b></li>
